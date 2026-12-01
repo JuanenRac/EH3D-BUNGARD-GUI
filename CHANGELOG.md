@@ -4,7 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.6] - The cutter radius no longer sends the cutter to the origin on a repeated point (not tried on a machine)
+
 - **Built with EH3D-ROUTEPRO 0.2.5:** with a cutter diameter set, an outline that repeats its closing point no longer sends the cutter to the origin, and a path the cutter cannot follow as drawn is refused.
+
 ## [0.3.5] - The pause button now holds the machine (not tried on a machine)
 
 - **Pause now holds the machine (safety):** until now the button only stopped the drawing of the window, and a real machine went on drilling or routing. It now asks the engine to hold at the end of the hole or path it is on, with the head clear of the board, and says so on the screen; Start goes on and Pause again takes it back before it holds. `pause_spindle = stop` in the machine file (off by default) also stops the spindle and asks again before the head moves. A job on EH3D-SERVER cannot be paused from here, and its Pause button stays off. Jobs run directly on a machine are now written to `eh3d-jobs.log` by the engines. Tried on the simulator, not on a machine.

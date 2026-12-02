@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The jog refuses a place that is not a number (safety):** going to a place with a coordinate that was not a number or was infinite took the head to a place nobody knew and left the position of the picture unusable; it is now refused and the head stays where it is. 1 new test; seen on the simulator only, not on a machine.
+
 ## [0.3.6] - The cutter radius no longer sends the cutter to the origin on a repeated point (not tried on a machine)
 
 - **Built with EH3D-ROUTEPRO 0.2.5:** with a cutter diameter set, an outline that repeats its closing point no longer sends the cutter to the origin, and a path the cutter cannot follow as drawn is refused.

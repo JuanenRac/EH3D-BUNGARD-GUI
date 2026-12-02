@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no job has been driven from this window on a real machine; it has run on the simulator of the engines of the drilling and routing programs only.
 
-The register has 59 requirements: 43 implemented, 9 prototype, 7 planned and 0 validated. By progress: 43 done, 9 partial, 2 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 60 requirements: 44 implemented, 9 prototype, 7 planned and 0 validated. By progress: 44 done, 9 partial, 2 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -113,3 +113,4 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ID | Requirement | State | Progress | Evidence | Test | Limits |
 |---|---|---|---|---|---|---|
 | BGUI-059 | A release later than the last one published without a record is installed only with its signed record, which names the program, the version and the package. | implemented | done | host-test | `src/updates::a_later_release_is_installed_only_with_its_signed_record` | - |
+| BGUI-060 | A place that is not a number is refused by the jog and the head stays where it is. | implemented | done | host-test | `src/jog::a_place_that_is_not_a_number_is_refused_and_the_head_stays_where_it_is` | Calculated on a computer; no machine was moved. |

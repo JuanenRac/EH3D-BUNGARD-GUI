@@ -728,6 +728,10 @@ impl Jog {
     pub fn goto(&mut self, target: Pos, gate: Gate) -> Result<Vec<Order>, Refusal> {
         gate.check()?;
         self.held = None;
+        // a place that is not a number cannot be gone to: it would leave the head at a place nobody knows
+        if !(target.x.is_finite() && target.y.is_finite() && target.z.is_finite()) {
+            return Err(Refusal::Limit);
+        }
         let to = self.limits.clamp(target);
         let mut orders = Vec::new();
         let mut z = self.pos.z;
@@ -1167,6 +1171,36 @@ mod tests {
         // leaving the continuous mode lets go
         j.set_continuous(false);
         assert_eq!(j.held(), None);
+    }
+
+    #[test]
+    fn a_place_that_is_not_a_number_is_refused_and_the_head_stays_where_it_is() {
+        let mut j = jog();
+        j.go(Dir::XPlus, 10.0).unwrap();
+        let before = j.pos();
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for target in [
+                Pos {
+                    x: bad,
+                    y: 5.0,
+                    z: 0.0,
+                },
+                Pos {
+                    x: 5.0,
+                    y: bad,
+                    z: 0.0,
+                },
+                Pos {
+                    x: 5.0,
+                    y: 5.0,
+                    z: bad,
+                },
+            ] {
+                assert_eq!(j.goto(target, OPEN), Err(Refusal::Limit));
+                assert_eq!(j.pos(), before);
+            }
+        }
+        assert!(j.pos().x.is_finite());
     }
 
     #[test]

@@ -22,7 +22,7 @@
 
 ---
 
-> **Stato di sicurezza funzionale e informatica:** questo programma non è un sistema di sicurezza. Non gestisce i finecorsa né un arresto di emergenza e non ha mai mosso una macchina reale. Con una connessione reale nel file della macchina il lavoro muoverebbe la macchina tramite i motori di EH3D-DRILLPRO e EH3D-ROUTEPRO: leggi prima le loro note, togli l'utensile, tieni una mano sull'interruttore della macchina e sii pronto a fermare il lavoro. Il progetto è indipendente: non è realizzato, approvato né supportato da Bungard Elektronik, e i nomi dei prodotti compaiono solo per dire con quali formati di file e macchine è pensato per funzionare.
+> **Stato di sicurezza funzionale e informatica:** questo programma non è un sistema di sicurezza. Non gestisce i finecorsa né un arresto di emergenza e non ha mai mosso una macchina reale. Con una connessione reale nel file della macchina il lavoro muoverebbe la macchina tramite i motori di EH3D-DRILLPRO e EH3D-ROUTEPRO: leggi prima le loro note, togli l'utensile, tieni una mano sull'interruttore della macchina e sii pronto a fermare il lavoro. Quei motori armano il loro blocco di sicurezza appena si connettono: la connessione reale è la dichiarazione dell'operatore che la macchina è pronta. Il progetto è indipendente: non è realizzato, approvato né supportato da Bungard Elektronik, e i nomi dei prodotti compaiono solo per dire con quali formati di file e macchine è pensato per funzionare.
 
 ## 📋 In breve
 

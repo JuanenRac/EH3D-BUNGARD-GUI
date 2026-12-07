@@ -22,7 +22,7 @@
 
 ---
 
-> **État de la sûreté et de la sécurité :** ce programme n'est pas un système de sécurité. Il ne gère ni les fins de course ni un arrêt d'urgence, et il n'a jamais piloté une vraie machine. Avec une connexion réelle dans le fichier de la machine, le travail déplacerait la machine via les moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO : lisez d'abord leurs notes, retirez l'outil, gardez une main sur l'interrupteur de la machine et soyez prêt à arrêter le travail. Le projet est indépendant : il n'est ni fabriqué, ni approuvé, ni soutenu par Bungard Elektronik, et les noms de produits n'apparaissent que pour dire avec quels formats de fichiers et quelles machines il est prévu de fonctionner.
+> **État de la sûreté et de la sécurité :** ce programme n'est pas un système de sécurité. Il ne gère ni les fins de course ni un arrêt d'urgence, et il n'a jamais piloté une vraie machine. Avec une connexion réelle dans le fichier de la machine, le travail déplacerait la machine via les moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO : lisez d'abord leurs notes, retirez l'outil, gardez une main sur l'interrupteur de la machine et soyez prêt à arrêter le travail. Ces moteurs arment leur barrière de sécurité dès qu'ils se connectent : la connexion réelle est la déclaration de l'opérateur que la machine est prête. Le projet est indépendant : il n'est ni fabriqué, ni approuvé, ni soutenu par Bungard Elektronik, et les noms de produits n'apparaissent que pour dire avec quels formats de fichiers et quelles machines il est prévu de fonctionner.
 
 ## 📋 En un coup d'œil
 

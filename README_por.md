@@ -22,7 +22,7 @@
 
 ---
 
-> **Estado de segurança (safety) e de segurança informática:** este programa não é um sistema de segurança. Não trata de fins de curso nem de uma paragem de emergência, e nunca moveu uma máquina real. Com uma ligação real no ficheiro da máquina, o trabalho moveria a máquina através dos motores do EH3D-DRILLPRO e do EH3D-ROUTEPRO: leia primeiro as suas notas, retire a ferramenta, mantenha uma mão no interruptor da máquina e esteja pronto a parar o trabalho. O projeto é independente: não é feito, recomendado nem apoiado pela Bungard Elektronik, e os nomes de produtos aparecem apenas para dizer com que formatos de ficheiro e máquinas se destina a funcionar.
+> **Estado de segurança (safety) e de segurança informática:** este programa não é um sistema de segurança. Não trata de fins de curso nem de uma paragem de emergência, e nunca moveu uma máquina real. Com uma ligação real no ficheiro da máquina, o trabalho moveria a máquina através dos motores do EH3D-DRILLPRO e do EH3D-ROUTEPRO: leia primeiro as suas notas, retire a ferramenta, mantenha uma mão no interruptor da máquina e esteja pronto a parar o trabalho. Esses motores armam a sua barreira de segurança assim que se ligam: a ligação real é a declaração do operador de que a máquina está pronta. O projeto é independente: não é feito, recomendado nem apoiado pela Bungard Elektronik, e os nomes de produtos aparecem apenas para dizer com que formatos de ficheiro e máquinas se destina a funcionar.
 
 ## 📋 Num relance
 

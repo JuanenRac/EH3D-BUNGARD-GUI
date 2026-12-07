@@ -22,7 +22,7 @@
 
 ---
 
-> **Safety and security status:** this program is not a safety system. It does not handle limit switches or an emergency stop, and it has never driven a real machine. With a real connection in the machine file the job would move the machine through the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO: read their notes first, take the tool out, keep a hand on the machine's power switch and be ready to stop the job. The project is independent: it is not made, endorsed or supported by Bungard Elektronik, and product names appear only to say which file formats and machines it is meant to work with.
+> **Safety and security status:** this program is not a safety system. It does not handle limit switches or an emergency stop, and it has never driven a real machine. With a real connection in the machine file the job would move the machine through the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO: read their notes first, take the tool out, keep a hand on the machine's power switch and be ready to stop the job. Those engines arm their safety gate as soon as they connect: the real connection is the operator's statement that the machine is ready. The project is independent: it is not made, endorsed or supported by Bungard Elektronik, and product names appear only to say which file formats and machines it is meant to work with.
 
 ## 📋 At a glance
 

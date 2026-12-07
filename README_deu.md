@@ -22,7 +22,7 @@
 
 ---
 
-> **Stand von Sicherheit und IT-Sicherheit:** dieses Programm ist kein Sicherheitssystem. Es behandelt weder Endschalter noch einen Not-Halt und hat nie eine echte Maschine bewegt. Mit einer echten Verbindung in der Maschinendatei würde der Auftrag die Maschine über die Engines von EH3D-DRILLPRO und EH3D-ROUTEPRO bewegen: lies zuerst deren Hinweise, nimm das Werkzeug heraus, halte eine Hand am Netzschalter der Maschine und sei bereit, den Auftrag zu stoppen. Das Projekt ist unabhängig: es wird nicht von Bungard Elektronik hergestellt, empfohlen oder unterstützt, und Produktnamen erscheinen nur, um zu sagen, mit welchen Dateiformaten und Maschinen es arbeiten soll.
+> **Stand von Sicherheit und IT-Sicherheit:** dieses Programm ist kein Sicherheitssystem. Es behandelt weder Endschalter noch einen Not-Halt und hat nie eine echte Maschine bewegt. Mit einer echten Verbindung in der Maschinendatei würde der Auftrag die Maschine über die Engines von EH3D-DRILLPRO und EH3D-ROUTEPRO bewegen: lies zuerst deren Hinweise, nimm das Werkzeug heraus, halte eine Hand am Netzschalter der Maschine und sei bereit, den Auftrag zu stoppen. Diese Engines schalten ihre Sicherheitssperre scharf, sobald sie sich verbinden: Die echte Verbindung ist die Erklärung des Bedieners, dass die Maschine bereit ist. Das Projekt ist unabhängig: es wird nicht von Bungard Elektronik hergestellt, empfohlen oder unterstützt, und Produktnamen erscheinen nur, um zu sagen, mit welchen Dateiformaten und Maschinen es arbeiten soll.
 
 ## 📋 Auf einen Blick
 

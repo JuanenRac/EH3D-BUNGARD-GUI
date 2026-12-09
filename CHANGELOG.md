@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` (the shared copy) fails when a tracked file holds it and asks for an address of the documentation range (192.0.2.0/24).
 - **The README says plainly when the machine is armed:** the program arms the machine as soon as it is connected; what proves the behaviour is the recorded sessions and the golden tests, and it has not been confirmed on a real machine yet.
 - **The CI checks the drilling and routing programs out at their current main:** the workflows pin both sibling repositories to the commits that carry the limit on planned steps and the saturating offsets, so the tests here run against the same code as those programs.
 - **The jog refuses a place that is not a number (safety):** going to a place with a coordinate that was not a number or was infinite took the head to a place nobody knew and left the position of the picture unusable; it is now refused and the head stays where it is. 1 new test; seen on the simulator only, not on a machine.

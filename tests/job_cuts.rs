@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/job_cuts.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A drilling job that is cut in the middle (the computer goes off, the window is closed, the link to the machine goes down) and the way back: the file that is left says
 //! what was done, the job goes on from there and drills no hole twice, a half-written file leaves the last good one, a job whose files changed is not resumed, and a
 //! damaged file is never taken for a job and never makes the window panic. The job is a twin: it counts holes and saves its state as the window does. The cuts come from a

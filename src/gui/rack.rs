@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/rack.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tool changer of the ATC models. The rack holds a number of tools (the test tool is in slot 0 and in the spindle, so the slots count for
 //! the tools alone); a job with more tools than that is done in loads: the tools that fit, then a stop to load the rack again, then the rest.
 //! Before every load a window shows what goes in each slot, as the operator has to put it there.

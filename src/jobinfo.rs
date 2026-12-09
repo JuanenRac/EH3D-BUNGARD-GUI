@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/jobinfo.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the bar under the views says about the work: the steps done and the steps in all of each tool of the loaded program, the tool that works now, the one that
 //! comes next, how many tools are finished and the time left. It is worked out from the scene alone, so it is the same for a real job and for a simulated one.
 

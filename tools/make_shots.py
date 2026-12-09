@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# =============================================================================
+# EH3D-BUNGARD-GUI - tools/make_shots.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 """Takes the pictures of the README with the window itself (`--shot`).
 
     python tools/make_shots.py --exe PATH/TO/bungard-gui --out FOLDER            # every picture

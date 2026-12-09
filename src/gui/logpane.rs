@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/logpane.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The log section of the settings window: whether the log (`bungard-gui.log`, see `applog`) is written, how detailed it is, how big a file may grow, and two
 //! buttons, one to open the folder of the log and one to copy the path of its file. What is chosen is kept in the settings file (`log`, `log_level`, `log_max_kb`);
 //! the log is opened once when the program starts, so a change applies the next time it starts.

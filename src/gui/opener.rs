@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/opener.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The Open window, made like the one of any Windows program: the places on the left (the examples, the desktop, the documents, the
 //! downloads and the drives), the path above, the list of the folder with its name, date, type and size (a click on a heading sorts by
 //! it), the file name and the type of file below, and Open and Cancel.

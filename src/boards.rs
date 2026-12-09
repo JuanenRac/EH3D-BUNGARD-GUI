@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/boards.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A library of the copper-clad base materials that are bought for a machine like this one: who makes them, what they are made of, the
 //! thicknesses, the copper, the standard formats, whether they have one or two copper sides. The values are the nominal or typical ones
 //! of the makers' and the sellers' published lists, to choose a starting point for the board and to show it; the exact figures of a

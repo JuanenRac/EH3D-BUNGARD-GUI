@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/servercmd.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! `bungard-gui --server-status` and `bungard-gui --machines`: what the EH3D server says, written to the terminal with no window. Both read the link from the machine
 //! file the classic programs read (`--connection FILE`, or the default one): `server_address`, `server_token`, `server_machine` and the limits of the link
 //! (`server_timeout_s`, `server_retries`, `server_mdns`, `server_max_answer_mib`), and ask through the client of the suite (`eh3d-serverclient` of EH3D-COMMON): a

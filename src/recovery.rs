@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/recovery.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The work that is saved while a job runs: if the computer, the window or the machine's link goes down in the middle of a job, the file that is left tells at the
 //! next start what was being done (the files, the panel, the holes that were drilled), and the person chooses to go on from there or to leave it.
 

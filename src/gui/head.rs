@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/head.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the node of the drill head (EH3D-NODE-BUNGARD-AUX): how it is reached (not used, directly or through the EH3D server), its address and token, the
 //! picture of its camera when it is switched on, the speed and the temperature of the spindle and a measure of the table under the head. The node is asked from other
 //! threads, so a node that does not answer never holds the window.

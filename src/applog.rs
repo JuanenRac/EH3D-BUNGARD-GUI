@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/applog.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The log of the program: `bungard-gui.log` in the settings folder of the user, with the other EH3D programs.
 //!
 //! It exists to leave clues when the program disappears (a crash of the system that gives no panic, a lack of memory, a failure of the graphics

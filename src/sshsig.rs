@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/sshsig.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The check of the signature of a release package. The owner signs the packages with `ssh-keygen -Y sign -n eh3d-release` (the same format and the same key as the
 //! update helper of the server) and publishes the result next to the package as `<package>.sig`. This module reads that OpenSSH signature (`-----BEGIN SSH SIGNATURE-----`)
 //! and checks it, with the public key of the releases that is built into the program, over the bytes of the package. Nothing here writes or reads anything else.

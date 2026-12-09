@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/diag.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the window tells the log (see `applog`): the changes of its state (focus, minimised, maximised, full screen, size, screen), the changes of what the
 //! program shows and does (the screen, the window on top, the job, the connection, the files, the red notices) and the heartbeat with the memory and the
 //! times of the frames. Nothing is written for a frame that changes nothing.

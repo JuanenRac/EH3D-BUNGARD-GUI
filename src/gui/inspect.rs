@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/inspect.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the quality check: after a job the camera of the drill head looks at the board, and the analyser of the shop says for each hole whether it is there, round, the
 //! right size and in place, whether the milled channels are as wide as the tool and even, and gives one verdict that is big enough to read from the other side of the room: OK,
 //! NOT OK, or "cannot judge" when the picture was too poor. The ring of LEDs around the camera says the same in colour. The tolerances live in a second window, and the whole

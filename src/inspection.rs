@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/inspection.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The check of the work through the camera of the drill head, without a window: which holes of the job the camera should see, the whole check (the ring of LEDs, the
 //! picture, the analyser of the shop, the colour of the ring that says how it went), the numbers of the profile that the tolerance window changes and the file that keeps the
 //! profile. The window that shows it is `gui/inspect.rs`.

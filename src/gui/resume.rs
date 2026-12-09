@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/resume.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The job that was running when the window, the computer or the link went down: while a job runs, what it needs to go on is written to a file (see
 //! [`crate::recovery`]); at the next start a window asks whether to go on from there or to leave it, and a job that ends or is stopped on purpose clears the file.
 

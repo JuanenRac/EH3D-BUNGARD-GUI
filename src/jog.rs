@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/jog.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The panel that moves the machine by hand, without its window: the step and the speed chosen, where the head is, the limits of its travel, the orders that a
 //! press of a button sends and what stops them. The window (`gui::jogpanel`) only draws this and passes the presses; the orders go to the machine through the
 //! engines of the classic programs (the same jog the Offset window of DRILLPRO and ROUTEPRO uses), or only to the picture when there is no link.

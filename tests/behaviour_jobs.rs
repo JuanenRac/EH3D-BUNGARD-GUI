@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/behaviour_jobs.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Behaviour checks of the parts of the job that need no window: the hand jog, the order of a job that drills and routes, what the bar under the views says,
 //! the scene of a file, the starting values of the tools, the profile of the axes, the saved state of a job, the machine file and the width of the panes.
 

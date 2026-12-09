@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/board.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The board of the job and the tools of the job: the library of base materials with its window, the tool table with its window, and the
 //! list of tools of the left card (drilling and routing, which one is working).
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/reportpane.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the report of the job: the pieces, the holes and the paths by tool, the time the job is expected to take and what looks wrong, with a button that
 //! copies it all as text. It is worked out when the window opens (`report`), from what the views draw and the tools and programs that are on; its words are in
 //! the files of `locales/report/` and its figures in `bungard-gui.report.cfg` next to the settings file (over `report_defaults.cfg`).

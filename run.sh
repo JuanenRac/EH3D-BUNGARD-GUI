@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# =============================================================================
+# EH3D-BUNGARD-GUI - run.sh
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # Runs BUNGARD-GUI. Builds it first if needed. Without arguments it opens the launcher with the test files; extra arguments are passed on:
 #   ./run.sh [--drill FILE.NCD] [--route FILE.PLT] [--theme forge|neon|glass|windows-classic|system]
 #            [--lang en|es|it|de|fr|pt|zh|ja] [--data DIR] [--connection FILE] [--screen launcher|viewer]

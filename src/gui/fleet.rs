@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/fleet.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the machines and stations: the central screen that follows every machine of the EH3D server at once. It asks the server
 //! for the whole fleet every few seconds (in another thread, so that a server that does not answer never stops the window), lists the
 //! machines under their stations with what each one is doing and how far its job has got, and chooses the machine the jobs of this

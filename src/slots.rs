@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/slots.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The place of each tool in the bar of the tool changer, without a window. The tools of a job can be in the bar in any order (the bar may be loaded as the person finds
 //! it handy), so each tool of the job has the place the person gave it: the window asks this module and keeps only the drawing and the buttons.
 //!

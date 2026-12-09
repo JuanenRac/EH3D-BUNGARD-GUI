@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/more.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! More checks of the parts of the interface that need no window: how the width of the main screen is shared, what is saved to go on after a crash, the file of the connection
 //! that the window rewrites, the diameters of the tools and what is remembered between runs.
 

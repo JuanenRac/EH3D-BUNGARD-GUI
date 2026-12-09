@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/spindle3d.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The spindle of the 3D view as the original one is built: a body of revolution (a nose, a collar, a long chrome body and a rear cap) with the
 //! cable connector at an angle and the tool in the collet, drawn at its real size from its data sheet. Every part is a faceted solid (a prism
 //! or a cone of `FACETS` sides); the facets that face the eye are sorted far to near and shaded by a light that stays at the eye's side, so the

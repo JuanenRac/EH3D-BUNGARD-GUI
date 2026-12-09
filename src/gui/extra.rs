@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/extra.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the viewer adds around the three views: opening files (a browser in the window, drag and drop), panelization, the settings of the
 //! table, the About window and moving around the 2D and 3D views.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the modern interface: the launcher and the viewer, drawn on one canvas with the colours of the theme.
 //!
 //! The machine is driven by the engines of the classic programs (`ClassicEngine` of DRILLPRO and of ROUTEPRO) with the same machine

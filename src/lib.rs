@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/lib.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The modern interface for the Bungard machines. The logic that does not need a window lives here, with tests: what the launcher offers
 //! and how it starts the classic programs, what is remembered between runs, how a drilling or a routing file becomes the scene the views
 //! draw, and the command line. The window itself is in `gui` (feature `gui`). The machine is driven by the same engines and the same

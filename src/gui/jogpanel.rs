@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/jogpanel.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The panel that moves the machine by hand: a floating card with the cross of X and Y and the column of Z, the steps and the speeds, the position of the head
 //! (of the machine and of the work), the zeros, home and four places to keep. What it does is in [`crate::jog`], which has no window and is tested on its own; here
 //! it is only drawn and the presses are passed to it. The head it moves is the one the plan view and the 3D view draw, and on a real link the orders go to the

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/combo.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The drop-down lists (combo boxes): where a choice has many values, as the theme, the language, the model of the machine or the sound of an event, the
 //! window shows one box with the value that is chosen and, when it is clicked, a list of a few rows that scrolls with the wheel; a click on a row chooses it and
 //! a click anywhere else closes the list. This replaces rows and rows of buttons, one for each value.

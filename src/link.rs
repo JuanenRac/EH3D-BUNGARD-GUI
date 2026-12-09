@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/link.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The connection of the machine as the classic programs keep it, in one small file (`machine.cfg`): what the Connection window writes
 //! into it, without touching any other line (the tuning of the machine stays as it is).
 

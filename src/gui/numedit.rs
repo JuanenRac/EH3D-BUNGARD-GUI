@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/numedit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Typing a number: every value that has buttons to step it can also be clicked and written with the keyboard (Enter or a click
 //! elsewhere accepts it, Esc leaves it as it was), and the tools can be given their default values or any value of the operator.
 

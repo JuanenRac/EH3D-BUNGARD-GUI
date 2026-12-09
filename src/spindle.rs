@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/spindle.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The spindles the machine can carry, and whether a bit of the catalogue can work on each of them. A spindle has its own limits (the turns, the feeds the machine can
 //! hold with it and the thickest bit it takes); a bit asks for the maker's turns and feeds. Where the spindle cannot give what the bit asks for, the numbers that do work
 //! are worked out (the same bite for each turn) so the person can take them; where nothing can work, the bit is said to be not compatible.

@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# =============================================================================
+# EH3D-BUNGARD-GUI - voices/make_stage.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 """Makes the spoken notice between the stages of a job (voices/LANGUAGE/GENDER/stage.wav).
 
 The notice says that the drilling is done and the routing comes now. It is made like the other notices of this folder, with the neural

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/profile.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The aluminium profile of the axes of the machine: 40x80L, I-type, slot 8 (the one the original machine uses). Its measures are kept in the settings file (the starting
 //! values are the ones of its data sheet), and the section of it that the plan view draws and the rails and the beam of the 3D view are built from the same measures.
 

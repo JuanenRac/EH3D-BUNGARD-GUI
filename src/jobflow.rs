@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/jobflow.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The order of a job that drills and routes, without a window: how the tools of both programs are shared out in the loads of the tool
 //! rack and which slot holds which tool. The window asks this module and keeps only the drawing and the buttons.
 

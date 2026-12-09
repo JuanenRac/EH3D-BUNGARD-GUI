@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/panes.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! How the width of the main screen is shared between the list of the job (left), the plan view (middle) and the machine view (right).
 //! The three widths are in the units of the drawing board of the window (the same at every window size); the middle one is what the other two leave.
 //! Every pane keeps a least width so that none of them disappears and what is drawn inside never overlaps.

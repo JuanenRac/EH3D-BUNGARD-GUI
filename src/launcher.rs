@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/launcher.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the launcher offers and what it remembers. The modern interface is one choice; the classic programs (drilling or routing, on a
 //! machine with manual or automatic tool change) are the others, and they are started as the programs they are.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/updates.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The update of the program from the releases of GitHub: it asks for the latest release, tells what is installed and what is new (with the notes of the version),
 //! downloads the package of this system that the release carries, checks its SHA-256 against the `.sha256` file that goes with it, and puts the new program in
 //! the place of the running one, keeping the old one so that the change can be undone. Nothing is installed without the person asking for it, nothing is sent

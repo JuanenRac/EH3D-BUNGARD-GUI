@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/hudinfo.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The blocks under the bar of progress that say what the work is doing: the tool in use and its step, the times, the position and the depth, and the counters.
 //! The numbers come from [`crate::jobinfo`].
 

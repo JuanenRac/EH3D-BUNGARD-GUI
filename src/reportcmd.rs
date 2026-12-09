@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/reportcmd.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! `bungard-gui --report`: the report of a job written to the terminal, with no window. The job is the drilling file (`--drill`) and the routing file (`--route`),
 //! or files given without an option (a drilling file by `.ncd` or `.drl`, a routing file by `.plt`, `.hpgl` or `.hpg`); `--panel COLUMNS,ROWS` repeats the work in
 //! a panel, `--lang` chooses the language, and the figures of the estimate are those of `report_defaults.cfg` over which `bungard-gui.report.cfg` next to the

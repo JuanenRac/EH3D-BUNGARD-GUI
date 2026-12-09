@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/levelling.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The calibration of the table: a probe measures the height of the table in the points of a grid over the work area, and the window shows the map (blue where the
 //! table is low, red where it is high), how much it is tilted and how far apart the lowest and the highest point are. The arithmetic is in `eh3d-levelling`; here is
 //! the window, the order of the points and the file where the map is kept. Until a probe node is connected the probe is simulated, with a table that is tilted and has a bump.

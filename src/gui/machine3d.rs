@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/machine3d.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The machine of the 3D view as a machine, not as a marker that sits on the work: it has a place of its own (home, the corner of the plate) and a start like the real one.
 //! When a job starts the machine powers up, goes home, travels to the first point of the work, and only then does the work begin and the head follow it; when the job is over
 //! (or is stopped) the head goes back home. Moving the board in the plan view never moves the machine: where the work is on the table changes where the first point is, not

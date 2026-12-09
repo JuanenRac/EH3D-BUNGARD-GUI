@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/defaults.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Starting values for the tools of a job: what to take when nothing better is known. They are the usual ones for solid carbide drills and
 //! two millimetre routers on a spindle that goes up to 63000 rpm (the old control unit gives 60000 at most); the material of the board changes them (paper boards are softer, the
 //! PTFE and ceramic filled laminates wear the tools and want less speed, aluminium wants much less). They are a start, to be tuned on the

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/catalogue.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the catalogue of bits: a list of drills, slot drills, end mills, routers and V-bits (all with the 1/8 inch shank of a Bungard chuck), by kind, with the numbers a
 //! job starts from. A bit that is clicked is drawn on the right, with its measures and what it is for. The list is in [`crate::catalogue`].
 

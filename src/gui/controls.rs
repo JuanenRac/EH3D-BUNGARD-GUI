@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/controls.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The controls that have life: the check boxes (the box fills and the mark is drawn when it is switched, and it answers to the pointer),
 //! the text boxes (they take the colours of the theme and light up when they are the focus), the buttons that cannot be pressed now, and
 //! the emergency button, which can be dragged to wherever the operator wants it.

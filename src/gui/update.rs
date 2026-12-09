@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/update.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the updates: the version that is installed and the latest one on GitHub with its notes, the steps of the work with a bar each, the history, the
 //! two switches (updates allowed, look when the program starts) and the buttons. The work itself is in [`crate::updates`], in a thread; here it is only shown and
 //! asked for. Nothing is installed unless the person presses the button.

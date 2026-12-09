@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/rack_docs.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The README documents every key of the tool changer with the value the code uses when the machine file has none.
 
 use eh3d_bungard_formats::config::{RackSetup, RACK_KEYS};

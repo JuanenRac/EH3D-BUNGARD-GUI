@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/slotswin.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window of the places of the tools in the bar of the tool changer. The tools of a job can be in the bar in any order, so each tool has a drop-down list with the
 //! place it is in; the job does not start while a tool has no place, two tools share one, or a place is not defined in the machine file. What is chosen is kept for the
 //! machine, by the size and the kind of the tool and by its number, so the next job with the same tools finds the places as they were left. The logic is in

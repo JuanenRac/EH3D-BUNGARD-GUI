@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/look.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The relief of the controls: a body with a gradient (lighter on top, darker below), an edge of light, a shade under it and a glow when the pointer is
 //! over it; the boxes where the person types and the tracks of the bars are sunk into the panel instead; and the X of the corner of a window,
 //! which is red, turns when the pointer is over it and sinks when it is pressed.

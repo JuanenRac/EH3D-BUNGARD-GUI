@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/behaviour_boards.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Behaviour tests for the board library, the bit catalogue, the machine profiles, the places of the tool changer, the camera check and the spindles.
 //! They only use the public API and look at limits, exact text, stable formats, ordering and round trips.
 

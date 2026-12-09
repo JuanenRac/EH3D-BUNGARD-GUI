@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/machines.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The machines the interface knows: the size of the work area, the size of the whole machine and the places of the tool changer, as the
 //! maker publishes them. The view of the machine is built from them, so a bigger table in the configuration shows a bigger machine.
 //!

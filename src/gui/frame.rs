@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/frame.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The frame of the machine: where the aluminium profiles of the X and Y axes are and how big they are. The 3D view builds its rails and its beam from it, with the
 //! profile standing on its long side. The plan view does not draw them. The measures of the profile are in the settings file.
 

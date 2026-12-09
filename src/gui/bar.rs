@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/bar.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tool bar of the ATC models: the bar at the end of the machine where the tools wait, drawn in the plan view and in the 3D view, and
 //! the window where the places of its first and its last tool are set. The places between them are spaced evenly; they are saved in the
 //! machine file with the other places of the changer.

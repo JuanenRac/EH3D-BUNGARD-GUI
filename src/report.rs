@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/report.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The report of a job that can be copied: how many pieces, the holes and the paths by tool, how long the job takes (an estimate from the figures of
 //! `report_defaults.cfg`) and what looks wrong in it. It is worked out from the scene alone (the same for the window and for the command line, `--report`),
 //! and written in any of the eight languages from the files of `locales/report/` (`Name<TAB>text` per line; a name that is missing is taken from English).

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/bin/bungard_gui.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The modern interface for the Bungard machines.
 //!
 //! Usage: `bungard-gui [--drill FILE.NCD] [--route FILE.PLT] [--lang CODE] [--theme NAME] [--data DIR] [--connection FILE]`

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/behaviour_files.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Behaviour tests of the log, the job report, the server commands, the command line, the settings file and the update helpers.
 //! They read only the public API of the crate and work in folders of their own under the target directory.
 

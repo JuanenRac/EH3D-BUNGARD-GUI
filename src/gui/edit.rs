@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/edit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Editing the job from the plan view: choose holes and paths with a click or a box dragged over them (from left to right takes what is
 //! wholly inside, from right to left takes whatever the box touches, as the drawing programs do; Ctrl or Shift adds to the choice),
 //! copy, paste and delete them, and take a whole tool out of the job. An edit writes the file again (in a folder of its own, the original

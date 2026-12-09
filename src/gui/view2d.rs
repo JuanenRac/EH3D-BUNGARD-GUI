@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/view2d.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the plan view can do besides showing the job: follow the tool that is working or centre on any tool, turn the work (the drilling
 //! file and the routing file together), move the board on the table (it changes the offset of the machine for real), fit the board or the
 //! table to the view, and take the whole window when the 3D view is not wanted.

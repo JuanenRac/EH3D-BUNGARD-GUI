@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/gui/icons.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The pictures of the small buttons: drawn with lines and polygons, so they take the colour of the theme and the size of the button; a button
 //! with a picture says its name in a note when the pointer stays over it.
 

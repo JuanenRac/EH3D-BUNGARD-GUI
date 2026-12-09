@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - tests/voices.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The folder of the spoken notices: every voice is a complete set of four recordings, only the languages of the program have a folder, and each
 //! voice is named, with its licence, in the files that say where it comes from.
 

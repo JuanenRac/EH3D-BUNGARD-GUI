@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/catalogue.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The catalogue of bits for a PCB: drills, slot drills, end mills, routers, V-bits and the rest, all with the shank of 1/8 inch (3.175 mm) that the chuck of a Bungard machine
 //! holds, from the smallest micro drill to the 7 mm drill. The drills and the routers are the series of a maker of PCB tools (the diameters, the length of the flute and the turns
 //! and feeds of the maker's table for FR-4); the end mills, V-bits, ball noses, spot drills and countersinks are generic. Every number is a starting point for a try on a

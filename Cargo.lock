@@ -830,7 +830,7 @@ version = "0.0.1"
 
 [[package]]
 name = "eh3d-bungard-gui"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "arboard",
  "chrono",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-drillpro"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "eh3d-archive",
  "eh3d-bungard-formats",

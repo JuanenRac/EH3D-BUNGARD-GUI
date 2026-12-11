@@ -14,6 +14,14 @@ fn voices() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("voices")
 }
 
+/// The folders of the languages: not the cache Python leaves there when the script that makes the voices is imported (git ignores it).
+fn languages() -> impl Iterator<Item = std::fs::DirEntry> {
+    std::fs::read_dir(voices())
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().is_dir() && e.file_name() != "__pycache__")
+}
+
 /// The length in seconds of a WAV file of 16 bits and one channel, read from its header.
 fn seconds(path: &Path) -> f64 {
     let b = std::fs::read(path).unwrap();
@@ -35,10 +43,7 @@ fn seconds(path: &Path) -> f64 {
 #[test]
 fn every_voice_has_its_four_recordings_of_a_sensible_length() {
     let mut found = 0;
-    for lang in std::fs::read_dir(voices()).unwrap().flatten() {
-        if !lang.path().is_dir() {
-            continue;
-        }
+    for lang in languages() {
         let code = lang.file_name().to_string_lossy().to_string();
         assert!(
             Lang::ALL.iter().any(|l| l.code() == code),
@@ -90,10 +95,7 @@ fn the_recorded_voices_of_the_languages_are_offered() {
 fn every_voice_is_named_with_its_licence_in_the_files_that_say_where_it_comes_from() {
     let readme = std::fs::read_to_string(voices().join("README.txt")).unwrap();
     let sources = std::fs::read_to_string(voices().join("SOURCES.txt")).unwrap();
-    for lang in std::fs::read_dir(voices()).unwrap().flatten() {
-        if !lang.path().is_dir() {
-            continue;
-        }
+    for lang in languages() {
         let code = lang.file_name().to_string_lossy().to_string();
         for gender in std::fs::read_dir(lang.path()).unwrap().flatten() {
             let line = format!("{code}/{}", gender.file_name().to_string_lossy());

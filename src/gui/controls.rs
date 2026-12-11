@@ -330,6 +330,17 @@ impl App {
         }
     }
 
+    /// Whether a job may not start because the emergency stop is on; says so on the screen and in the log. Every way to start a job (the Start button, the resume of a job that was
+    /// left, the answer to the summary and the next program of a queue) asks this before it moves anything, so a stop that is on holds whichever way the start comes.
+    pub(crate) fn refuse_under_estop(&mut self) -> bool {
+        if !self.estop {
+            return false;
+        }
+        crate::applog::warn("safety", "a start was refused: the emergency stop is on");
+        self.message = Some(self.tr(Text::EmergencyStop).to_string());
+        true
+    }
+
     /// The emergency stop: the job and the machine stop at once; the button must be pressed again to release the stop before a job can start.
     pub(crate) fn emergency(&mut self) {
         crate::applog::warn(
@@ -2835,5 +2846,42 @@ EOF
             (v.busy, v.checked)
         };
         assert!(!busy && !checked);
+    }
+
+    #[test]
+    fn no_way_of_starting_a_job_works_while_the_emergency_stop_is_on() {
+        let mut a = app();
+        a.estop = true;
+        // the Start button
+        a.act(Act::Start);
+        assert!(a.running.is_none());
+        // the start of the programs, called by anything else
+        a.start_programs(vec![Program::Drill], 0);
+        assert!(a.running.is_none());
+        assert_eq!(a.message.as_deref(), Some(a.tr(Text::EmergencyStop)));
+        // the answer to the summary of a job: the program that starts after it
+        a.message = None;
+        a.begin_program_with(Program::Drill, 0, true);
+        assert!(a.running.is_none());
+        assert!(a.message.is_some());
+        // the resume of a job that was left: it stays asked and nothing starts
+        a.message = None;
+        a.resume = Some(crate::recovery::Recovery::default());
+        a.act(Act::ResumeContinue);
+        assert!(a.running.is_none());
+        assert!(a.resume.is_some(), "the question is still there");
+        assert!(a.message.is_some());
+        // with the stop released the same start works again
+        a.estop = false;
+        a.resume = None;
+        a.act(Act::Start);
+        assert!(a.running.is_some() || a.summary_ask.is_some());
+        // and pressing the stop while it runs stops it, and nothing starts again until it is released
+        a.act(Act::Emergency);
+        assert!(a.estop && a.running.is_none());
+        a.start_programs(vec![Program::Drill], 0);
+        assert!(a.running.is_none());
+        a.act(Act::Emergency);
+        assert!(!a.estop);
     }
 }

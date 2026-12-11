@@ -1296,6 +1296,9 @@ impl App {
 
     /// Starts the programs one after the other; the first leaves out its first `skip` holes (or paths).
     pub(crate) fn start_programs(&mut self, programs: Vec<Program>, skip: usize) {
+        if self.refuse_under_estop() {
+            return;
+        }
         crate::applog::info("job", format!("start requested: {programs:?}, skipping {skip}; connection {}, model {}, emergency stop {}", self.connection, self.settings.model, self.estop));
         let file_loaded = self.drill.engine.file_loaded() || self.route.engine.file_loaded();
         // a job that does not fit on the table is refused before it starts, not found out on the machine (the board that is bigger than the table is said first, and does not stop it)
@@ -1357,6 +1360,14 @@ impl App {
 
     /// The same; with `started` the engine already started the job (the person accepted its summary) and only the rest is done.
     fn begin_program_with(&mut self, program: Program, skip: usize, started: bool) {
+        if self.refuse_under_estop() {
+            if started {
+                // the summary was accepted before the stop: the engine already holds a job, and it is stopped
+                self.side_mut(program).engine.stop();
+            }
+            self.job_queue.clear();
+            return;
+        }
         let ask_operator = self.settings.ask_operator;
         let levelled = self.level_for_jobs();
         let skip_tools = self.tools_off(program);

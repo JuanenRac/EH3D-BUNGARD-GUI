@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no job has been driven from this window on a real machine; it has run on the simulator of the engines of the drilling and routing programs only.
 
-The register has 60 requirements: 44 implemented, 9 prototype, 7 planned and 0 validated. By progress: 44 done, 9 partial, 2 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 60 requirements: 44 implemented, 11 prototype, 5 planned and 0 validated. By progress: 44 done, 11 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -102,8 +102,8 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | BGUI-052 | A whole job is driven from the window on a real Bungard machine. | planned | blocked | none | `planned:real_job::a_whole_job_is_driven_on_a_real_machine` | Needs a machine, a board, a tool and a person ready to stop the job. |
 | BGUI-053 | The pause stops in the middle of a move. | planned | blocked | none | `planned:pause_mid_move::a_pause_stops_in_the_middle_of_a_move` | Depends on what the control unit allows; it needs a machine. |
-| BGUI-054 | The 3D view shows the height of the tool paths. | planned | pending | none | `planned:path_height::the_3d_view_shows_the_height_of_the_tool_paths` | Not written. |
-| BGUI-055 | The whole configuration is loaded and saved from the window. | planned | pending | none | `planned:whole_config::the_whole_machine_file_is_loaded_and_saved` | Not written; only the keys the window offers are saved. |
+| BGUI-054 | The 3D view shows the height of the tool paths. | prototype | partial | host-test | `src/gui/machine3d::a_path_is_drawn_at_the_depth_its_tool_cuts_to` | A routing path is drawn at the depth its tool cuts to (the first column of its row in the list of tools), down to the underside of the board that is drawn; the height of each point of a path is not in the scene, so a path is flat. The window has not been seen running. |
+| BGUI-055 | The whole configuration is loaded and saved from the window. | prototype | partial | host-test | `src/machinefile::the_whole_file_goes_out_and_comes_back_and_the_old_one_is_kept` | The whole machine file is checked, saved as a copy and brought back with the old one kept as a backup (`src/machinefile.rs`); no button of the window calls it yet, so the window still saves only the keys it offers. |
 | BGUI-056 | The CCD Premium and the CCD XL are driven. | planned | blocked | none | `planned:other_models::the_premium_and_the_xl_are_driven` | Needs their protocol and a machine. |
 | BGUI-057 | The job goes through a running server and a running node to a machine. | planned | blocked | none | `planned:real_link::a_job_goes_through_a_running_server_and_node` | Needs the server, the node and a machine. |
 | BGUI-058 | A release package is published and the window updates itself from it. | planned | blocked | none | `planned:real_release::the_window_updates_itself_from_a_published_release` | Needs a published release. |

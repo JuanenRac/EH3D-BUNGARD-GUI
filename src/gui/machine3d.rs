@@ -16,6 +16,20 @@ const RAPID_MM_S: f64 = 160.0;
 /// The least a move takes, so that a short one is still seen.
 const LEAST_MOVE_S: f64 = 0.7;
 
+/// The thickness of the board as the 3D view draws it, in mm: a path that cuts deeper than this is drawn at the underside.
+pub const BOARD_DRAWN_MM: f64 = 3.0;
+
+/// The height in the 3D view of a path whose tool cuts `depth_mm` into the board: `top` is the top of the board and the path goes down by the depth, never above the top
+/// and never below the underside (`board_mm`). A depth that is not a number leaves the path on top, where it was drawn before.
+pub fn path_height_mm(top: f64, depth_mm: f64, board_mm: f64) -> f64 {
+    let depth = if depth_mm.is_finite() {
+        depth_mm.clamp(0.0, board_mm.max(0.0))
+    } else {
+        0.0
+    };
+    top - depth
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Phase {
     /// Nothing runs: the head rests at home.
@@ -178,6 +192,19 @@ mod tests {
             m.advance(0.05);
             t += 0.05;
         }
+    }
+
+    #[test]
+    fn a_path_is_drawn_at_the_depth_its_tool_cuts_to() {
+        assert_eq!(path_height_mm(33.2, 0.0, BOARD_DRAWN_MM), 33.2);
+        assert!((path_height_mm(33.2, 0.5, BOARD_DRAWN_MM) - 32.7).abs() < 1e-9);
+        // a cut through the board is drawn at its underside, not below the plate
+        assert!((path_height_mm(33.2, 9.0, BOARD_DRAWN_MM) - 30.2).abs() < 1e-9);
+        // a path never rises above the board, and a depth that is no number leaves it on top
+        assert_eq!(path_height_mm(33.2, -2.0, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, f64::NAN, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, f64::INFINITY, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, 1.0, -1.0), 33.2);
     }
 
     #[test]

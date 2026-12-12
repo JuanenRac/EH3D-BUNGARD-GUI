@@ -4353,12 +4353,17 @@ impl App {
         }
         if self.layers[1] {
             let tool_colors = self.route_tool_colors();
+            let depths = self.route_tool_depths();
             for path in &self.route.scene.paths {
-                let pts: Vec<(f32, f32)> = path
-                    .points
+                // the path is drawn at the depth its tool cuts to, down to the underside of the board that is drawn
+                let z = depths
                     .iter()
-                    .map(|&(x, y)| p(x, td - y, top))
-                    .collect();
+                    .find(|(tool, _)| *tool == path.tool)
+                    .map_or(top, |&(_, d)| {
+                        machine3d::path_height_mm(top, d, machine3d::BOARD_DRAWN_MM)
+                    });
+                let pts: Vec<(f32, f32)> =
+                    path.points.iter().map(|&(x, y)| p(x, td - y, z)).collect();
                 let line_color = tool_colors
                     .iter()
                     .find(|(tool, _)| *tool == path.tool)

@@ -239,6 +239,18 @@ impl App {
             .collect()
     }
 
+    /// How deep each routing tool cuts, in mm, from the first column of its row in the list of tools (a text that is not a number is left out: the path is then drawn on top
+    /// of the board, as before).
+    pub(super) fn route_tool_depths(&self) -> Vec<(u8, f64)> {
+        self.used_tools(Program::Route)
+            .into_iter()
+            .filter_map(|r| {
+                let depth = r.cells.first()?.trim().parse::<f64>().ok()?;
+                Some((r.name?, depth))
+            })
+            .collect()
+    }
+
     /// The top of the left card below the name of the file: the board and then the tools, each marked as drilling or routing and the
     /// one that is working lit. Returns where the next thing goes.
     pub(super) fn paint_job_tools(&self, cv: &mut Cv, y0: f32, max_y: f32) -> f32 {

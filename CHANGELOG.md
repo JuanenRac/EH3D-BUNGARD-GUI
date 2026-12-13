@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 ## [0.3.7] - A jog to a place that is not a number is refused, and no job starts while the emergency stop is on
 
 - **No way of starting a job works while the emergency stop is on (safety):** the Start button already refused a start with the stop on, but the other ways to start did not ask: the resume of a job that was left in the middle (`ResumeContinue`), the answer to the summary of a job that was shown before the stop was pressed, and the start of the programs called by anything else went on to start the machine. They now all ask first (`refuse_under_estop`, in `start_programs`, `begin_program_with` and `resume_job`): the screen and the log say that the stop is on, a summary that was accepted before the stop stops the engine, the question of a job that was left stays on the screen until the stop is released, and the queue of programs is cleared. With a test that goes through the four ways with the stop on, releases it and presses it again. Checked with `cargo clippy --all-targets --features gui -D warnings` and the 439 tests of the library with the window (the count of the README, 1 more test, is not a recount of the other test files); not tried on a machine.

@@ -191,6 +191,19 @@
           }
         },
         {
+          "name": "machinefile_text.rs",
+          "desc": {
+            "en": "the words of the buttons of the whole machine file",
+            "es": "las palabras de los botones del fichero de máquina entero",
+            "de": "die Wörter der Knöpfe der ganzen Maschinendatei",
+            "fr": "les mots des boutons du fichier de la machine entier",
+            "it": "le parole dei pulsanti del file della macchina intero",
+            "ja": "マシンファイル全体のボタンの言葉",
+            "zh": "完整机器文件的按钮文字",
+            "pt": "as palavras dos botões do ficheiro da máquina inteiro"
+          }
+        },
+        {
           "name": "applog.rs gui/diag.rs",
           "desc": {
             "en": "the log file of the program and what the window tells it",

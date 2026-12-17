@@ -354,6 +354,7 @@ fn places(base: &Path, last: &Path) -> Vec<Place> {
 }
 
 /// The letters of the drives that exist. On Windows the system gives them all at once; asking each letter in turn waits for every network drive that does not answer.
+#[allow(unsafe_code)] // one call of the system that takes nothing and returns a bit mask (see the SAFETY note)
 fn drive_letters() -> Vec<char> {
     #[cfg(windows)]
     {

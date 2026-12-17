@@ -178,6 +178,32 @@
           }
         },
         {
+          "name": "machinefile.rs",
+          "desc": {
+            "en": "the whole machine file: check, save a copy, bring a copy back",
+            "es": "el fichero de máquina entero: comprobar, guardar una copia, recuperar una copia",
+            "de": "die ganze Maschinendatei: prüfen, eine Kopie sichern, eine Kopie zurückholen",
+            "fr": "le fichier de la machine entier : vérifier, enregistrer une copie, rapporter une copie",
+            "it": "il file della macchina intero: verificare, salvare una copia, riportare una copia",
+            "ja": "マシンファイル全体：検査、コピーの保存、コピーの復元",
+            "zh": "完整的机器文件：检查、保存副本、恢复副本",
+            "pt": "o ficheiro da máquina inteiro: verificar, guardar uma cópia, trazer uma cópia de volta"
+          }
+        },
+        {
+          "name": "machinefile_text.rs",
+          "desc": {
+            "en": "the words of the buttons of the whole machine file",
+            "es": "las palabras de los botones del fichero de máquina entero",
+            "de": "die Wörter der Knöpfe der ganzen Maschinendatei",
+            "fr": "les mots des boutons du fichier de la machine entier",
+            "it": "le parole dei pulsanti del file della macchina intero",
+            "ja": "マシンファイル全体のボタンの言葉",
+            "zh": "完整机器文件的按钮文字",
+            "pt": "as palavras dos botões do ficheiro da máquina inteiro"
+          }
+        },
+        {
           "name": "applog.rs gui/diag.rs",
           "desc": {
             "en": "the log file of the program and what the window tells it",

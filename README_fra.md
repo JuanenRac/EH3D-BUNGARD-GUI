@@ -11,14 +11,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-720-0f6cbd.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-733-0f6cbd.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.3.7-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un programme Rust avec une fenêtre et 720 tests qui s'exécutent sur un ordinateur. Le lanceur propose l'interface moderne ou les programmes classiques de perçage et de fraisage pour une machine avec changement d'outil manuel (MTC) ou automatique (ATC). Le visualiseur ouvre des fichiers de perçage, des fichiers de tracé HP-GL et des archives ZIP de travaux (depuis un navigateur de dossiers, par glisser-déposer ou depuis la ligne de commande), dessine la vue en plan avec chaque trou par diamètre de foret et les trajets de fraisage par-dessus, montre la machine en 3D avec la table de la taille choisie dans la configuration, panélise la carte et suit le travail pendant qu'il tourne. Le travail s'exécute dans le **simulateur** des moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO ; le même fichier de machine qu'ils lisent décide comment on atteint une vraie machine (le RS-232 de l'ordinateur, un adaptateur USB-RS232, ou le EH3D-NODE-BUNGARD directement ou via EH3D-SERVER), et **aucune de ces voies n'a été essayée depuis cette fenêtre**. Les fenêtres de connexion, de réglages et d'outils changent les valeurs qu'elles offrent, les fichiers entiers de machine et d'outils ne sont pas encore modifiables, et la vue 3D ne montre pas la hauteur des trajets.
+**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un programme Rust avec une fenêtre et 733 tests qui s'exécutent sur un ordinateur. Le lanceur propose l'interface moderne ou les programmes classiques de perçage et de fraisage pour une machine avec changement d'outil manuel (MTC) ou automatique (ATC). Le visualiseur ouvre des fichiers de perçage, des fichiers de tracé HP-GL et des archives ZIP de travaux (depuis un navigateur de dossiers, par glisser-déposer ou depuis la ligne de commande), dessine la vue en plan avec chaque trou par diamètre de foret et les trajets de fraisage par-dessus, montre la machine en 3D avec la table de la taille choisie dans la configuration, panélise la carte et suit le travail pendant qu'il tourne. Le travail s'exécute dans le **simulateur** des moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO ; le même fichier de machine qu'ils lisent décide comment on atteint une vraie machine (le RS-232 de l'ordinateur, un adaptateur USB-RS232, ou le EH3D-NODE-BUNGARD directement ou via EH3D-SERVER), et **aucune de ces voies n'a été essayée depuis cette fenêtre**. Les fenêtres de connexion, de réglages et d'outils changent les valeurs qu'elles offrent, les fichiers entiers de machine et d'outils ne sont pas encore modifiables, et la vue 3D ne dessine pas la hauteur de chaque point d'un programme.
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|
 | Version | `0.3.7` |
 | Maturité | Échafaudage |
-| Tests | 720 |
+| Tests | 733 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non. Il n'a tourné que sur le simulateur et sur un ordinateur ; aucune machine n'a été pilotée depuis cette fenêtre |
 
@@ -45,11 +45,11 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
 | Fenêtre et lanceur | 🟡 | Une fenêtre Rust avec un lanceur (l'interface moderne ou les programmes classiques), cinq thèmes et huit langues ; elle tourne sur un ordinateur et a été regardée avec des images du travail simulé. |
-| Vues | 🟡 | La vue en plan (trous par diamètre, trajets de fraisage) et la vue 3D de la machine avec rails, table perforée, portique mobile et rack d'outils, ajustée à la taille de la table ; toutes deux se déplacent et se zooment. La vue 3D ne montre pas encore la hauteur des trajets. |
+| Vues | 🟡 | La vue en plan (trous par diamètre, trajets de fraisage) et la vue 3D de la machine avec rails, table perforée, portique mobile et rack d'outils, ajustée à la taille de la table ; toutes deux se déplacent et se zooment. Un trajet de fraisage est dessiné à la profondeur où son outil coupe et suit la table mesurée ; la hauteur de chaque point d'un programme n'est pas dans la scène et n'est donc pas dessinée. |
 | Fichiers et panélisation | 🟡 | Les fichiers de perçage, HP-GL et les archives ZIP s'ouvrent depuis un navigateur, par glisser-déposer ou depuis la ligne de commande ; la carte est répétée en trois modes. Essayé avec les petits fichiers d'exemple de ce dépôt. |
 | Réglages | 🟠 | La largeur et la profondeur utiles de la table se changent et s'enregistrent dans les fichiers de la machine ; le reste des fichiers de machine et d'outils s'édite encore avec les programmes classiques. |
 | Pilotage de la machine | 🔴 | Le travail passe par les moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO, donc en principe toutes leurs connexions sont là ; il n'a tourné que sur le simulateur. La fenêtre de Connexion choisit la liaison (le RS-232 de l'ordinateur, un adaptateur USB-RS232, le nœud EH3D ou le serveur EH3D), la teste et l'enregistre dans le fichier de la machine, et Pause retient la machine à la fin du trou ou du tracé en cours, tête dégagée de la carte (un travail du serveur ne se met pas en pause d'ici). |
-| Tests | 🟡 | 720 tests passent sur un ordinateur (`cargo test --all-targets --features gui`) : le lanceur, les réglages, la lecture des fichiers vers la scène, les profils de machine, le panneau et la ligne de commande. Aucun ne touche une machine. Elles incluent une simulation à graine fixe de un travail coupé puis repris, avec pannes injectées et reprise. |
+| Tests | 🟡 | 733 tests passent sur un ordinateur (`cargo test --all-targets --features gui`) : le lanceur, les réglages, la lecture des fichiers vers la scène, les profils de machine, le panneau et la ligne de commande. Aucun ne touche une machine. Elles incluent une simulation à graine fixe de un travail coupé puis repris, avec pannes injectées et reprise. |
 | Paquets prêts à l'emploi | 🟠 | Un workflow compile le programme pour Windows (64 et 32 bits), Linux et macOS avec les fichiers d'exemple ; aucune version n'a encore été publiée. |
 
 ## 🎯 Présentation
@@ -191,7 +191,7 @@ Lancez-le avec `run.bat` (Windows) ou `./run.sh` (Linux et macOS) ; les deux com
 
 ## 🧪 Tests
 
-La suite compte 720 tests (`cargo test --all-targets --features gui`). Ils vérifient le lanceur et ce qu'il mémorise, les réglages, comment un fichier de perçage ou HP-GL devient la scène, les profils de machine, le panneau et la ligne de commande. Les moteurs qu'il utilise (protocole, mouvement, porte de sécurité) sont testés dans EH3D-DRILLPRO et EH3D-ROUTEPRO. La CI exécute aussi `cargo fmt --check` et `cargo clippy` avec les avertissements en erreurs, et `python -I tools/ci_validate.py` vérifie le manifeste, les versions, le journal des modifications et les huit README.
+La suite compte 733 tests (`cargo test --all-targets --features gui`). Ils vérifient le lanceur et ce qu'il mémorise, les réglages, comment un fichier de perçage ou HP-GL devient la scène, les profils de machine, le panneau et la ligne de commande. Les moteurs qu'il utilise (protocole, mouvement, porte de sécurité) sont testés dans EH3D-DRILLPRO et EH3D-ROUTEPRO. La CI exécute aussi `cargo fmt --check` et `cargo clippy` avec les avertissements en erreurs, et `python -I tools/ci_validate.py` vérifie le manifeste, les versions, le journal des modifications et les huit README.
 
 ## 🏗️ Compilation et publication
 
@@ -222,6 +222,8 @@ EH3D-BUNGARD-GUI/
 │   ├── machines.rs                              les profils des machines Bungard et la zone de travail selon la table
 │   ├── launcher.rs                              les choix du lanceur, les programmes classiques et ce qui est mémorisé
 │   ├── link.rs                                  la liaison du fichier de la machine : les clés écrites
+│   ├── machinefile.rs                           le fichier de la machine entier : vérifier, enregistrer une copie, rapporter une copie
+│   ├── machinefile_text.rs                      les mots des boutons du fichier de la machine entier
 │   ├── applog.rs gui/diag.rs                    le fichier journal du programme et ce que la fenêtre lui dit
 │   ├── report.rs  gui/reportpane.rs             le rapport d'un travail à copier (fenêtre et --report)
 │   ├── cli.rs                                   la ligne de commande
@@ -255,7 +257,7 @@ EH3D-BUNGARD-GUI/
 
 * Aucun travail n'a été piloté depuis cette fenêtre sur une vraie machine : il n'a tourné que sur le simulateur des moteurs de EH3D-DRILLPRO et EH3D-ROUTEPRO.
 * La fenêtre de Connexion n'écrit dans le fichier de la machine que les clés de la liaison ; celle des réglages écrit les clés qu'elle offre (la table, le modèle, les unités, les sons et la vitesse de la simulation) et celle des outils les avances, les vitesses et les profondeurs ; le reste des fichiers de machine et d'outils n'est pas modifié ici.
-* La pause retient à la fin d'un trou ou d'un tracé, pas au milieu, et la vue 3D ne montre pas la hauteur des trajets.
+* La pause retient à la fin d'un trou ou d'un tracé, pas au milieu, et la vue 3D ne dessine pas la hauteur de chaque point d'un programme.
 * Seules les machines CCD et CCD/2 sont pilotées ; les profils de la CCD Premium et de la CCD XL sont dessinés, mais leur propre unité de commande n'est pas prise en charge.
 * La fenêtre demande les dossiers voisins EH3D-COMMON, EH3D-DRILLPRO et EH3D-ROUTEPRO à côté d'elle, car elle en dépend par chemin.
 
@@ -263,7 +265,7 @@ EH3D-BUNGARD-GUI/
 
 * Une pause au milieu d'un trou ou d'un tracé, pas seulement à sa fin.
 * La hauteur (Z) des trajets dans la vue 3D.
-* Charger et enregistrer toute la configuration, pas seulement la taille de la table.
+* Choisir l'emplacement de la copie de toute la configuration : la fenêtre la garde à côté du fichier de la machine (`machine_copy.cfg`).
 * Un paquet avec les programmes classiques, pour qu'un seul téléchargement contienne tout.
 * Un essai sur une vraie machine.
 

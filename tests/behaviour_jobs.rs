@@ -16,7 +16,8 @@ use eh3d_bungard_gui::jobinfo::{
     advance_reached, clock, end_clock, locate, point_segment_dist, seconds_left, tool_stats,
 };
 use eh3d_bungard_gui::jobs::{
-    read_latin1, scene_from_drill, scene_from_plot, table_from_config, tool_diameter, DEFAULT_TABLE,
+    read_latin1, scene_from_drill, scene_from_plot, table_from_config, tool_diameter, unread_plot,
+    DEFAULT_TABLE,
 };
 use eh3d_bungard_gui::jog::{
     number, Axis, Config, Dir, Gate, Jog, Limits, Order, Pos, Refusal, Speed, DEFAULTS, SLOTS,
@@ -544,6 +545,7 @@ fn the_paths_keep_their_pen_their_order_and_their_empty_ones() {
             },
         ],
         ignored: 7,
+        ..Plot::default()
     };
     let s = scene_from_plot(&plot, DEFAULT_TABLE);
     assert!(s.holes.is_empty());
@@ -565,6 +567,7 @@ fn holes_and_paths_together_count_in_one_progress() {
             points: vec![(0, 0), (40, 0)],
         }],
         ignored: 0,
+        ..Plot::default()
     };
     s.overlay(&scene_from_plot(&plot, DEFAULT_TABLE));
     assert_eq!(s.progress(), 0.0);
@@ -1364,4 +1367,18 @@ fn letting_go_with_escape_keeps_a_head_that_has_a_machine_behind_it_where_it_was
     assert_eq!(j.pos(), j.shown());
     assert!(!j.busy());
     assert!(j.touched());
+}
+
+#[test]
+fn a_plot_with_a_number_that_is_not_finite_is_not_read_whole() {
+    assert_eq!(unread_plot("IN;SP1;PU0,0;PD400,0,400,800;PU;"), None);
+    // a letter, and the numbers that are numbers only to a computer: the older reader made them the end of the table
+    for field in ["x", "inf", "-inf", "nan", "1e999"] {
+        let why = unread_plot(&format!("IN;SP1;PU0,0;PD400,{field},800,800;PU;"));
+        assert!(
+            why.as_deref()
+                .is_some_and(|w| w.contains("EH3D-FORMATS-006")),
+            "{field}: {why:?}"
+        );
+    }
 }

@@ -21,6 +21,9 @@ pub mod jobs;
 pub mod jog;
 pub mod launcher;
 pub mod link;
+pub mod machinefile;
+#[cfg(feature = "gui")]
+pub mod machinefile_text;
 pub mod machines;
 pub mod panes;
 pub mod profile;

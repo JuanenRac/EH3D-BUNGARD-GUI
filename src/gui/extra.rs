@@ -911,6 +911,11 @@ impl App {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
+        // the whole file was brought back and the program has not started again: what is in the window would write over it
+        if self.machine_restart {
+            self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
+            return;
+        }
         self.drill.engine.set_connection(self.conn.clone());
         self.route.engine.set_connection(self.conn.clone());
         self.connection = self.conn.describe();
@@ -942,7 +947,73 @@ impl App {
         }
     }
 
+    /// Where the copy of the whole machine file is kept: beside it, so that a person can take it to another computer.
+    pub(crate) fn machine_copy_path(&self) -> PathBuf {
+        self.conn_path.with_file_name("machine_copy.cfg")
+    }
+
+    /// Saves a copy of the whole machine file beside it (the file is checked first and the copy is written only if it is a machine file).
+    pub(crate) fn machine_copy(&mut self) {
+        if self.running.is_some() {
+            self.message = Some(self.tr(Text::Stop).to_string());
+            return;
+        }
+        let to = self.machine_copy_path();
+        self.machine_note = Some(match crate::machinefile::export(&self.conn_path, &to) {
+            Ok(keys) => {
+                crate::applog::info(
+                    "settings",
+                    format!(
+                        "a copy of {} was saved to {}",
+                        self.conn_path.display(),
+                        to.display()
+                    ),
+                );
+                (
+                    true,
+                    crate::machinefile_text::copied(self.lang, keys, &to.display().to_string()),
+                )
+            }
+            Err(e) => {
+                crate::applog::error("settings", format!("the machine file was not copied: {e}"));
+                (false, crate::machinefile_text::refused(self.lang, &e))
+            }
+        });
+    }
+
+    /// Brings the copy back as the machine file: checked first, the file that was there kept as `.bak`. The values in the window are not changed (the
+    /// connection is read again at the next start), and the settings are not saved until then, so that they cannot write over what came back.
+    pub(crate) fn machine_back(&mut self) {
+        if self.running.is_some() {
+            self.message = Some(self.tr(Text::Stop).to_string());
+            return;
+        }
+        let from = self.machine_copy_path();
+        self.machine_note = Some(match crate::machinefile::import(&from, &self.conn_path) {
+            Ok(keys) => {
+                crate::applog::info(
+                    "settings",
+                    format!(
+                        "the machine file {} was replaced by {}",
+                        self.conn_path.display(),
+                        from.display()
+                    ),
+                );
+                self.machine_restart = true;
+                (true, crate::machinefile_text::brought_back(self.lang, keys))
+            }
+            Err(e) => {
+                crate::applog::error("settings", format!("the copy was not brought back: {e}"));
+                (false, crate::machinefile_text::refused(self.lang, &e))
+            }
+        });
+    }
+
     pub(crate) fn save_settings(&mut self) {
+        if self.machine_restart {
+            self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
+            return;
+        }
         let a = self.drill.engine.save_config();
         let b = self.route.engine.save_config();
         match (a, b) {
@@ -1380,7 +1451,7 @@ impl App {
                 );
             }
             Modal::Connection => {
-                let (x, y) = self.modal_card(cv, self.tr(Text::Connection), 560.0);
+                let (x, y) = self.modal_card(cv, self.tr(Text::Connection), 650.0);
                 let kinds = [
                     (LinkKind::Demo, self.tr(Text::LinkDemo)),
                     (LinkKind::Rs232, "RS-232"),
@@ -1535,6 +1606,36 @@ impl App {
                     true,
                     Act::CloseModal,
                 );
+                // the whole machine file: a copy of it beside it, and the copy brought back (the old file is kept as .bak)
+                cv.chip(
+                    x + 30.0,
+                    y + 544.0,
+                    330.0,
+                    44.0,
+                    crate::machinefile_text::copy_button(self.lang),
+                    false,
+                    Act::MachineCopy,
+                );
+                cv.chip(
+                    x + 380.0,
+                    y + 544.0,
+                    330.0,
+                    44.0,
+                    crate::machinefile_text::back_button(self.lang),
+                    false,
+                    Act::MachineBack,
+                );
+                if let Some((ok, said)) = &self.machine_note {
+                    let said: String = said.chars().take(110).collect();
+                    cv.text(
+                        x + 30.0,
+                        y + 624.0,
+                        Align2::LEFT_BOTTOM,
+                        &said,
+                        13.0,
+                        if *ok { col(t.ok) } else { col(t.danger) },
+                    );
+                }
             }
             Modal::Settings => self.paint_settings_modal(cv),
         }
@@ -1675,6 +1776,98 @@ mod tests {
             screen: Some(Screen::Viewer),
             ..Default::default()
         })
+    }
+
+    /// A folder of its own for the machine file of a test (never the file of the user).
+    fn machine_dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("eh3d_bg_machine_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn the_whole_machine_file_is_copied_and_brought_back_from_the_connection_window() {
+        let d = machine_dir("whole");
+        let mut a = app();
+        a.conn_path = d.join("machine.cfg");
+        let original = "# my machine\nconnection = demo\nx_search_hz = 2700\n";
+        std::fs::write(&a.conn_path, original).unwrap();
+        let copy = a.machine_copy_path();
+        assert_eq!(copy, d.join("machine_copy.cfg"));
+        // the copy is the whole file
+        a.machine_copy();
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        assert_eq!(
+            said,
+            crate::machinefile_text::copied(a.lang, 2, &copy.display().to_string())
+        );
+        assert_eq!(std::fs::read_to_string(&copy).unwrap(), original);
+        assert!(!a.machine_restart, "a copy changes nothing of the window");
+        // the file is tuned after the copy, then the copy comes back and the tuned file is kept
+        std::fs::write(&a.conn_path, "connection = usb\nusb_port = COM9\n").unwrap();
+        a.machine_back();
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        assert_eq!(said, crate::machinefile_text::brought_back(a.lang, 2));
+        assert_eq!(std::fs::read_to_string(&a.conn_path).unwrap(), original);
+        assert_eq!(
+            std::fs::read_to_string(crate::machinefile::backup_path(&a.conn_path)).unwrap(),
+            "connection = usb\nusb_port = COM9\n"
+        );
+        // and nothing of the window is saved over it before the program starts again
+        assert!(a.machine_restart);
+        a.message = None;
+        a.save_settings();
+        assert_eq!(
+            a.message.as_deref(),
+            Some(crate::machinefile_text::restart_first(a.lang))
+        );
+        a.message = None;
+        a.conn_save();
+        assert!(a.message.is_some());
+        assert_eq!(std::fs::read_to_string(&a.conn_path).unwrap(), original);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_copy_that_is_not_a_machine_file_or_is_not_there_changes_nothing_and_says_why() {
+        let d = machine_dir("refused");
+        let mut a = app();
+        a.conn_path = d.join("machine.cfg");
+        std::fs::write(&a.conn_path, "connection = demo\n").unwrap();
+        // no copy yet
+        a.machine_back();
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(
+            !ok && said.starts_with(&crate::machinefile_text::refused(a.lang, "")),
+            "{said}"
+        );
+        // a copy that is not `key = value`, one with a key twice, and one that is too big
+        for (bad, why) in [
+            ("this is not a machine file\n", "key = value"),
+            ("a = 1\na = 2\n", "twice"),
+            (&"x".repeat(70_000), "allowed"),
+        ] {
+            std::fs::write(a.machine_copy_path(), bad).unwrap();
+            a.machine_back();
+            let (ok, said) = a.machine_note.clone().unwrap();
+            assert!(!ok && said.contains(why), "{why}: {said}");
+            assert_eq!(
+                std::fs::read_to_string(&a.conn_path).unwrap(),
+                "connection = demo\n",
+                "the machine file is as it was"
+            );
+            assert!(!a.machine_restart);
+        }
+        // the machine file itself that is not good is not copied either
+        std::fs::write(&a.conn_path, "no equals here\n").unwrap();
+        let _ = std::fs::remove_file(a.machine_copy_path());
+        a.machine_copy();
+        let (ok, _) = a.machine_note.clone().unwrap();
+        assert!(!ok && !a.machine_copy_path().exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

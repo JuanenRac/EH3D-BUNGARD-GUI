@@ -927,6 +927,49 @@ mod tests {
     }
 
     #[test]
+    fn the_connection_window_draws_the_two_buttons_of_the_whole_file_inside_its_card_in_every_language(
+    ) {
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        let mut a = app();
+        a.animate = false;
+        a.screen = Screen::Viewer;
+        for lang in Lang::ALL {
+            a.lang = lang;
+            a.show_modal(Modal::Connection);
+            // the longest thing the buttons say, in the language of the window
+            a.machine_note = Some((true, crate::machinefile_text::brought_back(lang, 123)));
+            clipped_on(&mut a, &ctx);
+            let clipped = clipped_on(&mut a, &ctx);
+            let (_, cy, _, ch) = a.modal_card.expect("the card");
+            for (name, act) in [("copy", Act::MachineCopy), ("back", Act::MachineBack)] {
+                let hit = a
+                    .hits
+                    .iter()
+                    .find(|(_, h)| std::mem::discriminant(h) == std::mem::discriminant(&act))
+                    .unwrap_or_else(|| panic!("{lang:?}: no button {name}"));
+                let s = a.ui_scale;
+                let bottom = (cy + ch) * s + a.ui_origin.y;
+                assert!(
+                    hit.0.max.y <= bottom,
+                    "{lang:?} {name}: {:?} under {bottom}",
+                    hit.0
+                );
+            }
+            for said in [
+                crate::machinefile_text::copy_button(lang),
+                crate::machinefile_text::back_button(lang),
+            ] {
+                assert!(
+                    !clipped.iter().any(|c| c.contains(said)),
+                    "{lang:?}: {said} does not fit its button ({clipped:?})"
+                );
+            }
+        }
+        a.modal = None;
+    }
+
+    #[test]
     fn every_window_has_a_top_to_move_it_and_an_x_in_its_corner_to_close_it() {
         let ctx = egui::Context::default();
         install_fonts(&ctx);

@@ -11,14 +11,14 @@
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-720-0f6cbd.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.3.7-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Tests-733-0f6cbd.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Version-0.3.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a Rust program with a window and 720 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet, and the 3D view does not show the height of the tool paths.
+**Honesty check - what actually runs today:** a Rust program with a window and 733 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet, and the 3D view does not draw the height of each point of a program.
 
 ---
 
@@ -28,9 +28,9 @@
 
 | | |
 |---|---|
-| Version | `0.3.7` |
+| Version | `0.3.8` |
 | Maturity | Scaffolding |
-| Tests | 720 |
+| Tests | 733 |
 | Stack | Rust |
 | On real hardware | No. It has run on the simulator and on a computer only; no machine has been driven from this window |
 
@@ -45,11 +45,11 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Window and launcher | 🟡 | A Rust window with a launcher (the modern interface or the classic programs), five themes and eight languages; it runs on a computer and has been looked at with pictures of the simulated job. |
-| Views | 🟡 | The plan view (holes by drill size, routing paths) and the 3D view of the machine with rails, perforated table, moving gantry and tool rack, fitted to the table size; both are dragged and zoomed. The 3D view shows no height of the tool paths yet. |
+| Views | 🟡 | The plan view (holes by drill size, routing paths) and the 3D view of the machine with rails, perforated table, moving gantry and tool rack, fitted to the table size; both are dragged and zoomed. A routing path is drawn at the depth its tool cuts to and follows the table that was measured; the height of each point of a program is not in the scene, so it is not drawn. |
 | Files and panelization | 🟡 | Drilling files, HP-GL files and ZIP archives are opened from a browser, by drag and drop or from the command line; the board is repeated in three modes. Tried with the small sample files of this repository. |
 | Settings | 🟠 | The usable width and depth of the table are changed and saved to the machine files; the rest of the machine and tool files is still edited with the classic programs. |
 | Machine control | 🔴 | The job goes through the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO, so every connection they have is there in principle; it has run on the simulator only. The Connection window chooses the link (the computer's RS-232, a USB-RS232 adapter, the EH3D node or the EH3D server), tests it and saves it to the machine file, and Pause holds the machine at the end of the hole or path it is on, with the head clear of the board (a job on the server cannot be paused from here). |
-| Tests | 🟡 | 720 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
+| Tests | 🟡 | 733 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
 | Ready-made packages | 🟠 | A workflow builds the program for Windows (64 and 32 bits), Linux and macOS with the sample files; no release has been published yet. |
 
 ## 🎯 Overview
@@ -191,7 +191,7 @@ Run it with `run.bat` (Windows) or `./run.sh` (Linux and macOS); both build the 
 
 ## 🧪 Testing
 
-The suite has 720 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
+The suite has 733 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
 
 ## 🏗️ Build & Release
 
@@ -222,6 +222,8 @@ EH3D-BUNGARD-GUI/
 │   ├── machines.rs                              the Bungard machine profiles and the work area from the table size
 │   ├── launcher.rs                              the launcher choices, the classic programs and what is remembered
 │   ├── link.rs                                  the connection of the machine file: which keys it writes
+│   ├── machinefile.rs                           the whole machine file: check, save a copy, bring a copy back
+│   ├── machinefile_text.rs                      the words of the buttons of the whole machine file
 │   ├── applog.rs gui/diag.rs                    the log file of the program and what the window tells it
 │   ├── report.rs  gui/reportpane.rs             the report of a job to copy (window and --report)
 │   ├── cli.rs                                   the command line
@@ -255,7 +257,7 @@ EH3D-BUNGARD-GUI/
 
 * No job has been driven from this window on a real machine: it has run on the simulator of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO only.
 * The Connection window writes only the keys of the link into the machine file; the settings window writes the keys it offers (the table, the model, the units, the sounds and the speed of the simulation) and the tools window the feeds, the speeds and the depths; the rest of the machine and tool files is not edited here.
-* The pause holds at the end of a hole or path, not in the middle of one, and the 3D view does not show the height of the tool paths.
+* The pause holds at the end of a hole or path, not in the middle of one, and the 3D view does not draw the height of each point of a program.
 * Only the CCD and CCD/2 machines are driven; the profiles of the CCD Premium and the CCD XL are drawn, but their own control unit is not supported.
 * The window needs the sibling folders EH3D-COMMON, EH3D-DRILLPRO and EH3D-ROUTEPRO next to it, because it depends on them by path.
 
@@ -263,7 +265,7 @@ EH3D-BUNGARD-GUI/
 
 * A pause in the middle of a hole or path, not only at its end.
 * The height (Z) of the tool paths in the 3D view.
-* Loading and saving the whole configuration, not only the table size.
+* Choosing the place of the copy of the whole configuration: the window keeps it beside the machine file (`machine_copy.cfg`).
 * Packaging with the classic programs, so one download has everything.
 * A test on a real machine.
 

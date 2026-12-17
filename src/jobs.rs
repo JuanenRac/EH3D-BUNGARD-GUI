@@ -103,7 +103,7 @@ pub fn whole_drill_as(
 
 /// Why a plot is not read whole: a number the reader would drop, which moves every coordinate after it to another place.
 pub fn unread_plot(text: &str) -> Option<String> {
-    eh3d_bungard_formats::hpgl::diagnose(text)
+    eh3d_routepro::hpgl::diagnose(text)
         .first()
         .map(ToString::to_string)
 }

@@ -16,6 +16,38 @@ const RAPID_MM_S: f64 = 160.0;
 /// The least a move takes, so that a short one is still seen.
 const LEAST_MOVE_S: f64 = 0.7;
 
+/// The thickness of the board as the 3D view draws it, in mm: a path that cuts deeper than this is drawn at the underside.
+pub const BOARD_DRAWN_MM: f64 = 3.0;
+
+/// The height in the 3D view of a path whose tool cuts `depth_mm` into the board: `top` is the top of the board and the path goes down by the depth, never above the top
+/// and never below the underside (`board_mm`). A depth that is not a number leaves the path on top, where it was drawn before.
+pub fn path_height_mm(top: f64, depth_mm: f64, board_mm: f64) -> f64 {
+    let depth = if depth_mm.is_finite() {
+        depth_mm.clamp(0.0, board_mm.max(0.0))
+    } else {
+        0.0
+    };
+    top - depth
+}
+
+/// The most the table is drawn to rise or fall from its first measured point, in mm (the view is not to scale in height, and a map with a wild point must not throw a path
+/// out of the picture).
+pub const TABLE_RISE_DRAWN_MM: f64 = 3.0;
+
+/// How far the table is above its first measured point at `(x, y)`, in mm, as the 3D view adds it to the height of a path: the path follows the surface that was measured (the
+/// map that the jobs follow). `0` where the map cannot say (the first point or the place is not measured), and never more than [`TABLE_RISE_DRAWN_MM`] either way.
+pub fn table_rise_mm(map: &eh3d_levelling::HeightMap, x: f64, y: f64) -> f64 {
+    let (Some(here), Some(first)) = (map.height_at(x, y), map.get(0)) else {
+        return 0.0;
+    };
+    let rise = here - first;
+    if rise.is_finite() {
+        rise.clamp(-TABLE_RISE_DRAWN_MM, TABLE_RISE_DRAWN_MM)
+    } else {
+        0.0
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Phase {
     /// Nothing runs: the head rests at home.
@@ -178,6 +210,67 @@ mod tests {
             m.advance(0.05);
             t += 0.05;
         }
+    }
+
+    #[test]
+    fn a_path_is_drawn_at_the_depth_its_tool_cuts_to() {
+        assert_eq!(path_height_mm(33.2, 0.0, BOARD_DRAWN_MM), 33.2);
+        assert!((path_height_mm(33.2, 0.5, BOARD_DRAWN_MM) - 32.7).abs() < 1e-9);
+        // a cut through the board is drawn at its underside, not below the plate
+        assert!((path_height_mm(33.2, 9.0, BOARD_DRAWN_MM) - 30.2).abs() < 1e-9);
+        // a path never rises above the board, and a depth that is no number leaves it on top
+        assert_eq!(path_height_mm(33.2, -2.0, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, f64::NAN, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, f64::INFINITY, BOARD_DRAWN_MM), 33.2);
+        assert_eq!(path_height_mm(33.2, 1.0, -1.0), 33.2);
+    }
+
+    /// A map over 100 x 50 mm whose height is `slope` mm for each mm of X (a table that is tilted along X).
+    fn tilted(slope: f64) -> eh3d_levelling::HeightMap {
+        use eh3d_levelling::{Grid, HeightMap};
+        let grid = Grid::new((0.0, 0.0, 100.0, 50.0), 5, 3);
+        let mut map = HeightMap::new(grid);
+        for i in 0..grid.len() {
+            let (x, _) = grid.point(i);
+            map.set(i, 0.05 + slope * x).unwrap();
+        }
+        map
+    }
+
+    #[test]
+    fn a_path_follows_the_height_of_the_table_that_was_measured() {
+        let map = tilted(0.01);
+        // the first point of the map is the reference: no rise there, and 1 mm at 100 mm along X
+        assert!(table_rise_mm(&map, 0.0, 0.0).abs() < 1e-9);
+        assert!((table_rise_mm(&map, 100.0, 25.0) - 1.0).abs() < 1e-9);
+        assert!((table_rise_mm(&map, 50.0, 10.0) - 0.5).abs() < 1e-9);
+        // a table that falls away from the first point lowers the path
+        assert!((table_rise_mm(&tilted(-0.01), 100.0, 0.0) + 1.0).abs() < 1e-9);
+        // a wild map does not throw the path out of the picture
+        assert_eq!(table_rise_mm(&tilted(0.5), 100.0, 0.0), TABLE_RISE_DRAWN_MM);
+        assert_eq!(
+            table_rise_mm(&tilted(-0.5), 100.0, 0.0),
+            -TABLE_RISE_DRAWN_MM
+        );
+    }
+
+    #[test]
+    fn where_the_map_cannot_say_the_path_stays_where_it_was_drawn() {
+        use eh3d_levelling::{Grid, HeightMap};
+        let grid = Grid::new((0.0, 0.0, 100.0, 50.0), 3, 3);
+        // nothing measured, or only a part of the map
+        let mut map = HeightMap::new(grid);
+        assert_eq!(table_rise_mm(&map, 50.0, 25.0), 0.0);
+        map.set(1, 0.3).unwrap();
+        assert_eq!(
+            table_rise_mm(&map, 50.0, 25.0),
+            0.0,
+            "the first point is not measured"
+        );
+        // numbers that are not numbers
+        let map = tilted(0.01);
+        assert_eq!(table_rise_mm(&map, f64::NAN, 0.0), 0.0);
+        assert_eq!(table_rise_mm(&map, 0.0, f64::INFINITY), 0.0);
     }
 
     #[test]

@@ -227,6 +227,9 @@ enum Act {
     ConnKind(LinkKind),
     ConnTest,
     ConnSave,
+    /// Save a copy of the whole machine file, and bring that copy back.
+    MachineCopy,
+    MachineBack,
     /// A row of the browser of the Open window.
     Browse(usize),
     BrowseSort(usize),
@@ -429,6 +432,9 @@ pub struct App {
     conn: ConnectionConfig,
     conn_path: PathBuf,
     conn_result: Option<Result<(), String>>,
+    /// What the buttons of the whole machine file said last (whether it went well, and the words), and whether the file was brought back so the settings must not be saved before the program starts again.
+    machine_note: Option<(bool, String)>,
+    machine_restart: bool,
     conn_rx: Option<Receiver<Result<(), String>>>,
     fleet: fleet::FleetView,
     /// The drop-down list that is open.
@@ -676,6 +682,8 @@ impl App {
             conn,
             conn_path: conn_file.unwrap_or_else(eh3d_drillpro::protocol::connection::default_path),
             conn_result: None,
+            machine_note: None,
+            machine_restart: false,
             conn_rx: None,
             fleet: fleet::FleetView::default(),
             combo: None,
@@ -2069,6 +2077,8 @@ impl App {
             Act::FleetUse(i) => self.fleet_use(i),
             Act::FleetRefresh => self.fleet_ask(),
             Act::ConnSave => self.conn_save(),
+            Act::MachineCopy => self.machine_copy(),
+            Act::MachineBack => self.machine_back(),
             Act::Browse(i) => self.browse(i),
             Act::BrowseSort(c) => self.browse_sort(c),
             Act::BrowseFilter => self.browse_filter(),
@@ -4353,11 +4363,25 @@ impl App {
         }
         if self.layers[1] {
             let tool_colors = self.route_tool_colors();
+            let depths = self.route_tool_depths();
+            let table =
+                (self.level.apply && self.level.map.is_complete()).then_some(&self.level.map);
             for path in &self.route.scene.paths {
+                // the path is drawn at the depth its tool cuts to, down to the underside of the board that is drawn
+                let z = depths
+                    .iter()
+                    .find(|(tool, _)| *tool == path.tool)
+                    .map_or(top, |&(_, d)| {
+                        machine3d::path_height_mm(top, d, machine3d::BOARD_DRAWN_MM)
+                    });
+                // and rises or falls with the table that was measured, when the jobs follow its map
                 let pts: Vec<(f32, f32)> = path
                     .points
                     .iter()
-                    .map(|&(x, y)| p(x, td - y, top))
+                    .map(|&(x, y)| {
+                        let rise = table.map_or(0.0, |m| machine3d::table_rise_mm(m, x, y));
+                        p(x, td - y, z + rise)
+                    })
                     .collect();
                 let line_color = tool_colors
                     .iter()

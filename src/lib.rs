@@ -21,6 +21,7 @@ pub mod jobs;
 pub mod jog;
 pub mod launcher;
 pub mod link;
+pub mod machinefile;
 pub mod machines;
 pub mod panes;
 pub mod profile;

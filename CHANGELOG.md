@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The plot files are read by the reader shared by the suite, and one with a field that is not a finite number is refused:** the routing plots come through `eh3d-routepro`, which now reads them with `eh3d-parser-hpgl` of EH3D-CORE-LIBS (a sibling folder, `v0.1.9` in the workflows), and the check of a plot before it is opened, edited, merged or shown (`jobs::unread_plot`) is the one of ROUTEPRO. `inf`, `-inf`, `nan` and `1e999` were read as the end of the table with no check telling it; they are now told as a number that cannot be read (`EH3D-FORMATS-006`). A test covers the letter and the four words.
+
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
 ## [0.3.7] - A jog to a place that is not a number is refused, and no job starts while the emergency stop is on

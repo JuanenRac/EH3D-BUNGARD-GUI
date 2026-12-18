@@ -48,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-COMMON
-          ref: v0.4.0
+          ref: v0.4.9
           path: EH3D-COMMON
       - name: Check out the sibling EH3D-CORE-LIBS (a path dependency of EH3D-ROUTEPRO)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,14 +62,14 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-DRILLPRO
-          ref: edbc409bd789b99d6ebde7423fa5a915b365ebca # main
+          ref: 448d07f3bb455ce4c756009c602d1a4ac2e14024 # main
           path: EH3D-DRILLPRO
       - name: Check out the sibling EH3D-ROUTEPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-ROUTEPRO
-          ref: b76d50846eac25c177b88667832da70d22a343d0 # main
+          ref: 7060b4efea5cbccf0e9ffdb8705dbbb64772203c # main
           path: EH3D-ROUTEPRO
       - name: Linux libraries of the window
         if: runner.os == 'Linux'
@@ -98,6 +98,6 @@ jobs:
         # the tool is EH3D-COMMON's, fetched by tag in a folder of its own so that it does not depend on the sibling checked out to build
         run: |
           git init -q "$RUNNER_TEMP/notices"
-          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git refs/tags/v0.4.0
+          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git refs/tags/v0.4.9
           git -C "$RUNNER_TEMP/notices" checkout -q FETCH_HEAD
           python3 -I "$RUNNER_TEMP/notices/tools/third_party_notices.py" --output docs/THIRD_PARTY_NOTICES --check

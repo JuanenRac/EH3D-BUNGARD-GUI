@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The resume of a paused job and the measuring of the table also ask the emergency stop (safety, seen on the simulator only):** the Start button and the Pause button, when they carry on a job that is held, and the start of the measuring of the table now refuse while the emergency stop is on, as every start of a job already did; stopping the measuring is never refused. 1 new test.
+
 - The workflows build against the current EH3D-COMMON; the older pinned version no longer had every field the tests use.
 
 ## [0.3.8] - The routing paths are drawn at the depth of their tool over the measured table, and the Connection window keeps and brings back the whole machine file

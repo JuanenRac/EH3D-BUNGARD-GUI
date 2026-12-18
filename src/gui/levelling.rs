@@ -78,6 +78,9 @@ impl App {
             self.level.measuring = false;
             return;
         }
+        if self.refuse_under_estop() {
+            return;
+        }
         if self.level.map.is_complete() {
             self.level_reset(self.level.cols, self.level.rows);
         }

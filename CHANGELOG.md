@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows build against the current EH3D-COMMON; the older pinned version no longer had every field the tests use.
+
 ## [0.3.8] - The routing paths are drawn at the depth of their tool over the measured table, and the Connection window keeps and brings back the whole machine file
 
 - **Two buttons of the Connection window keep the whole machine file and bring it back:** *Save a copy of the whole file* writes `machine_copy.cfg` beside the machine file (checked first: a file that is not `key = value`, has a key twice or is too big is not copied) and *Bring the copy back* replaces the machine file with it, keeping the one that was there as `.bak`; both say what they did, or why nothing changed, in the eight languages. After a copy is brought back the settings and the connection are not saved until the program starts again, so that what the window holds cannot write over it

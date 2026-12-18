@@ -2927,4 +2927,20 @@ EOF
         a.act(Act::Emergency);
         assert!(!a.estop);
     }
+
+    #[test]
+    fn the_measuring_of_the_table_does_not_start_while_the_emergency_stop_is_on() {
+        let mut a = app();
+        a.estop = true;
+        a.level_toggle();
+        assert!(!a.level.measuring);
+        assert!(a.message.is_some());
+        a.estop = false;
+        a.level_toggle();
+        assert!(a.level.measuring);
+        // stopping the measuring is never refused
+        a.estop = true;
+        a.level_toggle();
+        assert!(!a.level.measuring);
+    }
 }

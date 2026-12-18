@@ -2117,14 +2117,20 @@ impl App {
             Act::Start if self.stage_wait && !self.estop => self.continue_job(),
             Act::Start => {
                 if matches!(self.hold(), Hold::Paused { .. } | Hold::Asked) {
-                    self.with_running(|e| e.resume_job());
+                    if !self.refuse_under_estop() {
+                        self.with_running(|e| e.resume_job());
+                    }
                 } else if !self.estop {
                     self.start_job();
                 }
             }
             Act::Pause => match self.hold() {
                 Hold::Off => self.with_running(|e| e.pause_job()),
-                Hold::Asked => self.with_running(|e| e.resume_job()),
+                Hold::Asked => {
+                    if !self.refuse_under_estop() {
+                        self.with_running(|e| e.resume_job());
+                    }
+                }
                 _ => {}
             },
             Act::Stop => self.stop_job(),

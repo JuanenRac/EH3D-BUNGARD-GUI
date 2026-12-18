@@ -435,6 +435,8 @@ pub struct App {
     /// What the buttons of the whole machine file said last (whether it went well, and the words), and whether the file was brought back so the settings must not be saved before the program starts again.
     machine_note: Option<(bool, String)>,
     machine_restart: bool,
+    /// The file browser is open to choose where the copy of the whole machine file goes (or which copy comes back), not to open a job.
+    machine_pick: Option<extra::MachinePick>,
     conn_rx: Option<Receiver<Result<(), String>>>,
     fleet: fleet::FleetView,
     /// The drop-down list that is open.
@@ -684,6 +686,7 @@ impl App {
             conn_result: None,
             machine_note: None,
             machine_restart: false,
+            machine_pick: None,
             conn_rx: None,
             fleet: fleet::FleetView::default(),
             combo: None,
@@ -2077,8 +2080,8 @@ impl App {
             Act::FleetUse(i) => self.fleet_use(i),
             Act::FleetRefresh => self.fleet_ask(),
             Act::ConnSave => self.conn_save(),
-            Act::MachineCopy => self.machine_copy(),
-            Act::MachineBack => self.machine_back(),
+            Act::MachineCopy => self.machine_pick_open(extra::MachinePick::Save),
+            Act::MachineBack => self.machine_pick_open(extra::MachinePick::Back),
             Act::Browse(i) => self.browse(i),
             Act::BrowseSort(c) => self.browse_sort(c),
             Act::BrowseFilter => self.browse_filter(),

@@ -60,14 +60,14 @@ fn main() -> eframe::Result {
             let cfg = eh3d_bungard_gui::report::Config::load(
                 &eh3d_bungard_gui::launcher::settings_path().with_extension("report.cfg"),
             );
-            match eh3d_bungard_gui::reportcmd::run(&o, &cfg) {
+            match eh3d_bungard_gui::reportcmd::run_coded(&o, &cfg) {
                 Ok(text) => {
                     println!("{text}");
                     Ok(())
                 }
-                Err(e) => {
-                    eprintln!("bungard-gui: {e}");
-                    std::process::exit(2);
+                Err(failure) => {
+                    eprintln!("bungard-gui: {}", failure.text);
+                    std::process::exit(failure.code);
                 }
             }
         }

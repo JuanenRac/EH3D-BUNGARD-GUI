@@ -472,6 +472,47 @@ impl App {
         }
     }
 
+    /// Opens the browser to choose where the copy of the whole machine file is saved (a place and a name) or which copy comes back. It starts in the
+    /// folder of the machine file, shows every file, and the name box holds the name the copy has when nothing else is chosen.
+    pub(super) fn machine_pick_open(&mut self, kind: super::extra::MachinePick) {
+        if self.running.is_some() {
+            self.message = Some(self.tr(Text::Stop).to_string());
+            return;
+        }
+        self.show_modal(Modal::Open);
+        self.machine_pick = Some(kind);
+        let folder = self
+            .conn_path
+            .parent()
+            .filter(|d| d.is_dir())
+            .map(Path::to_path_buf);
+        let name = self
+            .machine_copy_path()
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        if let Some(b) = self.browser.as_mut() {
+            if folder.is_some() {
+                b.dir = folder;
+            }
+            b.filter = Filter::Any;
+            b.refresh();
+            b.name_text = name;
+        }
+    }
+
+    /// The place was chosen: the copy is saved there, or the copy comes back from there, and the Connection window is shown again with what was said.
+    fn machine_pick_done(&mut self, path: &Path) {
+        let kind = self.machine_pick.take();
+        self.browser = None;
+        self.modal = Some(Modal::Connection);
+        match kind {
+            Some(super::extra::MachinePick::Save) => self.machine_copy_to(path),
+            Some(super::extra::MachinePick::Back) => self.machine_back_from(path),
+            None => {}
+        }
+    }
+
     /// What is done with an entry: a folder (or a drive) is entered, a file is opened.
     fn browse_enter(&mut self, e: &Entry) {
         let Some(dir) = self.browser.as_ref().map(|b| b.dir.clone()) else {
@@ -483,6 +524,8 @@ impl App {
         };
         if e.kind == EntryKind::Folder {
             self.go(Some(path));
+        } else if self.machine_pick.is_some() {
+            self.machine_pick_done(&path);
         } else {
             self.modal = None;
             self.open_path_asking(&path);
@@ -589,8 +632,8 @@ impl App {
         let Some(b) = self.browser.as_ref() else {
             return;
         };
-        // several files chosen together open together
-        if b.picked.len() > 1 {
+        // several files chosen together open together (not when a place for the copy of the machine file is asked)
+        if b.picked.len() > 1 && self.machine_pick.is_none() {
             let dir = b.dir.clone().unwrap_or_default();
             let paths: Vec<PathBuf> = b.picked.iter().map(|n| dir.join(n)).collect();
             self.modal = None;
@@ -612,9 +655,16 @@ impl App {
         };
         if path.is_dir() {
             self.go(Some(path));
+        } else if self.machine_pick == Some(super::extra::MachinePick::Save) {
+            // a name that is not there yet is what a save is for
+            self.machine_pick_done(&path);
         } else if path.is_file() {
-            self.modal = None;
-            self.open_path_asking(&path);
+            if self.machine_pick.is_some() {
+                self.machine_pick_done(&path);
+            } else {
+                self.modal = None;
+                self.open_path_asking(&path);
+            }
         } else {
             self.message = Some(format!("{typed}: {}", self.tr(Text::NoFile)));
         }
@@ -778,7 +828,18 @@ impl App {
             alpha(Color32::BLACK, 170),
         );
         cv.card(x, y, w, h, true, None);
-        cv.title(x + 30.0, y + 40.0, self.tr(Text::OpenFile));
+        let (title, go) = match self.machine_pick {
+            Some(super::extra::MachinePick::Save) => (
+                crate::machinefile_text::save_title(self.lang),
+                crate::machinefile_text::save_here(self.lang),
+            ),
+            Some(super::extra::MachinePick::Back) => (
+                crate::machinefile_text::back_title(self.lang),
+                crate::machinefile_text::bring_this(self.lang),
+            ),
+            None => (self.tr(Text::OpenFile), self.tr(Text::OpenFile)),
+        };
+        cv.title(x + 30.0, y + 40.0, title);
         // the toolbar: back, up and the path
         cv.icon_chip(
             x + 30.0,
@@ -1031,9 +1092,9 @@ impl App {
             160.0,
             38.0,
             &if b.picked.len() > 1 {
-                format!("{} ({})", self.tr(Text::OpenFile), b.picked.len())
+                format!("{go} ({})", b.picked.len())
             } else {
-                self.tr(Text::OpenFile).to_string()
+                go.to_string()
             },
             true,
             Act::BrowseOpen,

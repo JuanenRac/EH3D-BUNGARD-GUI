@@ -56,6 +56,74 @@ pub fn back_button(lang: Lang) -> &'static str {
     )
 }
 
+/// The title of the file browser when it is asked where to save the copy of the whole machine file.
+pub fn save_title(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Save a copy of the whole machine file",
+            "Guardar una copia del archivo entero de la máquina",
+            "Ganze Maschinendatei als Kopie sichern",
+            "Enregistrer une copie du fichier entier de la machine",
+            "Salva una copia dell'intero file della macchina",
+            "マシンファイル全体のコピーを保存",
+            "保存整个机器文件的副本",
+            "Guardar uma cópia do ficheiro inteiro da máquina",
+        ],
+    )
+}
+
+/// The title of the file browser when it is asked which copy of the whole machine file to bring back.
+pub fn back_title(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Choose the copy of the machine file to bring back",
+            "Elegir la copia del archivo de la máquina que se recupera",
+            "Kopie der Maschinendatei zum Zurückholen wählen",
+            "Choisir la copie du fichier de la machine à restaurer",
+            "Scegliere la copia del file della macchina da ripristinare",
+            "戻すマシンファイルのコピーを選択",
+            "选择要还原的机器文件副本",
+            "Escolher a cópia do ficheiro da máquina a repor",
+        ],
+    )
+}
+
+/// The button of the file browser that saves the copy where it was chosen.
+pub fn save_here(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Save",
+            "Guardar",
+            "Sichern",
+            "Enregistrer",
+            "Salva",
+            "保存",
+            "保存",
+            "Guardar",
+        ],
+    )
+}
+
+/// The button of the file browser that brings the copy chosen back.
+pub fn bring_this(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Bring back",
+            "Recuperar",
+            "Restaurer",
+            "Restaurer",
+            "Ripristina",
+            "戻す",
+            "还原",
+            "Repor",
+        ],
+    )
+}
+
 /// The copy was saved: how many keys it holds and where it is.
 pub fn copied(lang: Lang, keys: usize, path: &str) -> String {
     let row = [
@@ -145,6 +213,11 @@ mod tests {
         eight_and_different(each(&|l| brought_back(l, 3)));
         eight_and_different(each(&|l| refused(l, "x")));
         eight_and_different(each(&|l| restart_first(l).to_string()));
+        eight_and_different(each(&|l| save_title(l).to_string()));
+        eight_and_different(each(&|l| back_title(l).to_string()));
+        for l in Lang::ALL {
+            assert!(!save_here(l).is_empty() && !bring_this(l).is_empty());
+        }
     }
 
     #[test]

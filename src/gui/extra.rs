@@ -52,6 +52,15 @@ pub(crate) enum Field {
     BarApproach,
 }
 
+/// What the file browser is asked for when it opens from the Connection window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MachinePick {
+    /// A place and a name to save the copy of the whole machine file at.
+    Save,
+    /// The copy of the whole machine file that comes back.
+    Back,
+}
+
 /// A window on top of the viewer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Modal {
@@ -584,6 +593,8 @@ impl App {
         self.saved = false;
         self.modal_off = (0.0, 0.0);
         if m == Modal::Open {
+            // any other way into the file browser opens a job
+            self.machine_pick = None;
             self.browser = Some(self.new_browser());
         }
         if m == Modal::Catalogue {
@@ -953,42 +964,61 @@ impl App {
     }
 
     /// Saves a copy of the whole machine file beside it (the file is checked first and the copy is written only if it is a machine file).
+    #[cfg(test)]
     pub(crate) fn machine_copy(&mut self) {
+        let to = self.machine_copy_path();
+        self.machine_copy_to(&to);
+    }
+
+    /// Saves a copy of the whole machine file at the place that was chosen. A file that is already there is replaced only if it is a machine file.
+    pub(crate) fn machine_copy_to(&mut self, to: &Path) {
         if self.running.is_some() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
-        let to = self.machine_copy_path();
-        self.machine_note = Some(match crate::machinefile::export(&self.conn_path, &to) {
-            Ok(keys) => {
-                crate::applog::info(
-                    "settings",
-                    format!(
-                        "a copy of {} was saved to {}",
-                        self.conn_path.display(),
-                        to.display()
-                    ),
-                );
-                (
-                    true,
-                    crate::machinefile_text::copied(self.lang, keys, &to.display().to_string()),
-                )
-            }
-            Err(e) => {
-                crate::applog::error("settings", format!("the machine file was not copied: {e}"));
-                (false, crate::machinefile_text::refused(self.lang, &e))
-            }
-        });
+        let to = to.to_path_buf();
+        self.machine_note = Some(
+            match crate::machinefile::export_chosen(&self.conn_path, &to) {
+                Ok(keys) => {
+                    crate::applog::info(
+                        "settings",
+                        format!(
+                            "a copy of {} was saved to {}",
+                            self.conn_path.display(),
+                            to.display()
+                        ),
+                    );
+                    (
+                        true,
+                        crate::machinefile_text::copied(self.lang, keys, &to.display().to_string()),
+                    )
+                }
+                Err(e) => {
+                    crate::applog::error(
+                        "settings",
+                        format!("the machine file was not copied: {e}"),
+                    );
+                    (false, crate::machinefile_text::refused(self.lang, &e))
+                }
+            },
+        );
     }
 
     /// Brings the copy back as the machine file: checked first, the file that was there kept as `.bak`. The values in the window are not changed (the
     /// connection is read again at the next start), and the settings are not saved until then, so that they cannot write over what came back.
+    #[cfg(test)]
     pub(crate) fn machine_back(&mut self) {
+        let from = self.machine_copy_path();
+        self.machine_back_from(&from);
+    }
+
+    /// Brings back the copy that was chosen (the same checks and the same `.bak`).
+    pub(crate) fn machine_back_from(&mut self, from: &Path) {
         if self.running.is_some() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
-        let from = self.machine_copy_path();
+        let from = from.to_path_buf();
         self.machine_note = Some(match crate::machinefile::import(&from, &self.conn_path) {
             Ok(keys) => {
                 crate::applog::info(
@@ -1867,6 +1897,88 @@ mod tests {
         a.machine_copy();
         let (ok, _) = a.machine_note.clone().unwrap();
         assert!(!ok && !a.machine_copy_path().exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_copy_of_the_whole_machine_file_goes_where_the_file_browser_chose_and_comes_back_from_there(
+    ) {
+        let d = machine_dir("pick");
+        let other = d.join("keep");
+        std::fs::create_dir_all(&other).unwrap();
+        let mut a = app();
+        a.conn_path = d.join("machine.cfg");
+        let original = "# my machine\nconnection = demo\nx_search_hz = 2700\n";
+        std::fs::write(&a.conn_path, original).unwrap();
+        // the button opens the browser in the folder of the machine file, with every file shown and the usual name in the box
+        a.machine_pick_open(MachinePick::Save);
+        assert_eq!(a.modal, Some(Modal::Open));
+        assert_eq!(a.machine_pick, Some(MachinePick::Save));
+        {
+            let b = a.browser.as_ref().expect("the browser");
+            assert_eq!(b.dir.as_deref(), Some(d.as_path()));
+            assert_eq!(b.name_text, "machine_copy.cfg");
+            assert!(b.entries.iter().any(|e| e.name == "machine.cfg"));
+        }
+        // a name typed in another folder: the copy is saved there and the Connection window comes back with what was said
+        {
+            let b = a.browser.as_mut().unwrap();
+            b.dir = Some(other.clone());
+            b.name_text = "mine.cfg".into();
+        }
+        a.browse_open();
+        assert_eq!(a.modal, Some(Modal::Connection));
+        assert_eq!(a.machine_pick, None);
+        assert!(a.browser.is_none());
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        assert_eq!(
+            std::fs::read_to_string(other.join("mine.cfg")).unwrap(),
+            original
+        );
+        assert!(
+            !a.machine_copy_path().exists(),
+            "nothing beside the machine file"
+        );
+        // the machine file is tuned, then the copy is chosen from where it was saved and comes back
+        std::fs::write(&a.conn_path, "connection = usb\n").unwrap();
+        a.machine_pick_open(MachinePick::Back);
+        {
+            let b = a.browser.as_mut().unwrap();
+            b.dir = Some(other.clone());
+            b.name_text = "mine.cfg".into();
+        }
+        a.browse_open();
+        assert_eq!(a.modal, Some(Modal::Connection));
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        assert_eq!(std::fs::read_to_string(&a.conn_path).unwrap(), original);
+        assert!(a.machine_restart);
+        // a copy that is not there is not made up when one is asked to come back
+        a.machine_pick_open(MachinePick::Back);
+        a.browser.as_mut().unwrap().name_text = "missing.cfg".into();
+        a.browse_open();
+        assert_eq!(a.modal, Some(Modal::Open), "the browser stays");
+        assert_eq!(a.machine_pick, Some(MachinePick::Back));
+        // a file that is not a machine file is not written over when one is asked to save
+        std::fs::write(d.join("notes.txt"), "not a machine file\n").unwrap();
+        a.machine_pick_open(MachinePick::Save);
+        a.browser.as_mut().unwrap().name_text = "notes.txt".into();
+        a.browse_open();
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(
+            !ok && said.contains("only when it is a machine file"),
+            "{said}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(d.join("notes.txt")).unwrap(),
+            "not a machine file\n"
+        );
+        // any other way into the browser opens a job again
+        a.machine_pick_open(MachinePick::Save);
+        a.show_modal(Modal::Open);
+        assert_eq!(a.machine_pick, None);
+        a.modal = None;
         let _ = std::fs::remove_dir_all(&d);
     }
 

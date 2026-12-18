@@ -39,6 +39,17 @@ fn read(path: &Path) -> Result<String, String> {
     jobs::read_latin1(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The report of the job the options name, with the code the program leaves with when it cannot give it: 2 for a call that names no file (a wrong use of
+/// the command) and 1 for a file that could not be read or is not what it says (the check of the files did not pass).
+pub fn run_coded(o: &Options, cfg: &Config) -> Result<String, crate::servercmd::Failure> {
+    let (drill, route) = sort_files(o);
+    let usage = drill.is_none() && route.is_none();
+    run(o, cfg).map_err(|text| crate::servercmd::Failure {
+        code: if usage { 2 } else { 1 },
+        text,
+    })
+}
+
 /// The report of the job the options name, as text. An error says what could not be read.
 pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
     let (drill, route) = sort_files(o);
@@ -110,6 +121,16 @@ mod tests {
     fn without_a_file_the_report_says_what_it_needs() {
         let e = run(&options("--report"), &Config::defaults()).unwrap_err();
         assert!(e.contains("--drill"), "{e}");
+    }
+
+    #[test]
+    fn a_call_with_no_file_leaves_with_2_and_a_file_that_cannot_be_read_with_1() {
+        let e = run_coded(&options("--report"), &Config::defaults()).unwrap_err();
+        assert_eq!(e.code, 2, "{}", e.text);
+        let o = options("--report --drill /no/such/folder/a.ncd");
+        let e = run_coded(&o, &Config::defaults()).unwrap_err();
+        assert_eq!(e.code, 1, "{}", e.text);
+        assert!(e.text.contains("a.ncd"), "{}", e.text);
     }
 
     #[test]

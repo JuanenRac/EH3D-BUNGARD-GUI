@@ -173,6 +173,25 @@ pub fn export(machine: &Path, to: &Path) -> Result<usize, String> {
     Ok(keys)
 }
 
+/// Saves a copy at a place the person chose in the file browser. Like `export`, but a file that is already there is replaced only when it is itself a
+/// machine file (the copy of an earlier day), never any other file, and a folder or the machine file itself under another spelling is refused.
+pub fn export_chosen(machine: &Path, to: &Path) -> Result<usize, String> {
+    if to.is_dir() {
+        return Err(format!("{} is a folder", to.display()));
+    }
+    if to.exists() {
+        if let (Ok(a), Ok(b)) = (to.canonicalize(), machine.canonicalize()) {
+            if a == b {
+                return Err("the copy would replace the machine file itself".into());
+            }
+        }
+        load(to).map_err(|e| {
+            format!("{e} (a file that is already there is replaced only when it is a machine file)")
+        })?;
+    }
+    export(machine, to)
+}
+
 /// Brings a copy back as the machine file. The copy is read and checked first; the file that was there is kept as `.bak`. Returns how many keys it holds.
 pub fn import(from: &Path, machine: &Path) -> Result<usize, String> {
     let text = load(from)?;
@@ -198,6 +217,35 @@ mod tests {
 
     const GOOD: &str =
         "# my machine\nconnection = demo\nx_search_hz = 2700\n; note\n\nusb_port = COM3\n";
+
+    #[test]
+    fn a_copy_at_a_chosen_place_replaces_only_a_machine_file_and_never_a_folder_or_the_file_itself()
+    {
+        let d = dir("chosen");
+        let machine = d.join("machine.cfg");
+        std::fs::write(&machine, GOOD).unwrap();
+        // a new name in a folder that is there
+        let to = d.join("elsewhere.cfg");
+        assert_eq!(export_chosen(&machine, &to), Ok(3));
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), GOOD);
+        // an earlier copy is replaced
+        std::fs::write(&to, "connection = usb\n").unwrap();
+        assert_eq!(export_chosen(&machine, &to), Ok(3));
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), GOOD);
+        // a file that is not a machine file is left as it is
+        let other = d.join("notes.txt");
+        std::fs::write(&other, "this is not a machine file\n").unwrap();
+        let e = export_chosen(&machine, &other).unwrap_err();
+        assert!(e.contains("only when it is a machine file"), "{e}");
+        assert_eq!(
+            std::fs::read_to_string(&other).unwrap(),
+            "this is not a machine file\n"
+        );
+        // a folder, the machine file itself and a folder that is not there
+        assert!(export_chosen(&machine, &d).unwrap_err().contains("folder"));
+        assert!(export_chosen(&machine, &machine).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn a_machine_file_is_checked_line_by_line() {

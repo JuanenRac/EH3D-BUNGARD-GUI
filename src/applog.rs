@@ -12,6 +12,7 @@
 //!
 //! What is logged, how big the file may grow and how often the heartbeat beats are values of the settings file (`log`, `log_level`, `log_max_kb`,
 //! `log_files`, `log_heartbeat_s`). Passwords, keys and tokens never reach the log: the words of a line are scrubbed before they are written.
+#![allow(unsafe_code)] // the calls of the system that read the memory of the process and catch a crash, each with its SAFETY note
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};

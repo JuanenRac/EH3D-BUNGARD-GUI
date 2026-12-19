@@ -4,7 +4,6 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| The height of each point of a program in the 3D view | The scene carries paths in the plane; the depth of a tool and the table that was measured are drawn, the height of each point is not in the data | the scene carries a height for each point |
 | A pause in the middle of a hole or path | The pause holds at the end of a hole or path; stopping in the middle depends on what the control unit allows and has not been tried on a machine | a person tries a stop in the middle of a move on a real machine |
 | Drive of the CCD Premium and the CCD XL | Their control unit is not supported and no such machine is available to try | a person with such a machine gives its protocol |
 | A package with the classic programs inside | The classic programs are other repositories that the launcher starts when they are next to this one | the suite has a single package for the Bungard workflow |

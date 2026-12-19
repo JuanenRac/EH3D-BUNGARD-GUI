@@ -4386,13 +4386,10 @@ impl App {
                         machine3d::path_height_mm(top, d, machine3d::BOARD_DRAWN_MM)
                     });
                 // and rises or falls with the table that was measured, when the jobs follow its map
-                let pts: Vec<(f32, f32)> = path
-                    .points
+                let drawn = machine3d::path_points_3d(&path.points, z, table);
+                let pts: Vec<(f32, f32)> = drawn
                     .iter()
-                    .map(|&(x, y)| {
-                        let rise = table.map_or(0.0, |m| machine3d::table_rise_mm(m, x, y));
-                        p(x, td - y, z + rise)
-                    })
+                    .map(|&(x, y, height, _)| p(x, td - y, height))
                     .collect();
                 let line_color = tool_colors
                     .iter()
@@ -4400,7 +4397,8 @@ impl App {
                     .map_or(col(t.accent2), |&(_, i)| col(t.size_color(i)));
                 cv.polyline(&pts, 1.8, line_color, true);
                 if path.reached > 1 {
-                    cv.polyline(&pts[..path.reached.min(pts.len())], 2.2, col(t.ok), false);
+                    let done = machine3d::drawn_until(&drawn, path.reached);
+                    cv.polyline(&pts[..done], 2.2, col(t.ok), false);
                 }
             }
         }

@@ -48,6 +48,40 @@ pub fn table_rise_mm(map: &eh3d_levelling::HeightMap, x: f64, y: f64) -> f64 {
     }
 }
 
+/// The points of a routing path as the 3D view draws it, `z` being the height of the depth of its tool: each with the height it is drawn at and whether it is a point of
+/// the path itself. A plot holds no height, so it is the one `eh3d-routepro` works out for each point: with a map of the table (`table`) there is also a point every
+/// 10 mm, where the job moves Z, and each rises or falls as [`table_rise_mm`] says; where the map cannot say it stays at `z`.
+pub fn path_points_3d(
+    points: &[(f64, f64)],
+    z: f64,
+    table: Option<&eh3d_levelling::HeightMap>,
+) -> Vec<(f64, f64, f64, bool)> {
+    let rise = table.map(|map| {
+        move |x: f64, y: f64| {
+            (map.height_at(x, y).is_some() && map.get(0).is_some())
+                .then(|| table_rise_mm(map, x, y))
+        }
+    });
+    let lift = rise.as_ref().map(|f| f as &dyn Fn(f64, f64) -> Option<f64>);
+    eh3d_routepro::job::path_profile(points, 0.0, lift)
+        .into_iter()
+        .map(|p| (p.x_mm, p.y_mm, z + p.z_mm.unwrap_or(0.0), p.vertex))
+        .collect()
+}
+
+/// How many of the drawn points are done when the job has reached `reached` points of the path.
+pub fn drawn_until(drawn: &[(f64, f64, f64, bool)], reached: usize) -> usize {
+    if reached == 0 {
+        return 0;
+    }
+    drawn
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.3)
+        .nth(reached - 1)
+        .map_or(drawn.len(), |(i, _)| i + 1)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Phase {
     /// Nothing runs: the head rests at home.
@@ -271,6 +305,26 @@ mod tests {
         let map = tilted(0.01);
         assert_eq!(table_rise_mm(&map, f64::NAN, 0.0), 0.0);
         assert_eq!(table_rise_mm(&map, 0.0, f64::INFINITY), 0.0);
+    }
+
+    #[test]
+    fn each_point_of_a_routing_path_has_its_own_height() {
+        let points = [(0.0, 0.0), (100.0, 0.0)];
+        // a flat table: the points of the path, all at the depth of the tool
+        let flat = path_points_3d(&points, 32.7, None);
+        assert_eq!(flat, [(0.0, 0.0, 32.7, true), (100.0, 0.0, 32.7, true)]);
+        // a measured table: a point every 10 mm, each as high as the table is there
+        let map = tilted(0.01);
+        let drawn = path_points_3d(&points, 32.7, Some(&map));
+        assert_eq!(drawn.len(), 11);
+        for &(x, _, z, _) in &drawn {
+            assert!((z - (32.7 + x * 0.01)).abs() < 1e-9, "{x} {z}");
+        }
+        // the part done ends at the point of the path the job has reached
+        assert_eq!(drawn_until(&drawn, 0), 0);
+        assert_eq!(drawn_until(&drawn, 1), 1);
+        assert_eq!(drawn_until(&drawn, 2), 11);
+        assert_eq!(drawn_until(&drawn, 9), 11);
     }
 
     #[test]

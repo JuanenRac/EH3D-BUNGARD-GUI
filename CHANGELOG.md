@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.9] - The copy of the whole machine file is saved where a file browser says and comes back from where it is chosen, and the report leaves with the codes of the suite
+
 - The workflows build against the current EH3D-COMMON; the older pinned version no longer had every field the tests use.
 
 ## [0.3.8] - The routing paths are drawn at the depth of their tool over the measured table, and the Connection window keeps and brings back the whole machine file

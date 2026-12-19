@@ -69,7 +69,7 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-ROUTEPRO
-          ref: 7060b4efea5cbccf0e9ffdb8705dbbb64772203c # main
+          ref: 63ce2cec1f35fe75f3baf625f226965fc3699898 # main
           path: EH3D-ROUTEPRO
       - name: Linux libraries of the window
         if: runner.os == 'Linux'

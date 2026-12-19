@@ -2126,6 +2126,8 @@ impl App {
             }
             Act::Pause => match self.hold() {
                 Hold::Off => self.with_running(|e| e.pause_job()),
+                // the refusal says why on the screen; it stays a plain statement, not a guard of the pattern
+                #[allow(clippy::collapsible_match)]
                 Hold::Asked => {
                     if !self.refuse_under_estop() {
                         self.with_running(|e| e.resume_job());

@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - The workflows build against the current EH3D-ROUTEPRO, which tells the height of a path point by point.
 
 - **The 3D view draws the height of each point of a routing path:** the height is worked out for each point from the depth of its tool and, when the jobs follow the map of the table, from the table, with a point every 10 mm (`job::path_profile` of EH3D-ROUTEPRO), so a long straight path follows the bumps between its ends; where the map cannot say, the path stays at the depth of its tool. Only the picture changes, nothing that is sent to a machine. 1 new test; the window was not looked at on a real screen.

@@ -57,6 +57,8 @@ mod opener;
 mod rack;
 mod reportpane;
 mod resume;
+#[cfg(test)]
+mod serverstop_tests;
 mod slotswin;
 mod spindle3d;
 mod update;

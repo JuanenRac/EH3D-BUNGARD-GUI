@@ -1687,18 +1687,20 @@ mod tests {
             let mut dec = Decoder::default();
             let mut buf = [0u8; 4096];
             let mut armed = false;
+            // the signal of the control unit (DCD) follows the line (DTR), as the handshake of the program expects
+            let mut dtr = false;
             loop {
                 match s.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => dec.feed(&buf[..n]),
                 }
                 while let Some(f) = dec.next_frame() {
-                    let status = |armed: bool| {
+                    let status = |armed: bool, dtr: bool| {
                         let mut p = Vec::new();
                         p.extend(0u32.to_le_bytes());
                         p.extend((b.load(SeqCst) as u32).to_le_bytes());
                         p.push(armed as u8);
-                        p.push(0x08);
+                        p.push(if dtr { 0x08 } else { 0 });
                         encode(kind::STATUS, &p).unwrap()
                     };
                     match f.kind {
@@ -1707,14 +1709,18 @@ mod tests {
                             p.extend(38_400u32.to_le_bytes());
                             p.extend(4096u32.to_le_bytes());
                             let _ = s.write_all(&encode(kind::INFO, &p).unwrap());
-                            let _ = s.write_all(&status(armed));
+                            let _ = s.write_all(&status(armed, dtr));
                         }
                         kind::ARM => armed = true,
                         kind::DISARM => armed = false,
+                        kind::DTR => {
+                            dtr = f.payload.first() == Some(&1);
+                            let _ = s.write_all(&status(armed, dtr));
+                        }
                         kind::WRITE => {
                             std::thread::sleep(Duration::from_millis(d.load(SeqCst)));
                             b.fetch_add(f.payload.len(), SeqCst);
-                            let _ = s.write_all(&status(armed));
+                            let _ = s.write_all(&status(armed, dtr));
                         }
                         _ => {}
                     }

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.2] - The emergency stop releases the manual session
+
 ### Fixed
 
 - **The emergency stop also stops the machine moved by hand (safety, seen against a stand-in node only):** the red button only stopped the job, so the reference run of the jog panel and the moves already sent to its session ran to their end. Now the emergency button, the Stop button of the panel and Esc drop the hand session: the reference run, the waiting moves and the way home stop. The move that is being sent at that instant still finishes. Arrows pressed while the reference run is going on are no longer kept to run later, and a yes given after the emergency stop moves nothing. 4 new tests against a stand-in node on the local machine.

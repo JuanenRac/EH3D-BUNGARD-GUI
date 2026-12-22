@@ -235,7 +235,18 @@ EH3D-BUNGARD-GUI/
 │   ├── cli.rs                                   命令行
 │   ├── lib.rs bin/                              库的根文件和可执行文件 bungard-gui
 │   ├── spindle.rs                               两种主轴、它们的限制，以及刀具是否适用
-│   └── updates.rs gui/update.rs                 从 GitHub 更新：版本、安装包、校验和、安装与撤销
+│   ├── updates.rs gui/update.rs                 从 GitHub 更新：版本、安装包、校验和、安装与撤销
+│   ├── jog.rs jog_text.rs                       手动面板：逻辑和文字
+│   ├── jog_defaults.cfg                         手动面板的初始值
+│   ├── catalogue.rs defaults.rs                 刀具目录和刀具默认值
+│   ├── profile.rs                               轴的铝型材
+│   ├── jobflow.rs jobinfo.rs                    作业顺序和状态栏
+│   ├── slots.rs panes.rs                        刀具位置和三个视图
+│   ├── recovery.rs                              用于故障后继续的保存进度
+│   ├── report_defaults.cfg                      作业报告的数值
+│   ├── reportcmd.rs                             无窗口的 --report 命令
+│   ├── server_wire.rs servercmd.rs              服务器请求和 --server-status
+│   └── sshsig.rs updates_text.rs                软件包签名校验及其文字
 ├── tests/                                       检查仓库文件的测试
 ├── testdata/                                    一块小电路板：钻孔和轮廓文件，以及示例机器和刀具文件
 ├── docs/                                        两张图片的来源

@@ -235,7 +235,18 @@ EH3D-BUNGARD-GUI/
 │   ├── cli.rs                                   the command line
 │   ├── lib.rs bin/                              the library root and the bungard-gui executable
 │   ├── spindle.rs                               the two spindles, their limits and whether a bit fits each
-│   └── updates.rs gui/update.rs                 the update from GitHub: release, package, checksum, install and undo
+│   ├── updates.rs gui/update.rs                 the update from GitHub: release, package, checksum, install and undo
+│   ├── jog.rs jog_text.rs                       the jog panel: logic and words
+│   ├── jog_defaults.cfg                         the starting values of the jog panel
+│   ├── catalogue.rs defaults.rs                 the catalogue of bits and the tool defaults
+│   ├── profile.rs                               the aluminium profile of the axes
+│   ├── jobflow.rs jobinfo.rs                    the order of a job and the bar under the views
+│   ├── slots.rs panes.rs                        the tool bar places and the three views
+│   ├── recovery.rs                              the work saved to go on after a failure
+│   ├── report_defaults.cfg                      the figures behind the report of a job
+│   ├── reportcmd.rs                             the --report command, with no window
+│   ├── server_wire.rs servercmd.rs              the server requests and --server-status
+│   └── sshsig.rs updates_text.rs                the check of a package signature and its words
 ├── tests/                                       the tests that look at the files of the repository
 ├── testdata/                                    a small board: drilling and outline files, and the sample machine and tool files
 ├── docs/                                        the sources of the two pictures

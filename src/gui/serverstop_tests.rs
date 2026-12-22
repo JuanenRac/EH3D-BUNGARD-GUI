@@ -20,6 +20,7 @@ use crate::cli::Options;
 const TAKES: u8 = 0;
 const REFUSES: u8 = 1;
 const SILENT: u8 = 2;
+#[allow(dead_code)]
 const RUNS_ON: u8 = 3;
 
 #[derive(Default)]

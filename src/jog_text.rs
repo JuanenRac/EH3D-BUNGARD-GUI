@@ -1,0 +1,110 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/jog_text.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+//! The words of the question the jog panel asks before the real machine goes to its origin: the first move of the panel (the machine homes before it follows
+//! the arrows) and the end of the session (the head is lifted and goes home again). They live here, beside the panel, and are written in the eight languages of
+//! the program.
+
+use eh3d_view::texts::Lang;
+
+fn pick(lang: Lang, row: [&'static str; 8]) -> &'static str {
+    match lang {
+        Lang::En => row[0],
+        Lang::Es => row[1],
+        Lang::De => row[2],
+        Lang::Fr => row[3],
+        Lang::It => row[4],
+        Lang::Ja => row[5],
+        Lang::Zh => row[6],
+        Lang::Pt => row[7],
+    }
+}
+
+/// Asked before the first move: the machine homes before the arrows work.
+pub fn ask_begin(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The machine will go to its origin (home) before it follows the arrows. Make sure nothing is in its way. Go to the origin?",
+            "La máquina irá a su origen (home) antes de seguir las flechas. Compruebe que no hay nada en su camino. ¿Ir al origen?",
+            "Die Maschine fährt zuerst zu ihrem Ursprung (Home), bevor sie den Pfeilen folgt. Prüfen Sie, dass nichts im Weg ist. Zum Ursprung fahren?",
+            "La machine ira à son origine (home) avant de suivre les flèches. Vérifiez que rien ne gêne son passage. Aller à l'origine ?",
+            "La macchina andrà alla sua origine (home) prima di seguire le frecce. Verifichi che nulla sia sul suo percorso. Andare all'origine?",
+            "矢印に従う前に、機械は原点（ホーム）へ移動します。経路に何もないことを確認してください。原点へ移動しますか？",
+            "在响应方向键之前，机器将先回到原点（归位）。请确认路径上没有障碍物。回到原点吗？",
+            "A máquina irá à sua origem (home) antes de seguir as setas. Confirme que não há nada no seu caminho. Ir à origem?",
+        ],
+    )
+}
+
+/// Asked before the end of the session: the head is lifted and goes back to the origin.
+pub fn ask_end(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The machine will lift the head and go back to its origin. Make sure nothing is in its way. Go to the origin?",
+            "La máquina levantará el cabezal y volverá a su origen. Compruebe que no hay nada en su camino. ¿Ir al origen?",
+            "Die Maschine hebt den Kopf an und fährt zum Ursprung zurück. Prüfen Sie, dass nichts im Weg ist. Zum Ursprung fahren?",
+            "La machine relèvera la tête et retournera à son origine. Vérifiez que rien ne gêne son passage. Aller à l'origine ?",
+            "La macchina solleverà la testa e tornerà alla sua origine. Verifichi che nulla sia sul suo percorso. Andare all'origine?",
+            "機械はヘッドを持ち上げて原点へ戻ります。経路に何もないことを確認してください。原点へ移動しますか？",
+            "机器将抬起机头并回到原点。请确认路径上没有障碍物。回到原点吗？",
+            "A máquina levantará a cabeça e voltará à sua origem. Confirme que não há nada no seu caminho. Ir à origem?",
+        ],
+    )
+}
+
+/// The button that agrees.
+pub fn yes(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Yes, go to the origin",
+            "Sí, ir al origen",
+            "Ja, zum Ursprung",
+            "Oui, aller à l'origine",
+            "Sì, vai all'origine",
+            "はい、原点へ",
+            "是，回到原点",
+            "Sim, ir à origem",
+        ],
+    )
+}
+
+/// The button that stays where the machine is.
+pub fn no(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "No, stay here",
+            "No, quedarse aquí",
+            "Nein, hier bleiben",
+            "Non, rester ici",
+            "No, resta qui",
+            "いいえ、このまま",
+            "否，留在此处",
+            "Não, ficar aqui",
+        ],
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_language_says_the_question_and_both_answers() {
+        for lang in Lang::ALL {
+            let rows = [ask_begin(lang), ask_end(lang), yes(lang), no(lang)];
+            for (i, r) in rows.iter().enumerate() {
+                assert!(!r.trim().is_empty(), "{} row {i}", lang.code());
+            }
+            assert_ne!(ask_begin(lang), ask_end(lang), "{}", lang.code());
+            assert_ne!(yes(lang), no(lang), "{}", lang.code());
+        }
+        // the two questions are told differently in every language, and the English one is not copied
+        assert_ne!(ask_begin(Lang::Es), ask_begin(Lang::En));
+    }
+}

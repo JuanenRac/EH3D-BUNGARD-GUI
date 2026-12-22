@@ -19,6 +19,8 @@ pub mod jobflow;
 pub mod jobinfo;
 pub mod jobs;
 pub mod jog;
+#[cfg(feature = "gui")]
+pub mod jog_text;
 pub mod launcher;
 pub mod link;
 pub mod machinefile;

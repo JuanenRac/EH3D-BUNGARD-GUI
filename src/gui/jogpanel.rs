@@ -57,10 +57,26 @@ pub(crate) enum JogAct {
     /// The place of the head is the zero of the work.
     Origin,
     Home,
+    /// The answer of the question that comes before the real machine goes to its origin: yes, go.
+    AskYes,
+    /// The same question: no, stay where the machine is.
+    AskNo,
+    /// A press on the question card that is not on a button: nothing happens.
+    Noop,
     /// Keeps the place of the head in a slot, or goes to the place kept.
     Save(usize),
     Go(usize),
     Stop,
+}
+
+/// What the panel asks before the real machine goes to its origin (the machine never goes there by a press alone).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Ask {
+    /// The first move of the panel on a real link: the machine homes before it follows the arrows.
+    Begin,
+    /// The end of the session: the head is lifted and goes back to the origin. `close` shuts the panel afterwards; `then` is the press that was held back
+    /// (the start of a job, leaving the viewer) and is made once the machine is at the origin.
+    End { close: bool, then: Option<Act> },
 }
 
 /// The state of the window part of the panel.
@@ -71,6 +87,8 @@ pub(super) struct JogUi {
     path: PathBuf,
     /// A session of the engine moves the real machine.
     live: bool,
+    /// The question that waits for a yes or a no before the machine goes to its origin.
+    pub(super) ask: Option<Ask>,
     refused: Option<(Refusal, Instant)>,
     /// The top of the card was pressed, so the drag moves the card.
     grab: bool,
@@ -94,6 +112,7 @@ impl JogUi {
             jog,
             path,
             live: false,
+            ask: None,
             refused: None,
             grab: false,
             mouse: None,
@@ -205,15 +224,60 @@ impl App {
 
     // ------------------------------------------------------------------------------------------------------------------ the real machine
 
-    /// The machine is about to be moved: on a real link the engine starts its session (the machine goes home, where the panel starts counting).
-    fn jog_arm(&mut self) -> bool {
-        let live = self.conn.is_real();
-        if live && !self.jog_ui.live {
+    /// The person said yes to the first move: on a real link the engine starts its session (the machine goes home, where the panel starts counting).
+    /// Nothing else starts it: a press, a key or the opening of the panel only asks.
+    fn jog_start_session(&mut self) {
+        if self.conn.is_real() && !self.jog_ui.live {
             self.jog_ui.jog.park();
             self.drill.engine.teach_begin();
             self.jog_ui.live = true;
         }
-        live
+    }
+
+    /// Asks before the machine goes to its origin, and drops what was held with the pointer or the keys. A question already waiting stays as it is.
+    fn jog_ask(&mut self, ask: Ask) {
+        self.jog_ui.jog.release();
+        self.jog_ui.mouse = None;
+        self.jog_ui.keys = None;
+        self.jog_ui.flash = None;
+        if self.jog_ui.ask.is_none() {
+            self.jog_ui.ask = Some(ask);
+        }
+    }
+
+    /// A press that would end a session of a real machine (a job starts, the viewer is left) is held back and asked first, because the end of the session
+    /// takes the head to the origin. True when the press was held back.
+    pub(super) fn jog_guard(&mut self, a: Act) -> bool {
+        if self.jog_ui.live && matches!(a, Act::Start | Act::Back) {
+            self.jog_ask(Ask::End {
+                close: false,
+                then: Some(a),
+            });
+            return true;
+        }
+        false
+    }
+
+    /// The answer of the question.
+    fn jog_answer(&mut self, yes: bool) {
+        let Some(ask) = self.jog_ui.ask.take() else {
+            return;
+        };
+        if !yes {
+            return;
+        }
+        match ask {
+            Ask::Begin => self.jog_start_session(),
+            Ask::End { close, then } => {
+                if close {
+                    self.jog_ui.open = false;
+                }
+                self.jog_yield();
+                if let Some(a) = then {
+                    self.act(a);
+                }
+            }
+        }
     }
 
     /// The orders go to the engine in mils, which is the unit of its jog (what a mil leaves over goes on to the next order).
@@ -255,7 +319,17 @@ impl App {
             });
             return;
         }
-        let live = self.jog_arm();
+        if self.jog_ui.ask.is_some() {
+            // a question waits: no press moves anything until it is answered
+            self.jog_ui.jog.release();
+            return;
+        }
+        if self.conn.is_real() && !self.jog_ui.live {
+            // the first move of a real machine: it would go to its origin before it follows the press, so the press is only a question
+            self.jog_ask(Ask::Begin);
+            return;
+        }
+        let live = self.conn.is_real();
         match f(&mut self.jog_ui.jog, gate) {
             Ok(orders) => self.jog_send(orders, live),
             Err(r) => self.jog_refuse(r),
@@ -278,7 +352,15 @@ impl App {
         self.jog_sync();
         match a {
             JogAct::Toggle => {
-                if self.jog_ui.open {
+                if self.jog_ui.ask.is_some() {
+                    // the question first
+                } else if self.jog_ui.open && self.jog_ui.live {
+                    // closing the panel sends the head home: asked first
+                    self.jog_ask(Ask::End {
+                        close: true,
+                        then: None,
+                    });
+                } else if self.jog_ui.open {
                     self.jog_ui.open = false;
                     self.jog_yield();
                 } else {
@@ -319,6 +401,9 @@ impl App {
                 self.jog_save();
             }
             JogAct::Stop => self.jog_stop(),
+            JogAct::AskYes => self.jog_answer(true),
+            JogAct::AskNo => self.jog_answer(false),
+            JogAct::Noop => {}
         }
     }
 
@@ -409,6 +494,13 @@ impl App {
             }
             return;
         }
+        if self.jog_ui.ask.is_some() {
+            // the question has the keys: Esc answers no, nothing else moves
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+                self.jog_answer(false);
+            }
+            return;
+        }
         let busy = self.jog_ui.jog.busy();
         if busy && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             self.jog_stop();
@@ -466,6 +558,7 @@ impl App {
     pub(super) fn jog_tick(&mut self, ctx: &egui::Context) {
         if self.running.is_some() || (self.jog_ui.open && self.screen != Screen::Viewer) {
             // a job moves the machine now, or the viewer was left: the panel lets go of it
+            self.jog_ui.ask = None;
             if self.jog_ui.open && self.screen != Screen::Viewer {
                 self.jog_ui.open = false;
             }
@@ -478,12 +571,14 @@ impl App {
             return;
         }
         self.jog_sync();
-        self.jog_pointer(ctx);
         let dt = f64::from(ctx.input(|i| i.stable_dt)).min(0.25);
-        let (gate, live) = (self.jog_gate(), self.jog_ui.live);
-        match self.jog_ui.jog.tick(dt, gate) {
-            Ok(orders) => self.jog_send(orders, live),
-            Err(r) => self.jog_refuse(r),
+        if self.jog_ui.ask.is_none() {
+            self.jog_pointer(ctx);
+            let (gate, live) = (self.jog_gate(), self.jog_ui.live);
+            match self.jog_ui.jog.tick(dt, gate) {
+                Ok(orders) => self.jog_send(orders, live),
+                Err(r) => self.jog_refuse(r),
+            }
         }
         self.jog_ui.jog.advance(dt);
         if self.jog_ui.live {
@@ -940,6 +1035,49 @@ impl App {
             12.0,
             col(t.dim),
         );
+
+        // ---- the question that comes before the real machine goes to its origin: over everything else on the card, and the card under it takes no press
+        if let Some(ask) = ui.ask {
+            cv.hits
+                .push((cv.rect(px, py, W, H), Act::Jog(JogAct::Noop)));
+            let (qx, qy, qw, qh) = (px + 40.0, py + 120.0, W - 80.0, 250.0);
+            cv.card(qx, qy, qw, qh, true, None);
+            cv.hits
+                .push((cv.rect(qx, qy, qw, qh), Act::Jog(JogAct::Noop)));
+            let words = match ask {
+                Ask::Begin => crate::jog_text::ask_begin(self.lang),
+                Ask::End { .. } => crate::jog_text::ask_end(self.lang),
+            };
+            for (i, l) in super::extra::wrap(words, 48).iter().take(5).enumerate() {
+                cv.text_fit(
+                    qx + 24.0,
+                    qy + 44.0 + i as f32 * 26.0,
+                    Align2::LEFT_BOTTOM,
+                    l,
+                    18.0,
+                    col(t.warn),
+                    qw - 48.0,
+                );
+            }
+            cv.chip(
+                qx + 24.0,
+                qy + qh - 66.0,
+                qw / 2.0 - 32.0,
+                46.0,
+                crate::jog_text::yes(self.lang),
+                true,
+                Act::Jog(JogAct::AskYes),
+            );
+            cv.chip(
+                qx + qw / 2.0 + 8.0,
+                qy + qh - 66.0,
+                qw / 2.0 - 32.0,
+                46.0,
+                crate::jog_text::no(self.lang),
+                false,
+                Act::Jog(JogAct::AskNo),
+            );
+        }
     }
 }
 
@@ -1351,5 +1489,148 @@ mod tests {
                 assert!(!tr(lang, t).is_empty(), "{lang:?} {t:?}");
             }
         }
+    }
+
+    /// A link that is not the simulator, to a port that does not exist: the session of the engine starts and fails to open it, so nothing is ever moved.
+    fn real_link(a: &mut App) {
+        let c = ConnectionConfig {
+            kind: LinkKind::Rs232,
+            rs232_port: "eh3d-test-no-such-port".into(),
+            ..ConnectionConfig::default()
+        };
+        a.conn = c.clone();
+        a.drill.engine.set_connection(c);
+    }
+
+    #[test]
+    fn the_first_press_on_a_real_link_only_asks_and_the_machine_goes_to_its_origin_on_yes() {
+        let mut a = app();
+        real_link(&mut a);
+        a.act(Act::Jog(JogAct::Toggle));
+        assert!(a.jog_ui.open);
+        // opening the panel starts nothing
+        assert!(a.drill.engine.teach_state().is_none());
+        assert!(a.jog_ui.ask.is_none());
+        press(&mut a, Dir::XPlus);
+        assert_eq!(a.jog_ui.ask, Some(Ask::Begin));
+        assert!(
+            a.drill.engine.teach_state().is_none(),
+            "no session before the yes"
+        );
+        assert!(!a.jog_ui.live);
+        // while the question waits no other press moves anything either
+        press(&mut a, Dir::YPlus);
+        a.act(Act::Jog(JogAct::Home));
+        assert_eq!(a.jog_ui.ask, Some(Ask::Begin));
+        assert!(a.drill.engine.teach_state().is_none());
+        // no: nothing started, the question is gone
+        a.act(Act::Jog(JogAct::AskNo));
+        assert!(a.jog_ui.ask.is_none());
+        assert!(a.drill.engine.teach_state().is_none());
+        assert!(!a.jog_ui.live);
+        // yes: the session starts (and, with no such port, fails at once; no machine exists)
+        press(&mut a, Dir::XPlus);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(a.jog_ui.ask.is_none());
+        assert!(a.jog_ui.live);
+        assert!(a.drill.engine.teach_state().is_some());
+    }
+
+    #[test]
+    fn closing_the_panel_or_leaving_with_a_live_session_asks_before_the_machine_goes_home() {
+        let mut a = app();
+        real_link(&mut a);
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(a.jog_ui.live);
+        // closing asks first and leaves the panel and the session as they are
+        a.act(Act::Jog(JogAct::Toggle));
+        assert!(matches!(
+            a.jog_ui.ask,
+            Some(Ask::End {
+                close: true,
+                then: None
+            })
+        ));
+        assert!(a.jog_ui.open && a.jog_ui.live);
+        a.act(Act::Jog(JogAct::AskNo));
+        assert!(a.jog_ui.open && a.jog_ui.live && a.jog_ui.ask.is_none());
+        // yes ends the session and closes the panel
+        a.act(Act::Jog(JogAct::Toggle));
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(!a.jog_ui.open && !a.jog_ui.live && a.jog_ui.ask.is_none());
+        // leaving the viewer with a live session is held back, asked, and made only after the yes
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(a.jog_ui.live);
+        a.act(Act::Back);
+        assert_eq!(a.screen, Screen::Viewer);
+        assert!(matches!(
+            a.jog_ui.ask,
+            Some(Ask::End {
+                close: false,
+                then: Some(Act::Back)
+            })
+        ));
+        a.act(Act::Jog(JogAct::AskNo));
+        assert_eq!(a.screen, Screen::Viewer);
+        assert!(a.jog_ui.live);
+        a.act(Act::Back);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert_eq!(a.screen, Screen::Launcher);
+        assert!(!a.jog_ui.live);
+    }
+
+    #[test]
+    fn the_simulator_never_asks_and_the_question_is_painted_in_every_language() {
+        let mut a = app();
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        assert!(a.jog_ui.ask.is_none());
+        a.act(Act::Jog(JogAct::Toggle));
+        assert!(a.jog_ui.ask.is_none() && !a.jog_ui.open);
+        // the question card is drawn in every language with no cut text, and its two buttons are there for the pointer to find
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        let mut b = app();
+        real_link(&mut b);
+        b.act(Act::Jog(JogAct::Toggle));
+        press(&mut b, Dir::XPlus);
+        assert!(b.jog_ui.ask.is_some());
+        let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(design_w(), DESIGN_H));
+        let mut found: Vec<String> = Vec::new();
+        for lang in Lang::ALL {
+            b.set_lang(lang);
+            for ask in [
+                Ask::Begin,
+                Ask::End {
+                    close: true,
+                    then: None,
+                },
+            ] {
+                b.jog_ui.ask = Some(ask);
+                CLIPPED.with(|c| c.borrow_mut().clear());
+                let input = egui::RawInput {
+                    screen_rect: Some(rect),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let p = ui.ctx().layer_painter(egui::LayerId::background());
+                    b.paint(&p, rect);
+                });
+                out.textures_delta.clear();
+                for t in CLIPPED.with(|c| std::mem::take(&mut *c.borrow_mut())) {
+                    found.push(format!("{}: {t}", lang.code()));
+                }
+            }
+        }
+        found.sort();
+        found.dedup();
+        assert!(found.is_empty(), "texts are cut:\n{}", found.join("\n"));
+        let acts: Vec<Act> = b.hits.iter().map(|h| h.1).collect();
+        assert!(acts.contains(&Act::Jog(JogAct::AskYes)));
+        assert!(acts.contains(&Act::Jog(JogAct::AskNo)));
     }
 }

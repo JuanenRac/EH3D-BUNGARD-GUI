@@ -258,6 +258,19 @@ enum Act {
     ResetView(Zone),
 }
 
+/// The folder of the files the window writes while it works (the drawings read as plots, the turned copies of the work, the files of a job archive). One for each
+/// program; the tests make many windows in one program, which run side by side, so each of them has a folder of its own (two windows turning the same file in the
+/// same folder made a read fail now and then).
+fn archive_dir_for_this_window() -> PathBuf {
+    let base = format!("eh3d-bungard-gui-{}", std::process::id());
+    if cfg!(test) {
+        static WINDOWS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = WINDOWS.fetch_add(1, Ordering::SeqCst);
+        return std::env::temp_dir().join(format!("{base}-{n}"));
+    }
+    std::env::temp_dir().join(base)
+}
+
 /// One of the two programs inside the window: its engine and what the views show of its file.
 struct Side {
     engine: Box<dyn ClassicEngine>,
@@ -618,8 +631,7 @@ impl App {
             close: false,
             auto_ok: o.auto_ok,
             archive: None,
-            archive_dir: std::env::temp_dir()
-                .join(format!("eh3d-bungard-gui-{}", std::process::id())),
+            archive_dir: archive_dir_for_this_window(),
             base_dir: std::env::current_exe()
                 .ok()
                 .and_then(|p| p.parent().map(Path::to_path_buf))
@@ -1895,6 +1907,10 @@ impl App {
 
     fn act(&mut self, a: Act) {
         crate::applog::info("action", format!("{a:?}"));
+        // a press that would send the real machine to its origin is asked first
+        if self.jog_guard(a) {
+            return;
+        }
         // the design is locked while the machine works: what would change it is refused (the views still move and zoom)
         if self.design_locked()
             && matches!(

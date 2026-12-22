@@ -2,6 +2,8 @@
   "repo": "EH3D-BUNGARD-GUI",
   "exempt": [
     "build.rs",
+    "build-test.bat",
+    "build-test.sh",
     "test.bat",
     "test.sh"
   ],
@@ -282,6 +284,155 @@
             "ja": "GitHub からの更新：リリース、パッケージ、チェックサム、インストール、元に戻す"
           },
           "tree_name": "updates.rs gui/update.rs"
+        },
+        {
+          "name": "jog.rs  jog_text.rs",
+          "tree_name": "jog.rs jog_text.rs",
+          "desc": {
+            "en": "the jog panel: logic and words",
+            "es": "el panel manual: lógica y textos",
+            "de": "das Handpanel: Logik und Texte",
+            "fr": "le panneau manuel : logique et textes",
+            "it": "il pannello manuale: logica e testi",
+            "ja": "手動パネル：ロジックと文言",
+            "zh": "手动面板：逻辑和文字",
+            "pt": "o painel manual: lógica e textos"
+          }
+        },
+        {
+          "name": "jog_defaults.cfg",
+          "desc": {
+            "en": "the starting values of the jog panel",
+            "es": "los valores iniciales del panel manual",
+            "de": "die Startwerte des Handpanels",
+            "fr": "les valeurs de départ du panneau manuel",
+            "it": "i valori iniziali del pannello manuale",
+            "ja": "手動パネルの初期値",
+            "zh": "手动面板的初始值",
+            "pt": "os valores iniciais do painel manual"
+          }
+        },
+        {
+          "name": "catalogue.rs  defaults.rs",
+          "tree_name": "catalogue.rs defaults.rs",
+          "desc": {
+            "en": "the catalogue of bits and the tool defaults",
+            "es": "el catálogo de brocas y los valores de herramienta",
+            "de": "der Bohrerkatalog und die Werkzeug-Startwerte",
+            "fr": "le catalogue de forets et les valeurs d'outil",
+            "it": "il catalogo delle punte e i valori degli utensili",
+            "ja": "ビットのカタログと工具の初期値",
+            "zh": "刀具目录和刀具默认值",
+            "pt": "o catálogo de brocas e os valores das ferramentas"
+          }
+        },
+        {
+          "name": "profile.rs",
+          "desc": {
+            "en": "the aluminium profile of the axes",
+            "es": "el perfil de aluminio de los ejes",
+            "de": "das Aluminiumprofil der Achsen",
+            "fr": "le profilé aluminium des axes",
+            "it": "il profilo in alluminio degli assi",
+            "ja": "軸のアルミプロファイル",
+            "zh": "轴的铝型材",
+            "pt": "o perfil de alumínio dos eixos"
+          }
+        },
+        {
+          "name": "jobflow.rs  jobinfo.rs",
+          "tree_name": "jobflow.rs jobinfo.rs",
+          "desc": {
+            "en": "the order of a job and the bar under the views",
+            "es": "el orden de un trabajo y la barra de estado",
+            "de": "die Auftragsreihenfolge und die Statusleiste",
+            "fr": "l'ordre d'un travail et la barre d'état",
+            "it": "l'ordine di un lavoro e la barra di stato",
+            "ja": "作業の順序とステータスバー",
+            "zh": "作业顺序和状态栏",
+            "pt": "a ordem de um trabalho e a barra de estado"
+          }
+        },
+        {
+          "name": "slots.rs  panes.rs",
+          "tree_name": "slots.rs panes.rs",
+          "desc": {
+            "en": "the tool bar places and the three views",
+            "es": "los sitios de herramienta y las tres vistas",
+            "de": "die Werkzeugplätze und die drei Ansichten",
+            "fr": "les places d'outils et les trois vues",
+            "it": "i posti degli utensili e le tre viste",
+            "ja": "工具の位置と3つのビュー",
+            "zh": "刀具位置和三个视图",
+            "pt": "os lugares das ferramentas e as três vistas"
+          }
+        },
+        {
+          "name": "recovery.rs",
+          "desc": {
+            "en": "the work saved to go on after a failure",
+            "es": "el trabajo guardado para seguir tras un fallo",
+            "de": "die Sicherung zum Weitermachen nach einem Ausfall",
+            "fr": "la sauvegarde pour reprendre après une panne",
+            "it": "il lavoro salvato per riprendere dopo un guasto",
+            "ja": "障害後に続行するための保存",
+            "zh": "用于故障后继续的保存进度",
+            "pt": "o trabalho guardado para continuar após uma falha"
+          }
+        },
+        {
+          "name": "report_defaults.cfg",
+          "desc": {
+            "en": "the figures behind the report of a job",
+            "es": "las cifras del informe de un trabajo",
+            "de": "die Zahlen hinter dem Auftragsbericht",
+            "fr": "les chiffres du rapport d'un travail",
+            "it": "le cifre del rapporto di un lavoro",
+            "ja": "作業レポートの数値",
+            "zh": "作业报告的数值",
+            "pt": "os valores do relatório de um trabalho"
+          }
+        },
+        {
+          "name": "reportcmd.rs",
+          "desc": {
+            "en": "the --report command, with no window",
+            "es": "la orden --report, sin ventana",
+            "de": "der Befehl --report, ohne Fenster",
+            "fr": "la commande --report, sans fenêtre",
+            "it": "il comando --report, senza finestra",
+            "ja": "ウィンドウなしの --report コマンド",
+            "zh": "无窗口的 --report 命令",
+            "pt": "o comando --report, sem janela"
+          }
+        },
+        {
+          "name": "server_wire.rs  servercmd.rs",
+          "tree_name": "server_wire.rs servercmd.rs",
+          "desc": {
+            "en": "the server requests and --server-status",
+            "es": "las peticiones al servidor y --server-status",
+            "de": "die Serveranfragen und --server-status",
+            "fr": "les requêtes au serveur et --server-status",
+            "it": "le richieste al server e --server-status",
+            "ja": "サーバー要求と --server-status",
+            "zh": "服务器请求和 --server-status",
+            "pt": "os pedidos ao servidor e --server-status"
+          }
+        },
+        {
+          "name": "sshsig.rs  updates_text.rs",
+          "tree_name": "sshsig.rs updates_text.rs",
+          "desc": {
+            "en": "the check of a package signature and its words",
+            "es": "la firma de un paquete y sus textos",
+            "de": "die Paketsignatur und ihre Texte",
+            "fr": "la signature d'un paquet et ses textes",
+            "it": "la firma di un pacchetto e i suoi testi",
+            "ja": "パッケージ署名の検証と文言",
+            "zh": "软件包签名校验及其文字",
+            "pt": "a assinatura de um pacote e os seus textos"
+          }
         }
       ]
     },

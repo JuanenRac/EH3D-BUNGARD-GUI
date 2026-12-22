@@ -6,6 +6,20 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
+
+- **A clone of a sibling repository is tried again, three times, when the network fails:** the steps of the workflows that clone or fetch a sibling (or the tool of the third-party notices) wait a few seconds and try again before they fail, so that a runner that is slow to reach GitHub does not turn the run red.
+
+- **The Rust job says when the tests leave folders in the temporary folder:** a last step on Linux counts the folders named `eh3d*` or `p3dp_cli_*` that remain and writes a warning; it never fails the job.
+
+- **A `release-checked` profile:** the release build with the checks of overflow on (`cargo test --profile release-checked`), so that an integer that overflows is a panic and not a wrap; the profile of the shipped release is unchanged.
+
+- **`build-test.sh` and `build-test.bat`:** a build that is checked and not kept (`cargo build --release --locked` and `cargo test --no-run --locked`); they never change the version, the manifest or the CHANGELOG.
+
+- **The shared checkers carry the e-mail of the author in their header** (`tools/status_lights.py` and `tools/universal_readme_check.py`), as the other tools do; the body of both is unchanged.
+
+- **The Repository Structure lists every source file:** the tree and the picture of the eight README files now name the files of `src/` that were missing, among them `jog.rs` and `jog_text.rs`.
+
 - The workflows build against the current EH3D-DRILLPRO and EH3D-ROUTEPRO, whose hand session keeps the head on the table and above the depth of the machine.
 
 - **The jog panel asks before the real machine goes to its origin (safety, seen on the simulator only):** on a real link the first press of an arrow (or of zero, home or a place), and the opening of the panel with a key, used to start the session of the engine, which sends the machine to its origin with no question; closing the panel did the same to send it home again, and so did starting a job or leaving the viewer while the panel held the machine. Now the first press only asks ("the machine will go to its origin before it follows the arrows") with two buttons, *Yes, go to the origin* and *No, stay here* (Esc answers no); nothing is sent and no session starts until the answer is yes, and while the question waits no press, key or held arrow moves anything. Closing the panel, the Start button and the Back button of a live session ask the same before the head is lifted and goes home, and the press that was held back is made only after the yes. The simulator link never asks. The words are in the eight languages (`src/jog_text.rs`). 4 new tests (a real link to a port that does not exist, so nothing can move); the window was not looked at on a real screen and the translations have not been reviewed by a native speaker.

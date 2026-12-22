@@ -235,7 +235,18 @@ EH3D-BUNGARD-GUI/
 │   ├── cli.rs                                   コマンドライン
 │   ├── lib.rs bin/                              ライブラリのルートと実行ファイル bungard-gui
 │   ├── spindle.rs                               2 つの主軸・その限界・工具が使えるか
-│   └── updates.rs gui/update.rs                 GitHub からの更新：リリース、パッケージ、チェックサム、インストール、元に戻す
+│   ├── updates.rs gui/update.rs                 GitHub からの更新：リリース、パッケージ、チェックサム、インストール、元に戻す
+│   ├── jog.rs jog_text.rs                       手動パネル：ロジックと文言
+│   ├── jog_defaults.cfg                         手動パネルの初期値
+│   ├── catalogue.rs defaults.rs                 ビットのカタログと工具の初期値
+│   ├── profile.rs                               軸のアルミプロファイル
+│   ├── jobflow.rs jobinfo.rs                    作業の順序とステータスバー
+│   ├── slots.rs panes.rs                        工具の位置と3つのビュー
+│   ├── recovery.rs                              障害後に続行するための保存
+│   ├── report_defaults.cfg                      作業レポートの数値
+│   ├── reportcmd.rs                             ウィンドウなしの --report コマンド
+│   ├── server_wire.rs servercmd.rs              サーバー要求と --server-status
+│   └── sshsig.rs updates_text.rs                パッケージ署名の検証と文言
 ├── tests/                                       リポジトリのファイルを調べるテスト
 ├── testdata/                                    小さな基板：ドリルと外形のファイル、サンプルのマシン・ツールファイル
 ├── docs/                                        2 つの図の元データ

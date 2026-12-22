@@ -235,7 +235,18 @@ EH3D-BUNGARD-GUI/
 │   ├── cli.rs                                   la riga di comando
 │   ├── lib.rs bin/                              la radice della libreria e l'eseguibile bungard-gui
 │   ├── spindle.rs                               i due mandrini, i loro limiti e se un utensile va bene
-│   └── updates.rs gui/update.rs                 l'aggiornamento da GitHub: versione, pacchetto, checksum, installazione e annullamento
+│   ├── updates.rs gui/update.rs                 l'aggiornamento da GitHub: versione, pacchetto, checksum, installazione e annullamento
+│   ├── jog.rs jog_text.rs                       il pannello manuale: logica e testi
+│   ├── jog_defaults.cfg                         i valori iniziali del pannello manuale
+│   ├── catalogue.rs defaults.rs                 il catalogo delle punte e i valori degli utensili
+│   ├── profile.rs                               il profilo in alluminio degli assi
+│   ├── jobflow.rs jobinfo.rs                    l'ordine di un lavoro e la barra di stato
+│   ├── slots.rs panes.rs                        i posti degli utensili e le tre viste
+│   ├── recovery.rs                              il lavoro salvato per riprendere dopo un guasto
+│   ├── report_defaults.cfg                      le cifre del rapporto di un lavoro
+│   ├── reportcmd.rs                             il comando --report, senza finestra
+│   ├── server_wire.rs servercmd.rs              le richieste al server e --server-status
+│   └── sshsig.rs updates_text.rs                la firma di un pacchetto e i suoi testi
 ├── tests/                                       i test che guardano i file del repository
 ├── testdata/                                    una piccola scheda: file di foratura e contorno, e file di esempio di macchina e utensili
 ├── docs/                                        le fonti delle due immagini

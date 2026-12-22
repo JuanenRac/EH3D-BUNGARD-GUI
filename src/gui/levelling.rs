@@ -5,7 +5,8 @@
 // =============================================================================
 //! The calibration of the table: a probe measures the height of the table in the points of a grid over the work area, and the window shows the map (blue where the
 //! table is low, red where it is high), how much it is tilted and how far apart the lowest and the highest point are. The arithmetic is in `eh3d-levelling`; here is
-//! the window, the order of the points and the file where the map is kept. Until a probe node is connected the probe is simulated, with a table that is tilted and has a bump.
+//! the window, the order of the points and the file where the map is kept. Until a probe node is connected the probe is simulated, with a table that is tilted and has a bump;
+//! so on a real link the table is not measured and no map is applied to a job.
 
 use super::*;
 use eh3d_levelling::{simulated_table, Grid, HeightMap};
@@ -78,7 +79,7 @@ impl App {
             self.level.measuring = false;
             return;
         }
-        if self.refuse_under_estop() {
+        if self.refuse_under_estop() || self.level_refused_on_real() {
             return;
         }
         if self.level.map.is_complete() {
@@ -92,9 +93,30 @@ impl App {
         self.level_reset(self.level.cols, self.level.rows);
     }
 
-    /// The map that the jobs follow: the one measured, when the person asked for it and it is complete.
+    /// Every map there is comes from the simulated probe, so on a real link nothing is measured or corrected; says so.
+    fn level_refused_on_real(&mut self) -> bool {
+        if !self.conn.is_real() {
+            return false;
+        }
+        self.message = Some(crate::jog_text::level_simulated(self.lang).to_string());
+        true
+    }
+
+    /// The box that asks for the jobs to follow the map.
+    pub(crate) fn level_apply_toggle(&mut self) {
+        if !self.level_refused_on_real() {
+            self.level.apply = !self.level.apply;
+        }
+    }
+
+    /// Whether the jobs follow the map now: the person asked for it, the map is complete and the machine is the simulated one.
+    pub(crate) fn level_applies(&self) -> bool {
+        self.level.apply && self.level.map.is_complete() && !self.conn.is_real()
+    }
+
+    /// The map that the jobs follow, when they follow one.
     pub(crate) fn level_for_jobs(&self) -> Option<eh3d_levelling::HeightMap> {
-        (self.level.apply && self.level.map.is_complete()).then(|| self.level.map.clone())
+        self.level_applies().then(|| self.level.map.clone())
     }
 
     fn level_save(&self) {
@@ -105,6 +127,10 @@ impl App {
 
     /// The probe gives the next point of the route.
     pub(crate) fn level_tick(&mut self, now: Instant, every_call: bool) {
+        if self.conn.is_real() {
+            // the link changed while the points were coming in
+            self.level.measuring = false;
+        }
         if !self.level.measuring {
             return;
         }
@@ -133,13 +159,19 @@ impl App {
     pub(super) fn paint_levelling(&self, cv: &mut Cv, x: f32, top: f32) {
         let t = cv.t.clone();
         let m = &self.level.map;
-        cv.text(
+        let real = self.conn.is_real();
+        cv.text_fit(
             x + 30.0,
             top + 4.0,
             Align2::LEFT_BOTTOM,
-            self.tr(Text::LevDemo),
+            if real {
+                crate::jog_text::level_simulated(self.lang)
+            } else {
+                self.tr(Text::LevDemo)
+            },
             14.0,
-            col(t.dim),
+            if real { col(t.warn) } else { col(t.dim) },
+            780.0,
         );
         self.stepper(
             cv,
@@ -186,7 +218,7 @@ impl App {
             top + 146.0,
             300.0,
             self.tr(Text::LevApply),
-            self.level.apply,
+            self.level.apply && !real,
             Act::LevelApply,
         );
         // the map: one cell for each point
@@ -277,5 +309,42 @@ impl App {
             16.0,
             col(t.text),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::Options;
+    use eh3d_drillpro::protocol::connection::{ConnectionConfig, Kind as LinkKind};
+
+    #[test]
+    fn a_map_of_the_simulated_probe_never_reaches_a_job_of_the_real_machine() {
+        let mut a = App::new(&Options {
+            data: Some(std::env::temp_dir().join(format!("eh3d-bg-level-{}", std::process::id()))),
+            screen: Some(Screen::Viewer),
+            ..Default::default()
+        });
+        a.level_reset(3, 3);
+        a.level_toggle();
+        for _ in 0..20 {
+            a.level_tick(Instant::now(), true);
+        }
+        a.act(Act::LevelApply);
+        assert!(a.level_for_jobs().is_some(), "the simulator follows it");
+        // a real link (to a port that does not exist)
+        a.conn = ConnectionConfig {
+            kind: LinkKind::Rs232,
+            rs232_port: "eh3d-test-no-such-port".into(),
+            ..ConnectionConfig::default()
+        };
+        assert!(a.level_for_jobs().is_none());
+        // and it neither measures nor switches the correction on there
+        a.level_clear();
+        a.level.apply = false;
+        a.level_toggle();
+        assert!(!a.level.measuring && a.message.is_some());
+        a.act(Act::LevelApply);
+        assert!(!a.level.apply);
     }
 }

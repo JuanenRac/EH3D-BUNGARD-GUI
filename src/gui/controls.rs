@@ -358,6 +358,9 @@ impl App {
         }
         self.estop = true;
         self.stop_job();
+        // the machine moved by hand stops too, and a question that waits is dropped
+        self.jog_abort();
+        self.jog_ui.ask = None;
         self.message = Some(self.tr(Text::EmergencyStop).to_string());
     }
 }

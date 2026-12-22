@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The emergency stop also stops the machine moved by hand (safety, seen against a stand-in node only):** the red button only stopped the job, so the reference run of the jog panel and the moves already sent to its session ran to their end. Now the emergency button, the Stop button of the panel and Esc drop the hand session: the reference run, the waiting moves and the way home stop. The move that is being sent at that instant still finishes. Arrows pressed while the reference run is going on are no longer kept to run later, and a yes given after the emergency stop moves nothing. 4 new tests against a stand-in node on the local machine.
+
+- **A measure of the table from the simulated probe never reaches the real machine (safety):** the only probe there is, is simulated, and its map could be switched on for a real job. On a real link the table is now not measured, the correction cannot be switched on and no job follows a map; the window says why, in the eight languages (not reviewed by a native speaker; the window was not looked at on a real screen). 1 new test.
+
 ## [0.4.1] - Checked arithmetic in the release build and tidier CI
 
 ### Changed

@@ -2066,7 +2066,7 @@ impl App {
             Act::JobPart(p) => self.toggle_job_part(p),
             Act::ToolOff(p, t) => self.toggle_tool(p, t),
             Act::LevelToggle => self.level_toggle(),
-            Act::LevelApply => self.level.apply = !self.level.apply,
+            Act::LevelApply => self.level_apply_toggle(),
             Act::LevelClear => self.level_clear(),
             Act::ResumeContinue => self.resume_job(),
             Act::ResumeCancel => self.resume_cancel(),
@@ -4391,8 +4391,7 @@ impl App {
         if self.layers[1] {
             let tool_colors = self.route_tool_colors();
             let depths = self.route_tool_depths();
-            let table =
-                (self.level.apply && self.level.map.is_complete()).then_some(&self.level.map);
+            let table = self.level_applies().then_some(&self.level.map);
             for path in &self.route.scene.paths {
                 // the path is drawn at the depth its tool cuts to, down to the underside of the board that is drawn
                 let z = depths

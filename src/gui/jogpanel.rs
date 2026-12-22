@@ -263,7 +263,8 @@ impl App {
         let Some(ask) = self.jog_ui.ask.take() else {
             return;
         };
-        if !yes {
+        // a yes given while the emergency stop is on moves nothing
+        if !yes || self.estop {
             return;
         }
         match ask {
@@ -304,6 +305,26 @@ impl App {
         self.jog_ui.jog.park();
     }
 
+    /// Cuts the hand session of the machine at once: the reference run, the moves still waiting and the way home stop, and the machine does not go on by
+    /// itself. The engine has no call for this, but a session it lets go of is cancelled (the machine is stopped and nothing queued runs), and it lets go of
+    /// its session when one is begun on the simulator.
+    pub(super) fn jog_abort(&mut self) {
+        if self.drill.engine.teach_state().is_none() {
+            return;
+        }
+        let connection = self.drill.engine.connection();
+        let mut simulator = connection.clone();
+        simulator.kind = LinkKind::Demo;
+        self.drill.engine.set_connection(simulator);
+        self.drill.engine.teach_begin();
+        self.drill.engine.set_connection(connection);
+        self.jog_ui.live = false;
+        self.jog_ui.ask = None;
+        self.jog_ui.mouse = None;
+        self.jog_ui.keys = None;
+        self.jog_ui.jog.park();
+    }
+
     // ------------------------------------------------------------------------------------------------------------------ the presses
 
     /// Runs a move of the panel: refused with a word when a job runs or the emergency stop is on, or when the travel says no; otherwise sent.
@@ -330,6 +351,11 @@ impl App {
             return;
         }
         let live = self.conn.is_real();
+        if live && self.drill.engine.teach_state() != Some(TeachState::Ready) {
+            // the reference run is not over: a move pressed now would wait and run later, when nobody expects it
+            self.jog_ui.jog.release();
+            return;
+        }
         match f(&mut self.jog_ui.jog, gate) {
             Ok(orders) => self.jog_send(orders, live),
             Err(r) => self.jog_refuse(r),
@@ -346,6 +372,8 @@ impl App {
         self.jog_ui.jog.stop(live);
         self.jog_ui.mouse = None;
         self.jog_ui.keys = None;
+        // on the real machine a stop also drops what was already sent to the session
+        self.jog_abort();
     }
 
     pub(super) fn jog_act(&mut self, a: JogAct) {
@@ -501,7 +529,8 @@ impl App {
             }
             return;
         }
-        let busy = self.jog_ui.jog.busy();
+        // a live session takes Esc too: the picture of the head may have arrived while the machine is still on its way
+        let busy = self.jog_ui.jog.busy() || self.jog_ui.live;
         if busy && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             self.jog_stop();
             return;
@@ -1085,7 +1114,10 @@ impl App {
 mod tests {
     use super::*;
     use crate::cli::Options;
+    use std::io::{Read, Write};
     use std::path::Path;
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    use std::sync::Arc;
 
     fn app() -> App {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -1632,5 +1664,203 @@ mod tests {
         let acts: Vec<Act> = b.hits.iter().map(|h| h.1).collect();
         assert!(acts.contains(&Act::Jog(JogAct::AskYes)));
         assert!(acts.contains(&Act::Jog(JogAct::AskNo)));
+    }
+
+    /// A stand-in for the node of the machine on the local host: it logs in with no token, takes every write (after `delay_ms`) and counts the bytes.
+    struct FakeNode {
+        addr: String,
+        bytes: Arc<AtomicUsize>,
+        delay_ms: Arc<AtomicU64>,
+    }
+
+    fn fake_node() -> FakeNode {
+        use eh3d_drillpro::protocol::node::{encode, kind, Decoder};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap().to_string();
+        let bytes = Arc::new(AtomicUsize::new(0));
+        let delay_ms = Arc::new(AtomicU64::new(0));
+        let (b, d) = (bytes.clone(), delay_ms.clone());
+        std::thread::spawn(move || {
+            let Ok((mut s, _)) = listener.accept() else {
+                return;
+            };
+            let mut dec = Decoder::default();
+            let mut buf = [0u8; 4096];
+            let mut armed = false;
+            loop {
+                match s.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => dec.feed(&buf[..n]),
+                }
+                while let Some(f) = dec.next_frame() {
+                    let status = |armed: bool| {
+                        let mut p = Vec::new();
+                        p.extend(0u32.to_le_bytes());
+                        p.extend((b.load(SeqCst) as u32).to_le_bytes());
+                        p.push(armed as u8);
+                        p.push(0x08);
+                        encode(kind::STATUS, &p).unwrap()
+                    };
+                    match f.kind {
+                        kind::HELLO => {
+                            let mut p = vec![0, 0, 1];
+                            p.extend(38_400u32.to_le_bytes());
+                            p.extend(4096u32.to_le_bytes());
+                            let _ = s.write_all(&encode(kind::INFO, &p).unwrap());
+                            let _ = s.write_all(&status(armed));
+                        }
+                        kind::ARM => armed = true,
+                        kind::DISARM => armed = false,
+                        kind::WRITE => {
+                            std::thread::sleep(Duration::from_millis(d.load(SeqCst)));
+                            b.fetch_add(f.payload.len(), SeqCst);
+                            let _ = s.write_all(&status(armed));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        });
+        FakeNode {
+            addr,
+            bytes,
+            delay_ms,
+        }
+    }
+
+    /// The panel open on the stand-in node, with the question of the first press answered yes: the reference run has started.
+    fn homing_on(node: &FakeNode) -> App {
+        let mut a = app();
+        let c = ConnectionConfig {
+            kind: LinkKind::Node,
+            node_address: node.addr.clone(),
+            home_signal: false,
+            ..ConnectionConfig::default()
+        };
+        a.conn = c.clone();
+        a.drill.engine.set_connection(c);
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(a.jog_ui.live);
+        a
+    }
+
+    fn wait_ready(a: &App) {
+        let t0 = Instant::now();
+        while a.drill.engine.teach_state() != Some(TeachState::Ready) {
+            assert!(
+                t0.elapsed() < Duration::from_secs(120),
+                "{:?}",
+                a.drill.engine.teach_state()
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// The bytes the node has had once nothing more has arrived for a second.
+    fn quiet(node: &FakeNode) -> usize {
+        let mut last = node.bytes.load(SeqCst);
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let now = node.bytes.load(SeqCst);
+            if now == last {
+                return now;
+            }
+            last = now;
+        }
+    }
+
+    /// What the whole reference run sends.
+    fn reference_bytes() -> usize {
+        let node = fake_node();
+        let a = homing_on(&node);
+        wait_ready(&a);
+        quiet(&node)
+    }
+
+    #[test]
+    fn the_emergency_stop_cuts_the_reference_run() {
+        let whole = reference_bytes();
+        let node = fake_node();
+        node.delay_ms.store(100, SeqCst);
+        let mut a = homing_on(&node);
+        while node.bytes.load(SeqCst) == 0 {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        a.act(Act::Emergency);
+        node.delay_ms.store(0, SeqCst);
+        let sent = quiet(&node);
+        assert!(sent < whole / 2, "{sent} of {whole}");
+        assert!(a.drill.engine.teach_state().is_none() && !a.jog_ui.live);
+    }
+
+    #[test]
+    fn the_emergency_stop_the_stop_button_and_esc_drop_the_queued_moves() {
+        for how in 0..3 {
+            let node = fake_node();
+            let mut a = homing_on(&node);
+            wait_ready(&a);
+            a.act(Act::Jog(JogAct::Step(4)));
+            let homed = quiet(&node);
+            press(&mut a, Dir::XPlus);
+            let one = quiet(&node) - homed;
+            assert!(one > 0);
+            let before = node.bytes.load(SeqCst);
+            node.delay_ms.store(100, SeqCst);
+            for _ in 0..8 {
+                press(&mut a, Dir::XPlus);
+            }
+            match how {
+                0 => a.act(Act::Emergency),
+                1 => a.act(Act::Jog(JogAct::Stop)),
+                _ => {
+                    let ctx = egui::Context::default();
+                    install_fonts(&ctx);
+                    let input = egui::RawInput {
+                        events: vec![egui::Event::Key {
+                            key: egui::Key::Escape,
+                            physical_key: Some(egui::Key::Escape),
+                            pressed: true,
+                            repeat: false,
+                            modifiers: egui::Modifiers::NONE,
+                        }],
+                        ..Default::default()
+                    };
+                    let mut out = ctx.run_ui(input, |ui| a.jog_keys(ui.ctx()));
+                    out.textures_delta.clear();
+                }
+            }
+            node.delay_ms.store(0, SeqCst);
+            let after = quiet(&node) - before;
+            assert!(
+                after <= 2 * one,
+                "way {how}: {after} bytes, a move is {one}"
+            );
+            assert!(!a.jog_ui.live, "way {how}");
+        }
+    }
+
+    #[test]
+    fn presses_made_during_the_reference_run_are_not_queued() {
+        let node = fake_node();
+        node.delay_ms.store(100, SeqCst);
+        let mut a = homing_on(&node);
+        press(&mut a, Dir::XPlus);
+        press(&mut a, Dir::YPlus);
+        assert_eq!(a.jog_ui.jog.pos(), Pos::HOME);
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn a_yes_given_after_the_emergency_stop_moves_nothing() {
+        let mut a = app();
+        real_link(&mut a);
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        assert_eq!(a.jog_ui.ask, Some(Ask::Begin));
+        a.act(Act::Emergency);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(!a.jog_ui.live && a.drill.engine.teach_state().is_none());
     }
 }

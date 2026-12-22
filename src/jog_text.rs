@@ -4,8 +4,8 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 //! The words of the question the jog panel asks before the real machine goes to its origin: the first move of the panel (the machine homes before it follows
-//! the arrows) and the end of the session (the head is lifted and goes home again). They live here, beside the panel, and are written in the eight languages of
-//! the program.
+//! the arrows) and the end of the session (the head is lifted and goes home again); and the warning that the map of the table is a simulated one, so it is not
+//! used on the real machine. They live here, beside the program, and are written in its eight languages.
 
 use eh3d_view::texts::Lang;
 
@@ -90,6 +90,23 @@ pub fn no(lang: Lang) -> &'static str {
     )
 }
 
+/// Shown on a real link in the window of the table: the map of the simulated probe is not measured or applied there.
+pub fn level_simulated(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Simulated data: on the real machine the table is not measured or corrected.",
+            "Datos simulados: en la máquina real la mesa no se mide ni se corrige.",
+            "Simulierte Daten: an der echten Maschine wird der Tisch nicht gemessen oder korrigiert.",
+            "Données simulées : sur la machine réelle, la table n'est ni mesurée ni corrigée.",
+            "Dati simulati: sulla macchina reale il tavolo non viene misurato né corretto.",
+            "シミュレートされたデータです。実機ではテーブルを測定も補正もしません。",
+            "模拟数据：在实体机器上不测量也不修正工作台。",
+            "Dados simulados: na máquina real a mesa não é medida nem corrigida.",
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,7 +114,13 @@ mod tests {
     #[test]
     fn every_language_says_the_question_and_both_answers() {
         for lang in Lang::ALL {
-            let rows = [ask_begin(lang), ask_end(lang), yes(lang), no(lang)];
+            let rows = [
+                ask_begin(lang),
+                ask_end(lang),
+                yes(lang),
+                no(lang),
+                level_simulated(lang),
+            ];
             for (i, r) in rows.iter().enumerate() {
                 assert!(!r.trim().is_empty(), "{} row {i}", lang.code());
             }

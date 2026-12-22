@@ -118,14 +118,14 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-DRILLPRO
-          ref: 448d07f3bb455ce4c756009c602d1a4ac2e14024 # main
+          ref: aaf7cb9c7fe87fc643b40ab7d89af0502ddd4385 # main
           path: EH3D-DRILLPRO
       - name: Check out the sibling EH3D-ROUTEPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-ROUTEPRO
-          ref: 63ce2cec1f35fe75f3baf625f226965fc3699898 # main
+          ref: d6c99a8ef1842a73c002324e39675fce72346c3b # main
           path: EH3D-ROUTEPRO
       - name: Linux libraries of the window
         if: runner.os == 'Linux'

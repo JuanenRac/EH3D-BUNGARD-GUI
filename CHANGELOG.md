@@ -12,6 +12,8 @@ All notable changes to this project are documented here.
 
 - **The 3D view draws the height of each point of a routing path:** the height is worked out for each point from the depth of its tool and, when the jobs follow the map of the table, from the table, with a point every 10 mm (`job::path_profile` of EH3D-ROUTEPRO), so a long straight path follows the bumps between its ends; where the map cannot say, the path stays at the depth of its tool. Only the picture changes, nothing that is sent to a machine. 1 new test; the window was not looked at on a real screen.
 
+- The README files list `--machine MODEL` among the options of the command line and link the third-party notices and the page of what the window needs from the EH3D server.
+
 ## [0.4.0] - The copy of the whole machine file is saved where a file browser says and comes back from where it is chosen, the report leaves with the codes of the suite, and resuming or measuring also asks the emergency stop
 
 - The window passes the strict style checks again with no change in what it does.

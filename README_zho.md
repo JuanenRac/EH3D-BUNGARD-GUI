@@ -171,7 +171,7 @@ EH3D-BUNGARD-GUI 是 EH3D 家族中 Bungard 机器的现代界面。它按路径
 ## 🔌 接口
 
 * **窗口：**启动器和查看器，用鼠标和键盘操作（`Enter` 确认启动器的选择，`Esc` 返回，`Ctrl+O` 打开文件）。
-* **命令行：**`bungard-gui [文件...] [--drill FILE.NCD] [--route FILE.PLT] [--zip JOB.ZIP] [--lang CODE] [--theme NAME] [--data DIR] [--connection FILE] [--screen launcher|viewer]`；没有选项的文件按其扩展名打开。`--modal`、`--panel`、`--yaw`、`--shot` 和 `--start` 为制图而设定窗口、面板、3D 视图的旋转、窗口图片以及作业的开始。`--help`（或 `-h`）和 `--version`（或 `-V`）会打印选项和版本后退出；写错、重复给出或给出无意义值（为 0 的面板、为 0 的缩放、不存在的窗口名称）的选项会报错并说明原因，未知的语言或主题会列出可选值。
+* **命令行：**`bungard-gui [文件...] [--drill FILE.NCD] [--route FILE.PLT] [--zip JOB.ZIP] [--lang CODE] [--theme NAME] [--data DIR] [--connection FILE] [--screen launcher|viewer] [--machine MODEL]`；没有选项的文件按其扩展名打开。`--modal`、`--panel`、`--yaw`、`--shot` 和 `--start` 为制图而设定窗口、面板、3D 视图的旋转、窗口图片以及作业的开始。`--help`（或 `-h`）和 `--version`（或 `-V`）会打印选项和版本后退出；写错、重复给出或给出无意义值（为 0 的面板、为 0 的缩放、不存在的窗口名称）的选项会报错并说明原因，未知的语言或主题会列出可选值。
 * **无法完整读取的文件不被接受：** 坐标不是数字的绘图文件会被拒绝；含槽孔的钻孔文件或此类绘图文件，不会被合并、旋转或编辑成会悄悄丢失内容的副本。
 * **日志：**程序在设置文件夹（Windows 为 `%APPDATA%\EH3D`，其他系统为 `~/.config/eh3d`）中写入 `bungard-gui.log`（较旧的为 `bungard-gui.log.1`、`.2`……）。每一行包含本地时间、自 1970 年起的秒数、版本、进程、级别和程序的相关部分。它记录启动（版本、系统、选项、文件夹、读取的设置）、窗口的变化（获得或失去焦点、最小化、最大化、全屏、大小、屏幕）、当前画面和最上层窗口、按钮的每个操作、打开或拖入的文件及其读取结果、连接（测试、保存、失败）、作业（开始、暂停、停止、各部分结束、机器的提问、急停）、红色提示、更新、恢复文件、后台线程、带有进程和系统内存以及帧时间的心跳、带回溯的 panic，以及在 Windows 上系统的未处理异常。一行写入后即已落盘；相同的行反复出现只计数，行数暴增时会被截断。密码、密钥和令牌绝不会写入。自行结束的运行会写入 `=== clean exit`；下次启动若找不到它，就会写 `previous run ended without a clean exit` 并复制上一份日志的最后几行。设置文件接受 `log = yes|no`（yes）、`log_level = error|warn|info|debug`（info）、`log_max_kb`（1024：开始新文件的大小，64 到 65536）、`log_files`（3：保留的文件数，1 到 20）和 `log_heartbeat_s`（30：两次心跳之间的秒数，5 到 3600）。“设置”窗口的“常规”选项卡中有日志部分，包含开关、详细程度（error、warn、info、debug）、单个文件的最大大小（256 KB、1、4 或 16 MB），以及两个按钮：一个打开日志文件夹，一个复制其文件的路径；更改将在下次启动程序时生效。截图运行（`--shot`）不写日志。
 * **报告：**工具窗口中的“报告”按钮会打开一个窗口，显示工件数（面板的副本）、按刀具统计的孔和路径、作业预计耗时（估算）以及看起来有问题的地方（空作业、作业超出工作台、放不下的板、超过上限的长作业），并可用一个按钮把全部内容复制为文本。`bungard-gui --report --drill FILE.NCD --route FILE.PLT [--panel 列,行] [--lang 代码]` 不开窗口，直接在终端输出同样的报告。估算用的数值（每个孔的秒数、机头和切削的速度、换刀秒数、长作业的上限）放在设置文件旁的 `bungard-gui.report.cfg` 中，覆盖 `src/report_defaults.cfg` 里自带的值。文字在 `locales/report/`，八种语言各一个文件。
@@ -294,6 +294,8 @@ README 和文本提供英语、西班牙语、法语、意大利语、德语、�
 * [需求](docs/REQUIREMENTS.md)： 功能登记表、每项的状态以及证明它的测试。
 * [状态](docs/STATUS.md)： 已有的、缺少的和仍未决定的。
 * [暂不包含](docs/NOT_YET.md)： 本版本暂不包含的好想法。
+* [第三方声明](docs/THIRD_PARTY_NOTICES)： 构建程序所用的 crate、它们的许可证和版权声明。
+* [窗口对 EH3D 服务器的需求](docs/SERVER_CONTRACT_NEEDS.md)： 程序已经发送、服务器需要接受的作业接口变更。
 * [修改仓库的规则](AGENTS.md)： 修改本仓库的人需要遵守的规则。
 
 ## 🤝 参与贡献与社区

@@ -881,6 +881,9 @@ impl App {
     }
 
     pub(crate) fn tools_save(&mut self) {
+        if self.restart_blocks() {
+            return;
+        }
         let a = self.drill.engine.save_tools();
         let b = self.route.engine.save_tools();
         match (a, b) {

@@ -188,6 +188,123 @@ pub fn restart_first(lang: Lang) -> &'static str {
     )
 }
 
+/// The button that saves the whole configuration as one file.
+pub fn all_copy_button(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Save all the settings",
+            "Guardar todos los ajustes",
+            "Alle Einstellungen sichern",
+            "Enregistrer tous les réglages",
+            "Salva tutte le impostazioni",
+            "すべての設定を保存",
+            "保存全部设置",
+            "Guardar todas as definições",
+        ],
+    )
+}
+
+/// The button that brings the whole configuration back.
+pub fn all_back_button(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Bring all the settings back",
+            "Recuperar todos los ajustes",
+            "Alle Einstellungen zurückholen",
+            "Restaurer tous les réglages",
+            "Ripristina tutte le impostazioni",
+            "すべての設定を戻す",
+            "还原全部设置",
+            "Repor todas as definições",
+        ],
+    )
+}
+
+/// The title of the file browser when it is asked where to save the whole configuration.
+pub fn all_save_title(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Save all the settings and tool tables",
+            "Guardar todos los ajustes y tablas de herramientas",
+            "Alle Einstellungen und Werkzeugtabellen sichern",
+            "Enregistrer tous les réglages et tables d'outils",
+            "Salva tutte le impostazioni e tabelle utensili",
+            "すべての設定と工具表を保存",
+            "保存全部设置和刀具表",
+            "Guardar todas as definições e tabelas de ferramentas",
+        ],
+    )
+}
+
+/// The title of the file browser when it is asked which configuration file comes back.
+pub fn all_back_title(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Choose the settings file to bring back",
+            "Elige el archivo de ajustes que recuperar",
+            "Einstellungsdatei zum Zurückholen wählen",
+            "Choisissez le fichier de réglages à restaurer",
+            "Scegli il file di impostazioni da ripristinare",
+            "戻す設定ファイルを選択",
+            "选择要还原的设置文件",
+            "Escolha o ficheiro de definições a repor",
+        ],
+    )
+}
+
+/// The whole configuration was saved: how many files went in and where.
+pub fn all_copied(lang: Lang, files: usize, path: &str) -> String {
+    let row = [
+        "Settings saved ({n} files): {p}",
+        "Ajustes guardados ({n} archivos): {p}",
+        "Einstellungen gesichert ({n} Dateien): {p}",
+        "Réglages enregistrés ({n} fichiers) : {p}",
+        "Impostazioni salvate ({n} file): {p}",
+        "設定を保存しました（{n} ファイル）：{p}",
+        "已保存设置（{n} 个文件）：{p}",
+        "Definições guardadas ({n} ficheiros): {p}",
+    ];
+    pick(lang, row)
+        .replace("{n}", &files.to_string())
+        .replace("{p}", path)
+}
+
+/// The whole configuration came back.
+pub fn all_brought_back(lang: Lang, files: usize) -> String {
+    let row = [
+        "Brought back ({n} files); old ones kept as .bak. Restart the program.",
+        "Recuperados ({n} archivos); los anteriores quedan como .bak. Reinicia el programa.",
+        "{n} Dateien zurückgeholt; alte bleiben als .bak. Programm neu starten.",
+        "{n} fichiers restaurés ; les anciens restent en .bak. Redémarrez.",
+        "Ripristinati {n} file; i precedenti restano come .bak. Riavviare.",
+        "{n} ファイルを戻しました。以前のものは .bak です。再起動してください。",
+        "已还原 {n} 个文件；原文件保留为 .bak。请重启程序。",
+        "Repostos {n} ficheiros; os anteriores ficam como .bak. Reinicie.",
+    ];
+    pick(lang, row).replace("{n}", &files.to_string())
+}
+
+/// Nothing is saved and no job starts after the whole configuration came back, until the program starts again.
+pub fn all_restart_first(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The settings were brought back: restart the program first",
+            "Se recuperaron los ajustes: reinicia antes el programa",
+            "Einstellungen zurückgeholt: zuerst das Programm neu starten",
+            "Réglages restaurés : redémarrez d'abord le programme",
+            "Impostazioni ripristinate: prima riavviare il programma",
+            "設定を戻しました。先にプログラムを再起動してください",
+            "设置已还原：请先重启程序",
+            "Definições repostas: reinicie primeiro o programa",
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,6 +335,13 @@ mod tests {
         for l in Lang::ALL {
             assert!(!save_here(l).is_empty() && !bring_this(l).is_empty());
         }
+        eight_and_different(each(&|l| all_copy_button(l).to_string()));
+        eight_and_different(each(&|l| all_back_button(l).to_string()));
+        eight_and_different(each(&|l| all_save_title(l).to_string()));
+        eight_and_different(each(&|l| all_back_title(l).to_string()));
+        eight_and_different(each(&|l| all_copied(l, 3, "x")));
+        eight_and_different(each(&|l| all_brought_back(l, 3)));
+        eight_and_different(each(&|l| all_restart_first(l).to_string()));
     }
 
     #[test]

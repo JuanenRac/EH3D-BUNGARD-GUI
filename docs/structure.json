@@ -180,6 +180,19 @@
           }
         },
         {
+          "name": "configbundle.rs",
+          "desc": {
+            "en": "every setting and tool table saved in one file and brought back",
+            "es": "todos los ajustes y tablas guardados en un archivo y recuperados",
+            "de": "alle Einstellungen und Tabellen in einer Datei sichern und holen",
+            "fr": "tous les réglages et tables dans un fichier, et leur retour",
+            "it": "tutte le impostazioni e tabelle in un file, e il ripristino",
+            "ja": "全設定と工具表を1ファイルに保存して戻す",
+            "zh": "将全部设置和刀具表存入一个文件并还原",
+            "pt": "todas as definições e tabelas num ficheiro, e a reposição"
+          }
+        },
+        {
           "name": "machinefile.rs",
           "desc": {
             "en": "the whole machine file: check, save a copy, bring a copy back",

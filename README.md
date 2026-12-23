@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-761-0f6cbd.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-766-0f6cbd.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.3-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a Rust program with a window and 761 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet.
+**Honesty check - what actually runs today:** a Rust program with a window and 766 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.4.3` |
 | Maturity | Scaffolding |
-| Tests | 761 |
+| Tests | 766 |
 | Stack | Rust |
 | On real hardware | No. It has run on the simulator and on a computer only; no machine has been driven from this window |
 
@@ -55,7 +55,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Files and panelization | 🟡 | Drilling files, HP-GL files and ZIP archives are opened from a browser, by drag and drop or from the command line; the board is repeated in three modes. Tried with the small sample files of this repository. |
 | Settings | 🟠 | The usable width and depth of the table are changed and saved to the machine files; the rest of the machine and tool files is still edited with the classic programs. |
 | Machine control | 🔴 | The job goes through the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO, so every connection they have is there in principle; it has run on the simulator only. The Connection window chooses the link (the computer's RS-232, a USB-RS232 adapter, the EH3D node or the EH3D server), tests it and saves it to the machine file, and Pause holds the machine at the end of the hole or path it is on, with the head clear of the board (a job on the server cannot be paused from here). |
-| Tests | 🟡 | 761 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
+| Tests | 🟡 | 766 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
 | Ready-made packages | 🟠 | A workflow builds the program for Windows (64 and 32 bits), Linux and macOS with the sample files; no release has been published yet. |
 
 ## 🎯 Overview
@@ -181,6 +181,10 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 
 The connection is the **machine file** of EH3D-DRILLPRO and EH3D-ROUTEPRO (`machine.cfg`, with `connection = demo|rs232|usb|node|server` and every value tuned on a real machine): `--connection FILE` points to it, and without one the job runs on the simulator. `--data DIR` is the folder with the machine and tool files of the classic programs (`DRILLPRO.DCF`, `DRILLPRO.DTD`, `ROUTEPRO.RCF`, `ROUTEPRO.RTD`; the folder `testdata/` has samples). The settings window changes the usable width and depth of the table and saves them to those files. What the window remembers (the launcher choice, the language and the theme) is kept in a small file in the settings folder of the user, with the other EH3D programs. `--theme forge|neon|glass|windows-classic|system` and `--lang en|es|it|de|fr|pt|zh|ja` choose the look and the language. A drill file that does not declare its number format is refused until one is chosen with `--drill-format NAME` (`mils`, `inch-2.4-tz`, `inch-2.4-lz`, `metric-3.3-tz`, `metric-3.3-lz`; kept in `DRILLPRO.FMT` of the data folder). In the window, a refused drilling file opens a question with the formats and their explanation: only a click chooses, a format that does not read the file is not kept, and the tab of the job in the settings changes it later.
 
+**All the settings in one file.** The Connection window saves the machine file, the machine and tool files of both programs and the settings files of this program into one file ("Save all the settings") and brings them back ("Bring all the settings back"): the whole copy is read and checked first, each file it replaces is kept as `.bak`, and nothing is saved or started until the program is restarted. The job to resume, the map of the table and the logs are not part of it.
+
+**Depths are written by the operator.** The sample tool table of `testdata/`, the default values of the tools window and a bit taken from the catalogue never give a router more than 0.1 mm on their own: write the depth of each tool (for example 1.9 to cut out a 1.6 mm board). Tool tables you already have are not changed.
+
 **Tool changer (ATC models).** The changer reads five more lines of the machine file, after the places of the rack, each a key and a value in mm: `RACK_TOOL_LENGTH` (38), `RACK_RING_TO_TIP` (21), `RACK_CLEARANCE` (8: how far above the tops of the tools the chuck travels from one place to another), `RACK_APPROACH` (-8: the side of the bar the chuck comes in from along X, negative from the table side, 0 straight down onto the place) and `RACK_REACH_X` (150: how far past the edge of the table the bar may stand). A file without them gives these values. The height at which a tool is gripped is the Z of its place (set in the tool bar window). **None of this has been checked on a real ATC machine, and four things are still open:** the side the chuck must come in from, the Z at which a tool is gripped, how many places the bar of each model has (15 here: the test tool, 14 tools and the break detector) and whether the original DOS reader of the machine file accepts the `RACK_` lines. Until a machine answers, set them in the file.
 
 ## 🚀 Quick start
@@ -197,7 +201,7 @@ Run it with `run.bat` (Windows) or `./run.sh` (Linux and macOS); both build the 
 
 ## 🧪 Testing
 
-The suite has 761 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
+The suite has 766 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
 
 ## 🏗️ Build & Release
 
@@ -228,6 +232,7 @@ EH3D-BUNGARD-GUI/
 │   ├── machines.rs                              the Bungard machine profiles and the work area from the table size
 │   ├── launcher.rs                              the launcher choices, the classic programs and what is remembered
 │   ├── link.rs                                  the connection of the machine file: which keys it writes
+│   ├── configbundle.rs                          every setting and tool table saved in one file and brought back
 │   ├── machinefile.rs                           the whole machine file: check, save a copy, bring a copy back
 │   ├── machinefile_text.rs                      the words of the buttons of the whole machine file
 │   ├── applog.rs gui/diag.rs                    the log file of the program and what the window tells it

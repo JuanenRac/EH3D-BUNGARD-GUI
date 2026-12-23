@@ -262,7 +262,7 @@ impl App {
                 vec![e, f as f64, r as f64]
             }
             Program::Route => {
-                let (d, n, xy, z, r) = crate::defaults::route(self.board.thickness_mm, core);
+                let (d, n, xy, z, r) = crate::defaults::route(core);
                 vec![d, n as f64, xy as f64, z as f64, r as f64]
             }
         };
@@ -384,6 +384,9 @@ mod tests {
     fn the_default_values_come_from_the_diameter_and_the_material() {
         let mut a = app();
         a.tools_defaults();
+        for r in a.used_tools(Program::Route) {
+            assert_eq!(r.cells[0].trim().parse::<f64>().unwrap(), 0.1);
+        }
         let rows = a.used_tools(Program::Drill);
         let big = rows.iter().find(|r| r.name == Some(32)).unwrap();
         let small = rows.iter().find(|r| r.name == Some(8)).unwrap();
@@ -395,7 +398,7 @@ mod tests {
                 .trim()
                 .parse::<u32>()
                 .unwrap(),
-            2
+            1
         );
     }
 

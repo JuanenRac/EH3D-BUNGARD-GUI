@@ -59,6 +59,10 @@ pub(crate) enum MachinePick {
     Save,
     /// The copy of the whole machine file that comes back.
     Back,
+    /// A place and a name to save the whole configuration at.
+    SaveAll,
+    /// The configuration file that comes back.
+    BackAll,
 }
 
 /// A window on top of the viewer.
@@ -442,6 +446,9 @@ impl App {
     /// Takes a choice of the format window (the first entry is no format). A format that was asked for a refused file reads it again; one that cannot read it is
     /// not kept. A drill file that is open is read again too, so what is drawn and what the machine would do stay the same.
     pub(crate) fn choose_drill_format(&mut self, place: usize) {
+        if self.restart_blocks() {
+            return;
+        }
         let before = self.drill.engine.drill_format();
         let chosen = eh3d_drillpro::drill_format::choices(before)
             .get(place)
@@ -923,6 +930,9 @@ impl App {
             return;
         }
         // the whole file was brought back and the program has not started again: what is in the window would write over it
+        if self.restart_blocks() {
+            return;
+        }
         if self.machine_restart {
             self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
             return;
@@ -1039,7 +1049,89 @@ impl App {
         });
     }
 
+    /// Where every file of the configuration lives.
+    pub(crate) fn config_places(&self) -> crate::configbundle::Places {
+        crate::configbundle::places(
+            &self.conn_path,
+            &self.drill_dir,
+            &self.route_dir,
+            &self.settings_path,
+        )
+    }
+
+    /// Saves the whole configuration, as it is on disk, into one file at the place that was chosen.
+    pub(crate) fn all_copy_to(&mut self, to: &Path) {
+        if self.running.is_some() {
+            self.message = Some(self.tr(Text::Stop).to_string());
+            return;
+        }
+        if !self.restart_blocks() {
+            self.remember_settings();
+        }
+        self.machine_note = Some(
+            match crate::configbundle::export(&self.config_places(), to) {
+                Ok(files) => {
+                    let to = to.display().to_string();
+                    crate::applog::info("settings", format!("the configuration was saved to {to}"));
+                    (
+                        true,
+                        crate::machinefile_text::all_copied(self.lang, files, &to),
+                    )
+                }
+                Err(e) => {
+                    crate::applog::error(
+                        "settings",
+                        format!("the configuration was not saved: {e}"),
+                    );
+                    (false, crate::machinefile_text::refused(self.lang, &e))
+                }
+            },
+        );
+    }
+
+    /// Brings the whole configuration back. Nothing of what the window holds is saved and no job starts until the program starts again.
+    pub(crate) fn all_back_from(&mut self, from: &Path) {
+        if self.running.is_some() {
+            self.message = Some(self.tr(Text::Stop).to_string());
+            return;
+        }
+        self.machine_note = Some(
+            match crate::configbundle::import(from, &self.config_places()) {
+                Ok(files) => {
+                    crate::applog::info(
+                        "settings",
+                        format!("the configuration was brought back from {}", from.display()),
+                    );
+                    self.machine_restart = true;
+                    self.all_restart = true;
+                    (
+                        true,
+                        crate::machinefile_text::all_brought_back(self.lang, files),
+                    )
+                }
+                Err(e) => {
+                    crate::applog::error(
+                        "settings",
+                        format!("the configuration was not brought back: {e}"),
+                    );
+                    (false, crate::machinefile_text::refused(self.lang, &e))
+                }
+            },
+        );
+    }
+
+    /// Says so, and returns true, when the whole configuration came back and the program has not started again.
+    pub(crate) fn restart_blocks(&mut self) -> bool {
+        if self.all_restart {
+            self.message = Some(crate::machinefile_text::all_restart_first(self.lang).to_string());
+        }
+        self.all_restart
+    }
+
     pub(crate) fn save_settings(&mut self) {
+        if self.restart_blocks() {
+            return;
+        }
         if self.machine_restart {
             self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
             return;
@@ -1481,7 +1573,7 @@ impl App {
                 );
             }
             Modal::Connection => {
-                let (x, y) = self.modal_card(cv, self.tr(Text::Connection), 650.0);
+                let (x, y) = self.modal_card(cv, self.tr(Text::Connection), 710.0);
                 let kinds = [
                     (LinkKind::Demo, self.tr(Text::LinkDemo)),
                     (LinkKind::Rs232, "RS-232"),
@@ -1655,11 +1747,30 @@ impl App {
                     false,
                     Act::MachineBack,
                 );
+                // everything that is configured (machine, tool tables and the settings of this program) in one file
+                cv.chip(
+                    x + 30.0,
+                    y + 596.0,
+                    330.0,
+                    44.0,
+                    crate::machinefile_text::all_copy_button(self.lang),
+                    false,
+                    Act::AllCopy,
+                );
+                cv.chip(
+                    x + 380.0,
+                    y + 596.0,
+                    330.0,
+                    44.0,
+                    crate::machinefile_text::all_back_button(self.lang),
+                    false,
+                    Act::AllBack,
+                );
                 if let Some((ok, said)) = &self.machine_note {
                     let said: String = said.chars().take(110).collect();
                     cv.text(
                         x + 30.0,
-                        y + 624.0,
+                        y + 678.0,
                         Align2::LEFT_BOTTOM,
                         &said,
                         13.0,
@@ -1814,6 +1925,67 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn everything_configured_is_saved_and_brought_back_and_then_nothing_is_written_over_it() {
+        let d = machine_dir("all");
+        let data = d.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        for f in [
+            "DRILLPRO.DCF",
+            "DRILLPRO.DTD",
+            "ROUTEPRO.RCF",
+            "ROUTEPRO.RTD",
+        ] {
+            std::fs::copy(testdata().join(f), data.join(f)).unwrap();
+        }
+        let mut a = App::new(&Options {
+            data: Some(data.clone()),
+            screen: Some(Screen::Viewer),
+            ..Default::default()
+        });
+        a.conn_path = d.join("machine.cfg");
+        std::fs::write(&a.conn_path, "connection = demo\n").unwrap();
+        a.show_modal(Modal::Connection);
+        a.machine_pick_open(MachinePick::SaveAll);
+        a.browser.as_mut().unwrap().name_text = "all.txt".into();
+        a.browse_open();
+        assert_eq!(a.modal, Some(Modal::Connection));
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        let tools = std::fs::read(data.join("ROUTEPRO.RTD")).unwrap();
+        std::fs::write(data.join("ROUTEPRO.RTD"), "changed\n").unwrap();
+        a.machine_pick_open(MachinePick::BackAll);
+        a.browser.as_mut().unwrap().name_text = "all.txt".into();
+        a.browse_open();
+        let (ok, said) = a.machine_note.clone().unwrap();
+        assert!(ok, "{said}");
+        assert_eq!(std::fs::read(data.join("ROUTEPRO.RTD")).unwrap(), tools);
+        assert!(a.all_restart && a.machine_restart);
+        // neither a save of the window nor a job goes over what came back
+        std::fs::write(data.join("ROUTEPRO.RTD"), "as brought back\n").unwrap();
+        let settings = std::fs::read(&a.settings_path).unwrap_or_default();
+        a.tools_save();
+        a.save_settings();
+        a.conn_save();
+        a.lang = Lang::De;
+        a.remember_settings();
+        a.start_job();
+        assert!(a.running.is_none());
+        assert_eq!(
+            a.message.as_deref(),
+            Some(crate::machinefile_text::all_restart_first(Lang::De))
+        );
+        assert_eq!(
+            std::fs::read_to_string(data.join("ROUTEPRO.RTD")).unwrap(),
+            "as brought back\n"
+        );
+        assert_eq!(
+            std::fs::read(&a.settings_path).unwrap_or_default(),
+            settings
+        );
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

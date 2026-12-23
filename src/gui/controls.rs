@@ -945,7 +945,12 @@ mod tests {
             clipped_on(&mut a, &ctx);
             let clipped = clipped_on(&mut a, &ctx);
             let (_, cy, _, ch) = a.modal_card.expect("the card");
-            for (name, act) in [("copy", Act::MachineCopy), ("back", Act::MachineBack)] {
+            for (name, act) in [
+                ("copy", Act::MachineCopy),
+                ("back", Act::MachineBack),
+                ("all copy", Act::AllCopy),
+                ("all back", Act::AllBack),
+            ] {
                 let hit = a
                     .hits
                     .iter()
@@ -962,6 +967,8 @@ mod tests {
             for said in [
                 crate::machinefile_text::copy_button(lang),
                 crate::machinefile_text::back_button(lang),
+                crate::machinefile_text::all_copy_button(lang),
+                crate::machinefile_text::all_back_button(lang),
             ] {
                 assert!(
                     !clipped.iter().any(|c| c.contains(said)),
@@ -1271,7 +1278,7 @@ mod tests {
     }
 
     #[test]
-    fn a_router_of_the_catalogue_gets_its_passes_from_the_board_with_the_extra_and_its_bite() {
+    fn a_router_of_the_catalogue_keeps_the_depth_of_the_tool_and_gets_its_passes_from_its_bite() {
         use crate::boards::Core;
         let mut a = app_with_both();
         a.board = a.board.with_material(board_of(Core::Fr4));
@@ -1283,17 +1290,15 @@ mod tests {
             .find(|(_, b)| !b.kind.is_drill() && b.pass_mm > 0.0 && b.pass_mm < 1.0)
             .map(|(i, b)| (i, *b))
             .expect("a router with a small bite");
+        a.tool_set(Program::Route, 0, 0, 1.9);
         a.act(Act::ToolFromCat(Program::Route, 0));
         a.act(Act::CatSelect(i));
         a.act(Act::CatUse);
         let row = &a.used_tools(Program::Route)[0];
         let depth: f64 = row.cells[0].trim().parse().unwrap();
         let passes: u32 = row.cells[1].trim().parse().unwrap();
-        // at least the board and the extra, and the passes cover that depth with the bite of the bit
-        assert!(
-            depth >= 1.6 + crate::defaults::ROUTE_EXTRA_MM - 0.06,
-            "{depth}"
-        );
+        // the depth written stays as it was, and the passes cover it with the bite of the bit
+        assert!((depth - 1.9).abs() < 1e-9, "{depth}");
         assert_eq!(passes, (depth / b.pass_mm).ceil() as u32, "{depth} {b:?}");
         assert!(passes as f64 * b.pass_mm >= depth - 1e-6);
     }

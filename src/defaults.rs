@@ -12,8 +12,11 @@ use crate::boards::Core;
 use crate::catalogue::Bit;
 use crate::spindle::{Fit, Spindle};
 
-/// The extra depth below the board that a router goes, in mm.
+/// The extra depth below the board that a cut through it takes, in mm (what the cutting part of a router is judged against).
 pub const ROUTE_EXTRA_MM: f64 = 0.3;
+
+/// The depth a router starts from, in mm: a shallow scratch, as the tool table of EH3D-ROUTEPRO. The depth that cuts is always written by the operator.
+pub const ROUTE_DEFAULT_DEPTH_MM: f64 = 0.1;
 
 /// What the material of the board asks of the tools: the factors of the speed and the feed over the values of the bit, and the deepest cut of a router in one pass.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -84,7 +87,7 @@ pub struct Transfer {
     /// The factors of the material that were applied (turns, feed).
     pub rpm_factor: f64,
     pub feed_factor: f64,
-    /// The depth in mm: of a router, the cut (the board and the extra, never less); of a drill, the board and the extra stroke.
+    /// The depth in mm: of a router, the cut the tool already had (a bit never deepens it); of a drill, the board and the extra stroke.
     pub depth_mm: f64,
     /// The passes of a router (the depth over the bite of the bit); `None` for a drill.
     pub passes: Option<u32>,
@@ -144,7 +147,11 @@ pub fn transfer(
     let (depth, passes) = if is_drill {
         (thickness_mm + current.max(0.0), None)
     } else {
-        let depth = current.max(round_to(thickness_mm + ROUTE_EXTRA_MM, 0.1));
+        let depth = if current > 0.0 {
+            current
+        } else {
+            ROUTE_DEFAULT_DEPTH_MM
+        };
         // the bite of the bit, held to what the material allows in one pass
         let cap = machining(core).pass_mm;
         let pass = match (bit.pass_mm > 0.0, cap > 0.0) {
@@ -160,8 +167,13 @@ pub fn transfer(
         };
         (depth, Some(passes))
     };
-    // the cutting part has to go through the board and the extra (the router, all the way down: the passes only share the work)
-    if bit.flute_mm > 0.0 && bit.flute_mm + 1e-9 < depth {
+    // the cutting part has to go through the board and the extra (the router too, whatever depth it has now)
+    let through = if is_drill {
+        depth
+    } else {
+        depth.max(round_to(thickness_mm + ROUTE_EXTRA_MM, 0.1))
+    };
+    if bit.flute_mm > 0.0 && bit.flute_mm + 1e-9 < through {
         notes.push(Note::FluteShort);
     }
     Some(Transfer {
@@ -194,17 +206,14 @@ pub fn drill(diameter_mm: f64, core: Core) -> (f64, u32, u32) {
     )
 }
 
-/// The depth of a cut in mm, the passes, the feed in the plane and in Z in mm/min and the speed in rpm for a router of two millimetres
-/// that cuts through a board of `thickness_mm`.
-pub fn route(thickness_mm: f64, core: Core) -> (f64, u32, u32, u32, u32) {
-    let depth = round_to(thickness_mm + 0.3, 0.1);
+/// The depth of a cut in mm, the passes, the feed in the plane and in Z in mm/min and the speed in rpm a router starts from. The depth is the shallow
+/// one in one pass, whatever the board: it is never guessed from the thickness.
+pub fn route(core: Core) -> (f64, u32, u32, u32, u32) {
     let m = machining(core);
-    let pass = if m.pass_mm > 0.0 { m.pass_mm } else { 1.0 };
-    let passes = (thickness_mm / pass).ceil().max(1.0) as u32;
     let (kr, kf) = (m.rpm_factor, m.feed_factor);
     (
-        depth,
-        passes,
+        ROUTE_DEFAULT_DEPTH_MM,
+        1,
         round_to(800.0 * kf, 50.0) as u32,
         round_to(300.0 * kf, 50.0).max(50.0) as u32,
         round_to(60_000.0 * kr, 1_000.0) as u32,
@@ -236,12 +245,14 @@ mod tests {
     }
 
     #[test]
-    fn the_router_cuts_through_the_board_in_passes() {
-        let (depth, passes, xy, z, rpm) = route(1.6, Core::Fr4);
-        assert!(depth > 1.6 && depth < 2.1);
-        assert_eq!(passes, 2);
-        assert!(xy > z && rpm == 60_000);
-        assert_eq!(route(0.5, Core::Fr4).1, 1);
+    fn the_router_starts_from_a_shallow_cut_whatever_the_board() {
+        for core in [Core::Fr4, Core::Metal, Core::Copper, Core::Wood] {
+            let (depth, passes, xy, z, _) = route(core);
+            assert!((depth - 0.1).abs() < 1e-9, "{core:?}");
+            assert_eq!(passes, 1);
+            assert!(xy >= z, "{core:?}");
+        }
+        assert_eq!(route(Core::Fr4).4, 60_000);
     }
 
     fn a_drill(d: f64) -> Bit {
@@ -332,9 +343,15 @@ mod tests {
         r.pass_mm = 0.5;
         r.flute_mm = 8.0;
         let t = transfer(&r, &original(), Core::Fr4, 1.6, 0.0).unwrap();
-        // a cut that is shorter than the board and the extra is raised to them
-        assert!((t.depth_mm - 1.9).abs() < 1e-9, "{}", t.depth_mm);
-        assert_eq!(t.passes, Some(4));
+        // a tool with no depth gets the shallow one, never the thickness of the board
+        assert!((t.depth_mm - 0.1).abs() < 1e-9, "{}", t.depth_mm);
+        assert_eq!(t.passes, Some(1));
+        assert_eq!(
+            transfer(&r, &original(), Core::Fr4, 1.6, 1.9)
+                .unwrap()
+                .passes,
+            Some(4)
+        );
         // a deeper cut typed by the person is kept
         assert_eq!(
             transfer(&r, &original(), Core::Fr4, 1.6, 2.4)
@@ -418,11 +435,9 @@ mod tests {
                 assert!(e > 0.0 && (50..=9_999).contains(&f), "{core:?}");
                 assert!((1_000..=top).contains(&r), "{core:?} {d}");
             }
-            for t in [0.2, 1.6, 5.0] {
-                let (depth, passes, xy, z, rpm) = route(t, core);
-                assert!(depth > t && passes >= 1 && xy >= z, "{core:?}");
-                assert!((1_000..=top).contains(&rpm), "{core:?}");
-            }
+            let (_, _, xy, z, rpm) = route(core);
+            assert!(xy >= z, "{core:?}");
+            assert!((1_000..=top).contains(&rpm), "{core:?}");
             // the bits of the catalogue never go over the top turns once the material is applied
             for b in crate::catalogue::all().iter().take(400) {
                 if let Some(t) = transfer(b, &original(), core, 1.6, 0.5) {
@@ -445,13 +460,10 @@ mod tests {
         assert!(drill(1.0, Core::Metal).2 <= 30_000);
         assert!(drill(1.0, Core::Copper).2 < drill(1.0, Core::Metal).2);
         assert!(machining(Core::Metal).pass_mm < 0.5 && machining(Core::Copper).pass_mm < 0.5);
-        assert!(route(3.0, Core::Metal).1 >= 10 && route(3.0, Core::Copper).1 >= 15);
-        assert_eq!(route(3.0, Core::Wood).1, 2);
         // the PTFE is not heated: fewer turns than the glass laminate
         assert!(drill(1.0, Core::Ptfe).2 < fr4.2);
         // the laminates keep what they had
         assert_eq!(machining(Core::Fr4).pass_mm, 0.0);
-        assert_eq!(route(1.6, Core::Fr4).1, 2);
     }
 
     #[test]
@@ -459,19 +471,19 @@ mod tests {
         let mut r = a_router(2.0);
         r.pass_mm = 1.0;
         r.flute_mm = 8.0;
-        let fr4 = transfer(&r, &original(), Core::Fr4, 3.0, 0.0).unwrap();
-        let copper = transfer(&r, &original(), Core::Copper, 3.0, 0.0).unwrap();
+        let fr4 = transfer(&r, &original(), Core::Fr4, 3.0, 3.3).unwrap();
+        let copper = transfer(&r, &original(), Core::Copper, 3.0, 3.3).unwrap();
         assert_eq!(fr4.passes, Some(4));
         assert_eq!(copper.passes, Some(17));
         // a bit that gives no bite takes the one of the material
         r.pass_mm = 0.0;
-        let metal = transfer(&r, &original(), Core::Metal, 3.0, 0.0)
+        let metal = transfer(&r, &original(), Core::Metal, 3.0, 3.3)
             .unwrap()
             .passes
             .unwrap();
         assert!((11..=12).contains(&metal), "{metal}");
         assert_eq!(
-            transfer(&r, &original(), Core::Fr4, 3.0, 0.0)
+            transfer(&r, &original(), Core::Fr4, 3.0, 3.3)
                 .unwrap()
                 .passes,
             Some(1)

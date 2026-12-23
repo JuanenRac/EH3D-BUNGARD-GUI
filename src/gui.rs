@@ -233,6 +233,8 @@ enum Act {
     /// Save a copy of the whole machine file, and bring that copy back.
     MachineCopy,
     MachineBack,
+    AllCopy,
+    AllBack,
     /// A row of the browser of the Open window.
     Browse(usize),
     BrowseSort(usize),
@@ -454,6 +456,11 @@ pub struct App {
     /// What the buttons of the whole machine file said last (whether it went well, and the words), and whether the file was brought back so the settings must not be saved before the program starts again.
     machine_note: Option<(bool, String)>,
     machine_restart: bool,
+    /// The whole configuration came back: nothing is saved and no job starts until the program starts again.
+    all_restart: bool,
+    /// The folders of the files of the drilling and the routing programs.
+    drill_dir: PathBuf,
+    route_dir: PathBuf,
     /// The file browser is open to choose where the copy of the whole machine file goes (or which copy comes back), not to open a job.
     machine_pick: Option<extra::MachinePick>,
     conn_rx: Option<Receiver<Result<(), String>>>,
@@ -706,6 +713,9 @@ impl App {
             conn_result: None,
             machine_note: None,
             machine_restart: false,
+            all_restart: false,
+            drill_dir: data("DRILLPRO.DCF"),
+            route_dir: data("ROUTEPRO.RCF"),
             machine_pick: None,
             conn_rx: None,
             fleet: fleet::FleetView::default(),
@@ -1175,6 +1185,9 @@ impl App {
     }
 
     fn remember_settings(&mut self) {
+        if self.restart_blocks() {
+            return;
+        }
         self.settings.lang = self.lang;
         self.settings.theme = self.theme.id;
         if let Err(e) = self.settings.save(&self.settings_path) {
@@ -1327,6 +1340,9 @@ impl App {
 
     /// Starts the programs one after the other; the first leaves out its first `skip` holes (or paths).
     pub(crate) fn start_programs(&mut self, programs: Vec<Program>, skip: usize) {
+        if self.restart_blocks() {
+            return;
+        }
         // a job on the server that has not been seen to end keeps the machine
         if self.server_unsettled() || self.refuse_under_estop() {
             return;
@@ -2137,6 +2153,8 @@ impl App {
             Act::ConnSave => self.conn_save(),
             Act::MachineCopy => self.machine_pick_open(extra::MachinePick::Save),
             Act::MachineBack => self.machine_pick_open(extra::MachinePick::Back),
+            Act::AllCopy => self.machine_pick_open(extra::MachinePick::SaveAll),
+            Act::AllBack => self.machine_pick_open(extra::MachinePick::BackAll),
             Act::Browse(i) => self.browse(i),
             Act::BrowseSort(c) => self.browse_sort(c),
             Act::BrowseFilter => self.browse_filter(),

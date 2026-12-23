@@ -945,7 +945,12 @@ mod tests {
             clipped_on(&mut a, &ctx);
             let clipped = clipped_on(&mut a, &ctx);
             let (_, cy, _, ch) = a.modal_card.expect("the card");
-            for (name, act) in [("copy", Act::MachineCopy), ("back", Act::MachineBack)] {
+            for (name, act) in [
+                ("copy", Act::MachineCopy),
+                ("back", Act::MachineBack),
+                ("all copy", Act::AllCopy),
+                ("all back", Act::AllBack),
+            ] {
                 let hit = a
                     .hits
                     .iter()
@@ -962,6 +967,8 @@ mod tests {
             for said in [
                 crate::machinefile_text::copy_button(lang),
                 crate::machinefile_text::back_button(lang),
+                crate::machinefile_text::all_copy_button(lang),
+                crate::machinefile_text::all_back_button(lang),
             ] {
                 assert!(
                     !clipped.iter().any(|c| c.contains(said)),

@@ -204,6 +204,9 @@ impl App {
     }
 
     fn jog_save(&mut self) {
+        if self.restart_blocks() {
+            return;
+        }
         let cfg = self.jog_ui.jog.config_to_save();
         if let Err(e) = cfg.save(&self.jog_ui.path) {
             self.message = Some(format!("{}: {e}", self.jog_ui.path.display()));

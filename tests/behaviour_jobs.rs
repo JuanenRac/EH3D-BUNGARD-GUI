@@ -907,12 +907,12 @@ fn the_depth_of_a_drill_is_the_board_and_the_extra_stroke_and_never_less_than_th
 }
 
 #[test]
-fn a_router_goes_at_least_through_the_board_and_the_extra_and_keeps_a_deeper_cut() {
+fn a_router_is_never_deepened_by_a_bit_and_starts_shallow() {
     let mut r = a_router(2.0);
     r.pass_mm = 0.5;
     r.flute_mm = 8.0;
     let shallow = transfer(&r, &original(), Core::Fr4, 1.6, 0.0).unwrap();
-    assert!(near(shallow.depth_mm, 1.9));
+    assert!(near(shallow.depth_mm, 0.1));
     let deep = transfer(&r, &original(), Core::Fr4, 1.6, 2.4).unwrap();
     assert_eq!(deep.depth_mm, 2.4);
     assert!(deep.passes.unwrap() >= shallow.passes.unwrap());

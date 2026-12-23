@@ -487,11 +487,16 @@ impl App {
             .parent()
             .filter(|d| d.is_dir())
             .map(Path::to_path_buf);
-        let name = self
-            .machine_copy_path()
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_default();
+        let name = match kind {
+            super::extra::MachinePick::SaveAll | super::extra::MachinePick::BackAll => {
+                "bungard-gui-configuration.txt".to_string()
+            }
+            _ => self
+                .machine_copy_path()
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default(),
+        };
         if let Some(b) = self.browser.as_mut() {
             if folder.is_some() {
                 b.dir = folder;
@@ -510,6 +515,8 @@ impl App {
         match kind {
             Some(super::extra::MachinePick::Save) => self.machine_copy_to(path),
             Some(super::extra::MachinePick::Back) => self.machine_back_from(path),
+            Some(super::extra::MachinePick::SaveAll) => self.all_copy_to(path),
+            Some(super::extra::MachinePick::BackAll) => self.all_back_from(path),
             None => {}
         }
     }
@@ -656,7 +663,10 @@ impl App {
         };
         if path.is_dir() {
             self.go(Some(path));
-        } else if self.machine_pick == Some(super::extra::MachinePick::Save) {
+        } else if matches!(
+            self.machine_pick,
+            Some(super::extra::MachinePick::Save | super::extra::MachinePick::SaveAll)
+        ) {
             // a name that is not there yet is what a save is for
             self.machine_pick_done(&path);
         } else if path.is_file() {
@@ -836,6 +846,14 @@ impl App {
             ),
             Some(super::extra::MachinePick::Back) => (
                 crate::machinefile_text::back_title(self.lang),
+                crate::machinefile_text::bring_this(self.lang),
+            ),
+            Some(super::extra::MachinePick::SaveAll) => (
+                crate::machinefile_text::all_save_title(self.lang),
+                crate::machinefile_text::save_here(self.lang),
+            ),
+            Some(super::extra::MachinePick::BackAll) => (
+                crate::machinefile_text::all_back_title(self.lang),
                 crate::machinefile_text::bring_this(self.lang),
             ),
             None => (self.tr(Text::OpenFile), self.tr(Text::OpenFile)),

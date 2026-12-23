@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **All the settings in one file:** two buttons of the Connection window save the machine file, the machine and tool files of the drilling and routing programs and the settings files of this program into one file and bring them back. The copy is read and checked whole before anything is written, each file it replaces is kept as `.bak`, a failure half way puts them back, and nothing is saved or started until the program is restarted. In the eight languages (not reviewed by a native speaker; the window was not looked at on a real screen).
+
+### Fixed
+
+- **A router is never given a deep cut by the program (safety, not tried on a machine):** the default values of the tools window gave every router the board and 0.3 mm more, a bit taken from the catalogue (V-bits too) raised the depth to that, and the sample tool table of `testdata/` cut 1.8 mm on the isolation tools. All three now leave 0.1 mm in one pass, and a bit keeps the depth the tool already had. Write the depth of each tool; tables you already have are not changed.
+- **The sample machine file of the router says a board of 1.60 mm**, so a depth is not measured from a thinner board than the one in the machine.
+- The programs are built with the EH3D-DRILLPRO and EH3D-ROUTEPRO that say the depths before a real job.
+
 ## [0.4.3] - Stop of a job of the server from the classic screens
 
 ### Fixed

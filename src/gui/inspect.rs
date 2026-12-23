@@ -236,6 +236,9 @@ impl App {
 
     /// Keeps the profile in its file, and gives it to the server of the machine when the node is reached through it, so the screen next to the machine checks with the same one.
     fn insp_save(&mut self) {
+        if self.restart_blocks() {
+            return;
+        }
         if let Err(e) = inspection::save_profile(&self.insp_profile_path(), &self.insp.profile) {
             crate::applog::error(
                 "inspect",

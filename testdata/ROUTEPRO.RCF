@@ -13,7 +13,7 @@ EH3D.000000A  * VERSION label of this file. Only a label; leave it.
 02.50         * OFFSET Y in mm (same as X). From -325 to 325.
 495.00        * CLIPPING X in mm: the usable length of your table in X. Nothing farther than this is ever cut. Set it to your real table (CCD 495, CCD/2 325).
 325.00        * CLIPPING Y in mm: the usable width of your table in Y (CCD 325, CCD/2 270).
-1.00          * BOARD THICKNESS in mm. The cutter goes through the board; the depth of each tool comes from the tool table.
+1.60          * BOARD THICKNESS in mm. The depth of each tool is measured from the top of this board: a value below the real thickness cuts that much DEEPER.
 12.00         * BASE SHEET THICKNESS in mm: the sacrificial plate under the board.
               * MACHINE CONSTANTS
 4000          * XY SPEED, FASTEST (mm/min) for the moves without cutting. If the motors lose steps or stall, lower it (try 2500).

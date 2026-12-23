@@ -13,6 +13,7 @@ pub mod applog;
 pub mod boards;
 pub mod catalogue;
 pub mod cli;
+pub mod configbundle;
 pub mod defaults;
 pub mod inspection;
 pub mod jobflow;

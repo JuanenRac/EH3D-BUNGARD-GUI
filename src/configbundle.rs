@@ -23,6 +23,9 @@ pub const MAX_BUNDLE: usize = 512 * 1024;
 /// The name of the machine file inside the configuration file.
 const MACHINE: &str = "machine.cfg";
 
+/// A file to write: where, what and what was there.
+type Change<'a> = (&'a Path, &'a [u8], Option<Vec<u8>>);
+
 /// Where each file of the configuration lives, with its name inside the configuration file.
 pub type Places = Vec<(&'static str, PathBuf)>;
 
@@ -185,7 +188,7 @@ pub fn import(from: &Path, places: &Places) -> Result<usize, String> {
         return Err("the copy is a file of the configuration itself".into());
     }
     let files = parse(&read_limited(from, MAX_BUNDLE)?)?;
-    let mut work: Vec<(&Path, &[u8], Option<Vec<u8>>)> = Vec::new();
+    let mut work: Vec<Change> = Vec::new();
     for (name, bytes) in &files {
         let Some((_, path)) = places.iter().find(|(n, _)| n == name) else {
             return Err(format!("{name} is not a file of the configuration"));

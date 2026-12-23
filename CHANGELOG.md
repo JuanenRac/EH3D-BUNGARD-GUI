@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.4] - Shallow router depths by default and all settings in one file (not tried on a machine)
+
 ### Added
 
 - **All the settings in one file:** two buttons of the Connection window save the machine file, the machine and tool files of the drilling and routing programs and the settings files of this program into one file and bring them back. The copy is read and checked whole before anything is written, each file it replaces is kept as `.bak`, a failure half way puts them back, and nothing is saved or started until the program is restarted. In the eight languages (not reviewed by a native speaker; the window was not looked at on a real screen).

@@ -848,33 +848,21 @@ fn the_figures_of_a_drill_are_multiples_of_fifty_and_a_thousand_for_every_materi
 }
 
 #[test]
-fn a_router_of_fr4_needs_one_more_pass_after_each_whole_millimetre() {
-    for (t, passes) in [(0.0, 1), (1.0, 1), (1.0001, 2), (2.0, 2), (2.0001, 3)] {
-        assert_eq!(route(t, Core::Fr4).1, passes, "{t}");
-    }
-    let (depth, _, xy, z, rpm) = route(1.6, Core::Fr4);
-    assert!(near(depth, 1.9));
+fn a_router_starts_from_one_shallow_pass_with_the_figures_of_fr4() {
+    let (depth, passes, xy, z, rpm) = route(Core::Fr4);
+    assert!(near(depth, 0.1));
+    assert_eq!(passes, 1);
     assert_eq!((xy, z, rpm), (800, 300, 60_000));
 }
 
 #[test]
-fn a_board_of_no_thickness_or_a_wrong_one_still_gets_a_pass() {
-    assert_eq!(route(0.0, Core::Fr4).1, 1);
-    assert!(near(route(0.0, Core::Fr4).0, 0.3));
-    assert_eq!(route(-1.0, Core::Fr4).1, 1);
-    let nan = route(f64::NAN, Core::Fr4);
-    assert_eq!(nan.1, 1);
-    assert!(nan.0.is_nan());
-}
-
-#[test]
 fn the_material_scales_the_feeds_and_the_turns_of_a_router_to_round_figures() {
-    assert_eq!(route(1.6, Core::Ceramic).2, 150);
-    assert_eq!(route(1.6, Core::Ceramic).3, 50);
-    assert_eq!(route(1.6, Core::Ceramic).4, 18_000);
-    let wood = route(1.6, Core::Wood);
+    assert_eq!(route(Core::Ceramic).2, 150);
+    assert_eq!(route(Core::Ceramic).3, 50);
+    assert_eq!(route(Core::Ceramic).4, 18_000);
+    let wood = route(Core::Wood);
     assert_eq!((wood.2, wood.3, wood.4), (1_200, 450, 60_000));
-    let metal = route(1.6, Core::Metal);
+    let metal = route(Core::Metal);
     assert_eq!((metal.2, metal.3, metal.4), (300, 100, 24_000));
 }
 

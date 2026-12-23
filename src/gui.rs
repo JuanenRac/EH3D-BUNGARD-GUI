@@ -57,6 +57,7 @@ mod opener;
 mod rack;
 mod reportpane;
 mod resume;
+mod serverstop;
 #[cfg(test)]
 mod serverstop_tests;
 mod slotswin;
@@ -361,6 +362,9 @@ pub struct App {
     check_at_frame: Option<u32>,
     shot: Option<Shot>,
     close: bool,
+    /// The job that runs on the EH3D server, until the server shows that it ended, and what was last learnt of one that did.
+    server_job: Option<serverstop::ServerJob>,
+    server_note: Option<String>,
     auto_ok: bool,
     archive: Option<Archive>,
     archive_dir: PathBuf,
@@ -631,6 +635,8 @@ impl App {
                 done: Arc::new(AtomicBool::new(false)),
             }),
             close: false,
+            server_job: None,
+            server_note: None,
             auto_ok: o.auto_ok,
             archive: None,
             archive_dir: archive_dir_for_this_window(),
@@ -1321,7 +1327,8 @@ impl App {
 
     /// Starts the programs one after the other; the first leaves out its first `skip` holes (or paths).
     pub(crate) fn start_programs(&mut self, programs: Vec<Program>, skip: usize) {
-        if self.refuse_under_estop() {
+        // a job on the server that has not been seen to end keeps the machine
+        if self.server_unsettled() || self.refuse_under_estop() {
             return;
         }
         crate::applog::info("job", format!("start requested: {programs:?}, skipping {skip}; connection {}, model {}, emergency stop {}", self.connection, self.settings.model, self.estop));
@@ -1511,6 +1518,7 @@ impl App {
             self.recovery_done = usize::MAX;
             self.recovery_at = None;
             self.save_recovery();
+            self.server_started(p);
         }
     }
 
@@ -1617,8 +1625,24 @@ impl App {
         }
     }
 
+    /// Esc: leaves what is on top (the value being typed, the window), or stops the job.
+    fn escape_pressed(&mut self) {
+        if self.edit.is_some() {
+            self.edit = None;
+        } else if self.modal.is_some() {
+            self.modal = None;
+        } else if self.running.is_some() {
+            self.stop_job();
+        }
+    }
+
     fn stop_job(&mut self) {
         crate::applog::info("job", format!("stop requested; running {:?}", self.running));
+        // a job on the server goes on by itself: it is told to stop, and it is not let go until the server shows that it ended
+        if self.server_job.is_some() {
+            self.server_stop();
+            return;
+        }
         self.stage_wait = false;
         self.job_queue.clear();
         self.rack_clear();
@@ -1670,6 +1694,11 @@ impl App {
             .unwrap_or_else(|| now.duration_since(self.last_tick).as_secs_f64().min(3600.0));
         self.last_tick = now;
         let dt = real * self.settings.sim_speed as f64;
+        if self.server_unsettled() {
+            self.server_tick();
+            self.m3d.advance(dt);
+            return;
+        }
         let Some(p) = self.running else {
             // no job: the machine finishes what it was doing (it goes home) and rests
             self.m3d.advance(dt);
@@ -1768,6 +1797,13 @@ impl App {
                 eh3d_drillpro::classic::engine::Outcome::Failed(why) => why,
                 _ => String::new(),
             };
+            // a job on the server that the follower lost may still be running there
+            if self.server_job.is_some() && !why.is_empty() {
+                self.job_queue.clear();
+                self.server_lost(why);
+                return;
+            }
+            self.server_job = None;
             self.running = None;
             self.rack_pieces.clear();
             self.rack_loads.clear();
@@ -1803,6 +1839,7 @@ impl App {
                     self.drill.last_done, self.route.last_done
                 ),
             );
+            self.server_job = None;
             self.running = None;
             self.clear_recovery();
             if p == Program::Drill {
@@ -2155,8 +2192,10 @@ impl App {
             },
             Act::Stop => self.stop_job(),
             Act::Back => {
-                self.stop_job();
-                self.screen = Screen::Launcher;
+                if self.server_leave(serverstop::Leave::Launcher) {
+                    self.stop_job();
+                    self.screen = Screen::Launcher;
+                }
             }
             Act::Summary(start) => {
                 if let Some((p, skip, _)) = self.summary_ask.take() {
@@ -2170,7 +2209,9 @@ impl App {
                 }
             }
             Act::Answer(ok) => {
-                if let Some(p) = self.running {
+                if self.server_job.is_some() && !ok {
+                    self.stop_job();
+                } else if let Some(p) = self.running.filter(|_| !self.server_unsettled()) {
                     self.side_mut(p).engine.answer(ok);
                     if !ok {
                         self.running = None;
@@ -2816,6 +2857,7 @@ impl App {
                 cv.notices(zone, &notes, true);
             }
         }
+        self.paint_server_banner(&mut cv);
         self.hits = std::mem::take(&mut cv.hits);
         self.zones = std::mem::take(&mut cv.zones);
         self.bars = std::mem::take(&mut cv.bars);
@@ -3906,7 +3948,7 @@ impl App {
         self.paint_jog(cv);
 
         // ---- a question of the machine for the operator
-        if let Some(p) = self.running {
+        if let Some(p) = self.running.filter(|_| !self.server_unsettled()) {
             let side = if p == Program::Drill {
                 &self.drill
             } else {
@@ -4554,13 +4596,11 @@ impl eframe::App for App {
         self.jog_hotkey(&ctx);
         self.jog_keys(&ctx);
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            if self.edit.is_some() {
-                self.edit = None;
-            } else if self.modal.is_some() {
-                self.modal = None;
-            } else if self.running.is_some() {
-                self.stop_job();
-            }
+            self.escape_pressed();
+        }
+        // closing with a job on the server sends the stop first
+        if ctx.input(|i| i.viewport().close_requested()) && !self.close_asked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
         self.key_mods = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
         // the words of the menu of the text boxes

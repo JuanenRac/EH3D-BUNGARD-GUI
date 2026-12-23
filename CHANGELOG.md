@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Leaving a job that runs on the EH3D server stops it there (safety, seen against a stand-in server only):** with `connection = server`, the Stop button, the emergency button, Esc, Back and closing the window only stopped following the job, so the machine kept going. Each of them now sends the stop of the machine to the server first and the window stays on the job until the server shows that it ended. A stop that is refused, unanswered or not seen to end is said in a strip over every screen (in the eight languages, not reviewed by a native speaker; the strip was not looked at on a real screen): Stop sends it again, and only a second Back or close leaves without a confirmation. A job the program can no longer follow is not taken as ended. The abort of a question of the machine goes the same way. The classic programs, started from the launcher, are separate programs and are not changed by this.
+
 ## [0.4.2] - The emergency stop releases the manual session
 
 ### Fixed

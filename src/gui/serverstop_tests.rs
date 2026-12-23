@@ -15,12 +15,12 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::cli::Options;
+use crate::serverstop_text as words;
 
 /// How the stand-in answers a stop: it takes it and the job ends, it refuses it, it never answers, or it takes it and the job goes on.
 const TAKES: u8 = 0;
 const REFUSES: u8 = 1;
 const SILENT: u8 = 2;
-#[allow(dead_code)]
 const RUNS_ON: u8 = 3;
 
 #[derive(Default)]
@@ -231,4 +231,91 @@ fn closing_the_window_stops_the_job_on_the_server() {
         assert!(Instant::now() < limit, "no stop reached the server");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+fn banner(a: &App) -> String {
+    a.server_banner().map(|b| b.0).unwrap_or_default()
+}
+
+#[test]
+fn the_machine_is_stopped_and_the_window_says_so_only_when_the_server_shows_it() {
+    let (mut a, server) = running(TAKES);
+    a.act(Act::Stop);
+    // nothing is said to have stopped before the server answers
+    assert!(a.running.is_some());
+    assert_eq!(banner(&a), words::sending(a.lang));
+    until(&mut a, "the job is let go", |a| a.running.is_none());
+    assert_eq!(banner(&a), words::confirmed(a.lang));
+    assert!(server.saw(MACHINE_STOP) > 0);
+}
+
+#[test]
+fn esc_and_the_abort_of_a_question_send_the_stop_too() {
+    for way in 0..2 {
+        let (mut a, server) = running(TAKES);
+        if way == 0 {
+            a.escape_pressed();
+        } else {
+            a.act(Act::Answer(false));
+        }
+        until(&mut a, "the job is let go", |a| a.running.is_none());
+        assert!(server.saw(MACHINE_STOP) > 0, "way {way}");
+    }
+}
+
+#[test]
+fn a_refused_stop_an_unanswered_one_and_a_job_that_goes_on_are_not_told_as_stopped() {
+    for mode in [REFUSES, SILENT, RUNS_ON] {
+        let (mut a, _server) = running(mode);
+        let lang = a.lang;
+        a.act(Act::Stop);
+        let again = words::again(lang);
+        until(&mut a, "the failure is said", |a| banner(a).contains(again));
+        let said = banner(&a);
+        let expected = match mode {
+            REFUSES => words::refused(lang),
+            SILENT => words::no_answer(lang),
+            _ => words::unconfirmed(lang),
+        };
+        let start = expected.split("{why}").next().unwrap();
+        assert!(said.starts_with(start), "mode {mode}: {said}");
+        assert!(!said.contains(words::confirmed(lang)), "{said}");
+        // the job is still the window's: nothing else starts and Stop stays at hand
+        assert!(a.running.is_some() && a.job_buttons().2, "mode {mode}");
+        assert!(!a.job_buttons().0, "mode {mode}");
+    }
+}
+
+#[test]
+fn stop_sends_it_again_and_the_job_ends_once_the_server_takes_it() {
+    let (mut a, server) = running(REFUSES);
+    a.act(Act::Stop);
+    let again = words::again(a.lang);
+    until(&mut a, "the refusal is said", |a| banner(a).contains(again));
+    server.mode.store(TAKES, Ordering::SeqCst);
+    a.act(Act::Stop);
+    until(&mut a, "the job is let go", |a| a.running.is_none());
+    assert!(server.saw(MACHINE_STOP) >= 2);
+}
+
+#[test]
+fn closing_waits_for_the_server_and_then_closes() {
+    let (mut a, server) = running(TAKES);
+    assert!(!a.close_asked(), "closed before the stop");
+    until(&mut a, "the window closes", |a| a.close);
+    assert!(a.running.is_none() && a.close_asked());
+    assert!(server.saw(MACHINE_STOP) > 0);
+}
+
+#[test]
+fn closing_or_going_back_again_leaves_after_a_stop_that_was_not_confirmed() {
+    let (mut a, _server) = running(REFUSES);
+    a.act(Act::Back);
+    assert!(a.screen == Screen::Viewer);
+    let again = words::again(a.lang);
+    until(&mut a, "the refusal is said", |a| banner(a).contains(again));
+    assert!(a.screen == Screen::Viewer && !a.close);
+    assert!(a.close_asked(), "the second time it leaves");
+    a.act(Act::Back);
+    assert!(a.screen == Screen::Launcher);
 }

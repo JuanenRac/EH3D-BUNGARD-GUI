@@ -34,6 +34,9 @@ pub mod report;
 pub mod reportcmd;
 pub mod server_wire;
 pub mod servercmd;
+pub mod serverstop;
+#[cfg(feature = "gui")]
+pub mod serverstop_text;
 pub mod slots;
 pub mod spindle;
 #[cfg(feature = "updates")]

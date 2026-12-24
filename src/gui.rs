@@ -1641,14 +1641,17 @@ impl App {
         }
     }
 
-    /// Esc: leaves what is on top (the value being typed, the window), or stops the job.
+    /// Esc: leaves what is on top (the value being typed, the window), or stops the job and a head still on its way after a hand session.
     fn escape_pressed(&mut self) {
         if self.edit.is_some() {
             self.edit = None;
         } else if self.modal.is_some() {
             self.modal = None;
-        } else if self.running.is_some() {
-            self.stop_job();
+        } else {
+            if self.running.is_some() {
+                self.stop_job();
+            }
+            self.jog_stop_moving();
         }
     }
 
@@ -2208,7 +2211,10 @@ impl App {
                 }
                 _ => {}
             },
-            Act::Stop => self.stop_job(),
+            Act::Stop => {
+                self.stop_job();
+                self.jog_stop_moving();
+            }
             Act::Back => {
                 if self.server_leave(serverstop::Leave::Launcher) {
                     self.stop_job();

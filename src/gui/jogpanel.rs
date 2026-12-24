@@ -22,6 +22,9 @@ const DOCK: (f32, f32) = (24.0, 96.0);
 /// How long a refusal stays on the card, and how long the ring of a press takes to fade, in seconds.
 const REFUSAL_S: f32 = 3.0;
 const PULSE_S: f32 = 0.35;
+/// How long closing the program waits for a moving head to stop, and how long it gives a session that cannot say when it has.
+const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
+const SHUTDOWN_GRACE: Duration = Duration::from_millis(300);
 /// The width of each of the two columns of the card.
 const COL_W: f32 = 296.0;
 /// The side of an arrow button and the gap between two of them.
@@ -328,10 +331,77 @@ impl App {
         self.jog_ui.jog.park();
     }
 
+    /// [`App::jog_abort`] when the hand session is not over (the reference run, a move, the way home or a head at rest with the drivers on). The way home goes
+    /// on after the panel has let go of the session, and it must still be stopped by Esc and by the Stop button.
+    pub(crate) fn jog_stop_moving(&mut self) {
+        if matches!(
+            self.drill.engine.teach_state(),
+            Some(TeachState::Homing | TeachState::Ready)
+        ) {
+            self.jog_abort();
+        }
+    }
+
+    /// The program is going away: the thread of the hand session dies with it, so the stop has to be on its way to the machine before that.
+    pub(super) fn jog_shutdown(&mut self) {
+        if self.drill.engine.teach_stop() {
+            // a head that was moving: wait until the session says it is over, but never for long
+            let began = Instant::now();
+            while matches!(
+                self.drill.engine.teach_state(),
+                Some(TeachState::Homing | TeachState::Ready)
+            ) && began.elapsed() < SHUTDOWN_WAIT
+            {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        } else if matches!(
+            self.drill.engine.teach_state(),
+            Some(TeachState::Homing | TeachState::Ready)
+        ) {
+            // on its way home or at rest: the engine only tells the session to stop, so it is given a moment to do it
+            self.jog_abort();
+            std::thread::sleep(SHUTDOWN_GRACE);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------------ the presses
 
+    /// Lets go of every arrow held with the pointer or with the keys.
+    fn jog_let_go(&mut self) {
+        self.jog_ui.mouse = None;
+        self.jog_ui.keys = None;
+        self.jog_ui.jog.release();
+    }
+
+    /// An arrow (pressed once, repeated by the keyboard or held) never leaves moves waiting on the real machine: a stretch the head is not free to take is not
+    /// sent and the panel stays where it was, so that letting go stops the head at the end of the stretch it is on. `before` is the panel as it was before the
+    /// move.
+    fn jog_send_arrow(&mut self, before: Jog, orders: Vec<Order>, live: bool) {
+        let Some(&first) = orders.first() else {
+            return;
+        };
+        if !live {
+            return;
+        }
+        // the stretches of one frame go the same way, so they are one move
+        let whole = orders.iter().skip(1).fold(first, |a, o| Order {
+            dx: a.dx + o.dx,
+            dy: a.dy + o.dy,
+            dz: a.dz + o.dz,
+            feed: a.feed,
+        });
+        let (x, y, z) = self.jog_ui.jog.mils_of(whole);
+        if (x, y, z) != (0, 0, 0) && !self.drill.engine.jog_now(x, y, z) {
+            self.jog_ui.jog = before;
+        }
+    }
+
     /// Runs a move of the panel: refused with a word when a job runs or the emergency stop is on, or when the travel says no; otherwise sent.
-    fn jog_do(&mut self, f: impl FnOnce(&mut Jog, Gate) -> Result<Vec<Order>, Refusal>) {
+    fn jog_do(
+        &mut self,
+        arrow: bool,
+        f: impl FnOnce(&mut Jog, Gate) -> Result<Vec<Order>, Refusal>,
+    ) {
         self.jog_sync();
         let gate = self.jog_gate();
         if gate.estop || gate.job_running {
@@ -359,7 +429,9 @@ impl App {
             self.jog_ui.jog.release();
             return;
         }
+        let before = self.jog_ui.jog.clone();
         match f(&mut self.jog_ui.jog, gate) {
+            Ok(orders) if arrow => self.jog_send_arrow(before, orders, live),
             Ok(orders) => self.jog_send(orders, live),
             Err(r) => self.jog_refuse(r),
         }
@@ -367,7 +439,7 @@ impl App {
 
     pub(super) fn jog_press(&mut self, dir: Dir) {
         self.jog_ui.flash = Some((dir, Instant::now()));
-        self.jog_do(|j, g| j.press(dir, g));
+        self.jog_do(true, |j, g| j.press(dir, g));
     }
 
     fn jog_stop(&mut self) {
@@ -416,9 +488,9 @@ impl App {
                 self.jog_ui.jog.set_speed(s);
                 self.jog_save();
             }
-            JogAct::Zero(axis) => self.jog_do(|j, g| j.go_zero(axis, g)),
-            JogAct::Home => self.jog_do(|j, g| j.home(g)),
-            JogAct::Go(i) => self.jog_do(|j, g| j.goto_slot(i, g)),
+            JogAct::Zero(axis) => self.jog_do(false, |j, g| j.go_zero(axis, g)),
+            JogAct::Home => self.jog_do(false, |j, g| j.home(g)),
+            JogAct::Go(i) => self.jog_do(false, |j, g| j.goto_slot(i, g)),
             JogAct::Origin | JogAct::Save(_) => {
                 // a place is only taken where the head is: not while a job moves it
                 if self.running.is_some() {
@@ -488,6 +560,20 @@ impl App {
                 self.jog_save();
             }
             if self.jog_ui.mouse.take().is_some() {
+                self.jog_ui.jog.release();
+            }
+        }
+        // a held arrow is held only while the pointer is on it: it slid off, or left the window
+        if let Some(d) = self.jog_ui.mouse {
+            let on_it = pos.is_some_and(|p| {
+                self.jog_ui
+                    .rects
+                    .borrow()
+                    .iter()
+                    .any(|(r, at)| *at == d && r.contains(p))
+            });
+            if !on_it {
+                self.jog_ui.mouse = None;
                 self.jog_ui.jog.release();
             }
         }
@@ -604,11 +690,23 @@ impl App {
         }
         self.jog_sync();
         let dt = f64::from(ctx.input(|i| i.stable_dt)).min(0.25);
-        if self.jog_ui.ask.is_none() {
+        // a window that lost the keyboard or was minimised may never see the button or the key come up
+        let away = ctx.input(|i| {
+            i.viewport().focused == Some(false)
+                || i.viewport().minimized == Some(true)
+                || i.events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::WindowFocused(false)))
+        });
+        if away {
+            self.jog_ui.grab = false;
+            self.jog_let_go();
+        } else if self.jog_ui.ask.is_none() {
             self.jog_pointer(ctx);
             let (gate, live) = (self.jog_gate(), self.jog_ui.live);
+            let before = self.jog_ui.jog.clone();
             match self.jog_ui.jog.tick(dt, gate) {
-                Ok(orders) => self.jog_send(orders, live),
+                Ok(orders) => self.jog_send_arrow(before, orders, live),
                 Err(r) => self.jog_refuse(r),
             }
         }
@@ -1848,6 +1946,162 @@ mod tests {
             );
             assert!(!a.jog_ui.live, "way {how}");
         }
+    }
+
+    /// One frame of the panel with these events, as the window would give them.
+    fn frame(a: &mut App, ctx: &egui::Context, input: egui::RawInput) {
+        let mut out = ctx.run_ui(input, |ui| a.jog_tick(ui.ctx()));
+        out.textures_delta.clear();
+    }
+
+    fn events(events: Vec<egui::Event>) -> egui::RawInput {
+        egui::RawInput {
+            events,
+            ..Default::default()
+        }
+    }
+
+    /// The panel in the continuous mode with the button of the mouse held on the arrow to the right.
+    fn holding(a: &mut App, ctx: &egui::Context) {
+        a.act(Act::Jog(JogAct::Toggle));
+        a.act(Act::Jog(JogAct::Continuous));
+        a.modal = None;
+        let at = Pos2::new(50.0, 50.0);
+        a.jog_ui
+            .rects
+            .borrow_mut()
+            .push((Rect::from_center_size(at, Vec2::splat(20.0)), Dir::XPlus));
+        frame(
+            a,
+            ctx,
+            events(vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ]),
+        );
+        assert_eq!(a.jog_ui.jog.held(), Some(Dir::XPlus));
+    }
+
+    #[test]
+    fn a_window_that_loses_focus_or_is_minimised_lets_go_of_a_held_arrow() {
+        for how in 0..3 {
+            let ctx = egui::Context::default();
+            let mut a = app();
+            holding(&mut a, &ctx);
+            // the button never comes up: only the window goes away
+            let mut input = egui::RawInput::default();
+            let viewport = input.viewports.entry(egui::ViewportId::ROOT).or_default();
+            match how {
+                0 => input.events.push(egui::Event::WindowFocused(false)),
+                1 => viewport.focused = Some(false),
+                _ => viewport.minimized = Some(true),
+            }
+            frame(&mut a, &ctx, input);
+            assert_eq!(a.jog_ui.jog.held(), None, "way {how}");
+            assert_eq!(a.jog_ui.mouse, None, "way {how}");
+            let at = a.jog_ui.jog.pos();
+            for _ in 0..10 {
+                frame(&mut a, &ctx, egui::RawInput::default());
+            }
+            assert_eq!(a.jog_ui.jog.pos(), at, "way {how}");
+        }
+    }
+
+    #[test]
+    fn an_arrow_is_let_go_when_the_pointer_slides_off_it_or_leaves_the_window() {
+        for off in [
+            egui::Event::PointerMoved(Pos2::new(300.0, 300.0)),
+            egui::Event::PointerGone,
+        ] {
+            let ctx = egui::Context::default();
+            let mut a = app();
+            holding(&mut a, &ctx);
+            frame(&mut a, &ctx, events(vec![off.clone()]));
+            assert_eq!(a.jog_ui.jog.held(), None, "{off:?}");
+            assert_eq!(a.jog_ui.mouse, None, "{off:?}");
+        }
+    }
+
+    #[test]
+    fn repeated_presses_do_not_pile_moves_up_on_the_machine() {
+        let node = fake_node();
+        let mut a = homing_on(&node);
+        wait_ready(&a);
+        a.act(Act::Jog(JogAct::Step(4)));
+        quiet(&node);
+        node.delay_ms.store(500, SeqCst);
+        for _ in 0..8 {
+            press(&mut a, Dir::XPlus);
+        }
+        // the first one is on its way; the others found the head busy
+        assert_eq!(a.jog_ui.jog.pos().x, 50.0);
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn a_held_arrow_does_not_pile_moves_up_on_the_machine() {
+        let ctx = egui::Context::default();
+        let node = fake_node();
+        let mut a = homing_on(&node);
+        wait_ready(&a);
+        quiet(&node);
+        a.act(Act::Jog(JogAct::Continuous));
+        node.delay_ms.store(2000, SeqCst);
+        press(&mut a, Dir::XPlus);
+        for _ in 0..30 {
+            frame(&mut a, &ctx, egui::RawInput::default());
+        }
+        // one stretch on its way and nothing waiting behind it
+        assert_eq!(a.jog_ui.jog.pos().x, a.jog_ui.jog.config().chunk_mm);
+        a.act(Act::Emergency);
+    }
+
+    /// A hand session that the panel has let go of: the machine is on its way home.
+    fn going_home(node: &FakeNode) -> App {
+        let mut a = homing_on(node);
+        wait_ready(&a);
+        a.act(Act::Jog(JogAct::Step(4)));
+        press(&mut a, Dir::XPlus);
+        let there = quiet(node);
+        node.delay_ms.store(100, SeqCst);
+        a.jog_yield();
+        while node.bytes.load(SeqCst) == there {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        a.modal = None;
+        a
+    }
+
+    #[test]
+    fn esc_the_stop_button_and_closing_the_program_stop_the_way_home() {
+        for how in 0..3 {
+            let node = fake_node();
+            let mut a = going_home(&node);
+            assert!(!a.jog_ui.live);
+            match how {
+                0 => a.escape_pressed(),
+                1 => a.act(Act::Stop),
+                _ => a.jog_shutdown(),
+            }
+            assert!(a.drill.engine.teach_state().is_none(), "way {how}");
+        }
+    }
+
+    #[test]
+    fn closing_the_program_waits_for_a_moving_head_to_stop() {
+        let node = fake_node();
+        node.delay_ms.store(100, SeqCst);
+        let mut a = homing_on(&node);
+        while node.bytes.load(SeqCst) == 0 {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        a.jog_shutdown();
+        assert_eq!(a.drill.engine.teach_state(), Some(TeachState::Finished));
     }
 
     #[test]

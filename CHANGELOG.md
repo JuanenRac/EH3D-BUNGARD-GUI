@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.7] - Esc between stages aborts, job boxes lock and nothing moves while the quality check looks
+
 ### Fixed
 
 - **Esc, the boxes of the job and the quality check (safety, tried against a stand-in node and the simulator only, not on a machine):** Esc now aborts the job between its stages too, as the Abort button does. The boxes that leave parts and tools out of the job, and the tool to start at, stay as they are while a job is in hand or the check is running. While the check through the camera looks at the board nothing moves the head: no hand move (arrows, home, places), no yes to a question that moves it, no pause taken back; stops are always taken. The check itself does not start while the head is moving. Notice in the eight languages (not reviewed by a native speaker).

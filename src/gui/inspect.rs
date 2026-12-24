@@ -8,7 +8,7 @@
 //! NOT OK, or "cannot judge" when the picture was too poor. The ring of LEDs around the camera says the same in colour. The tolerances live in a second window, and the whole
 //! profile is kept in a file (and sent to the server of the machine, which keeps its own for the screen next to it).
 
-use std::sync::mpsc::{channel, Receiver};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::Instant;
 
 use eh3d_aux::LightRequest;
@@ -147,7 +147,14 @@ impl App {
     }
 
     pub(super) fn insp_tick(&mut self) {
-        if let Some(r) = self.insp.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+        let answer = self.insp.rx.as_ref().map(|rx| rx.try_recv());
+        // a check whose thread ended without an answer is over too: it must not hold the job and the design for ever
+        if matches!(answer, Some(Err(TryRecvError::Disconnected))) {
+            crate::applog::error("inspect", "the quality check ended without a result");
+            self.insp.rx = None;
+            self.insp.running = false;
+        }
+        if let Some(Ok(r)) = answer {
             if let Ok(rep) = &r {
                 self.insp.picture = (rep.width_px, rep.height_px);
                 // the verdict is said as the person set it in the settings (off, a beep, a file, or a voice: "the visual check of the board is correct / not correct")
@@ -728,6 +735,19 @@ mod tests {
             screen: Some(crate::cli::Screen::Viewer),
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn a_check_that_ended_without_an_answer_does_not_hold_the_window_for_ever() {
+        let mut a = app();
+        let (tx, rx) = channel();
+        a.insp.rx = Some(rx);
+        a.insp.running = true;
+        a.insp_tick();
+        assert!(a.insp.running && a.design_locked());
+        drop(tx);
+        a.insp_tick();
+        assert!(!a.insp.running && !a.design_locked());
     }
 
     #[test]

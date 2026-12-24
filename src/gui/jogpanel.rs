@@ -2356,6 +2356,141 @@ mod tests {
         assert!(!a.route.scene.paths.is_empty());
     }
 
+    /// Everything that changes the design of the job, asked while it must not: the files, the holes, the paths and the board stay.
+    fn no_way_changes_the_design(a: &mut App, when: &str) {
+        a.select_in_box((-1e4, -1e4), (1e4, 1e4), true, false);
+        assert!(a.selection_count() > 0, "{when}");
+        a.copy_selection();
+        let before = (
+            a.drill_path.clone(),
+            a.route_path.clone(),
+            a.drill.scene.holes.clone(),
+            a.route.scene.paths.clone(),
+            a.board_rect(),
+        );
+        a.act(Act::DeleteSel);
+        a.act(Act::CutSel);
+        a.act(Act::PasteSel);
+        a.act(Act::Rotate(1));
+        a.act(Act::BoardSwap);
+        a.act(Act::ToggleTabs);
+        a.move_selection(3.0, 3.0);
+        a.delete_selection();
+        a.rotate_work(1);
+        a.shift_board(5.0, 5.0);
+        a.shift_design(5.0, 5.0);
+        a.board_adjust(true, 10.0);
+        let after = (
+            a.drill_path.clone(),
+            a.route_path.clone(),
+            a.drill.scene.holes.clone(),
+            a.route.scene.paths.clone(),
+            a.board_rect(),
+        );
+        assert_eq!(after, before, "{when}");
+    }
+
+    /// Both files of the job: a drilling and a routing one.
+    fn both_files(a: &mut App) {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
+        a.open_path(&data.join("05_board_outline.plt"));
+        assert!(!a.route.scene.paths.is_empty());
+    }
+
+    #[test]
+    fn the_design_stays_while_a_job_waits_runs_or_is_paused_on_the_node() {
+        let node = fake_node();
+        let mut a = far_from_home(&node, false);
+        both_files(&mut a);
+        start_and_say_yes(&mut a);
+        no_way_changes_the_design(&mut a, "waiting");
+        node.delay_ms.store(0, SeqCst);
+        frames_until(&mut a, |a| a.running.is_some());
+        no_way_changes_the_design(&mut a, "running");
+        a.act(Act::Pause);
+        no_way_changes_the_design(&mut a, "paused");
+        a.act(Act::Emergency);
+        assert!(!a.design_locked());
+    }
+
+    #[test]
+    fn the_design_stays_between_stages_at_the_summary_and_at_the_rack() {
+        let mut a = app();
+        both_files(&mut a);
+        a.stage_wait = true;
+        no_way_changes_the_design(&mut a, "between stages");
+        a.stage_wait = false;
+        a.summary_ask = Some((Program::Drill, 0, Vec::new()));
+        no_way_changes_the_design(&mut a, "summary");
+        a.summary_ask = None;
+        a.modal = Some(Modal::Rack);
+        no_way_changes_the_design(&mut a, "rack");
+        a.modal = None;
+        assert!(!a.design_locked());
+    }
+
+    #[test]
+    fn leaving_the_window_of_the_rack_abandons_the_load_and_says_it() {
+        for way in 0..3 {
+            let mut a = app();
+            a.apply_model(crate::machines::Model::from_name("CCD/2 ATC").unwrap());
+            both_files(&mut a);
+            a.assign_job_order();
+            a.act(Act::Start);
+            assert_eq!(a.modal, Some(Modal::Rack), "way {way}");
+            a.message = None;
+            match way {
+                0 => a.escape_pressed(),
+                1 => a.act(Act::CloseModal),
+                _ => a.act(Act::RackCancel),
+            }
+            assert!(a.modal.is_none() && a.running.is_none(), "way {way}");
+            assert!(!a.rack_active && a.rack_loads.is_empty(), "way {way}");
+            assert_eq!(
+                a.message.as_deref(),
+                Some(crate::jog_text::rack_left(a.lang)),
+                "way {way}"
+            );
+        }
+    }
+
+    #[test]
+    fn esc_at_the_window_of_the_rack_still_stops_the_head_on_its_way() {
+        let node = fake_node();
+        let mut a = going_home(&node);
+        a.modal = Some(Modal::Rack);
+        a.escape_pressed();
+        assert!(a.modal.is_none());
+        assert!(a.drill.engine.teach_state().is_none());
+    }
+
+    #[test]
+    fn while_the_quality_check_runs_no_job_starts_and_the_work_does_not_change() {
+        let mut a = app();
+        both_files(&mut a);
+        a.insp.running = true;
+        no_way_changes_the_design(&mut a, "quality check");
+        no_way_opens_a_file(&mut a, "quality check");
+        a.message = None;
+        a.act(Act::Start);
+        assert!(a.running.is_none() && a.modal.is_none());
+        assert!(a.message.is_some());
+        a.stage_wait = true;
+        a.act(Act::Start);
+        assert!(a.stage_wait);
+        a.stage_wait = false;
+        a.summary_ask = Some((Program::Drill, 0, Vec::new()));
+        a.act(Act::Summary(true));
+        assert!(a.summary_ask.is_some());
+        // saying no is always taken
+        a.act(Act::Summary(false));
+        assert!(a.summary_ask.is_none());
+        a.insp.running = false;
+        a.act(Act::Start);
+        assert!(a.running.is_some() || a.summary_ask.is_some() || a.modal == Some(Modal::Rack));
+        a.act(Act::Emergency);
+    }
+
     #[test]
     fn esc_the_stop_button_and_closing_the_program_stop_the_way_home() {
         for how in 0..3 {

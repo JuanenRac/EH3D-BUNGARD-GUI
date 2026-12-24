@@ -529,9 +529,10 @@ impl App {
         }
     }
 
-    /// The design cannot be changed while the machine works (a job or its simulation runs): the views can still be moved and zoomed.
+    /// The design cannot be changed while a job is in hand (see [`App::job_in_hand`]) or the quality check is looking at the board: a change writes the files of
+    /// the job again and reads them. The views can still be moved and zoomed.
     pub(crate) fn design_locked(&self) -> bool {
-        self.job_busy()
+        self.job_in_hand() || self.insp.running
     }
 
     /// Does the board in use fit the table of the active machine (turned 90 degrees too)?

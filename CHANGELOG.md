@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The design stays as it is while a job is in hand (safety, tried against a stand-in node only, not on a machine):** deleting, moving, turning or pasting was refused only while the job ran or waited for the head. It is now refused too between its stages, at its summary, at its rack and with a stop on the server that has not been confirmed, the same state that refuses opening a file.
+- **Closing the window of the tool rack says that the job is abandoned:** Esc, the X and Close leave the load and now say so; Esc also stops a head still on its way, as before the window. Notice in the eight languages (not reviewed by a native speaker).
+- **The work waits for the quality check (safety):** while the check through the camera is running no job starts or goes on, the design does not change and no file is opened, with a notice that says why. A check that ends without an answer no longer stays running.
 - **No file is opened while a job is in hand (safety, tried against a stand-in node only, not on a machine):** not only a dropped file: the Open button and Ctrl+O, a file already chosen in the Open window, the recent files, the list of the files of an archive, a change of the unit or of the number format (which reads the files again) and bringing back a machine or configuration copy are refused with a notice while a job waits, runs, is paused, is between its stages, at its summary or at its rack. The Open window no longer comes up over a running job, so Esc stays its stop. The stop controls are not changed. Notice in the eight languages (not reviewed by a native speaker).
 
 ## [0.4.5] - A job waits for the head to be back at the origin; a held arrow stops when it should (not tried on a machine)

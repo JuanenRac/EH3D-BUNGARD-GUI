@@ -1228,20 +1228,36 @@ impl App {
         self.running.is_some() || self.home_wait.is_some()
     }
 
-    /// The one guard of every way a file comes into the window (dropped, Open window, Ctrl+O, recent files, the list of an archive, a file read again): says so,
-    /// and returns true, while a job is in hand (running, waiting, between its stages, at its summary or its rack), because a new file would change the work
-    /// under it. Nothing of the stop controls goes through here.
-    pub(crate) fn open_refused(&mut self) -> bool {
-        let in_hand = self.job_busy()
+    /// A job is in hand: running (or paused), waiting for the head, between its stages, at its summary or its rack, or with a stop on the server that has not
+    /// been confirmed. The files and the design of the job stay as they are until it is over.
+    pub(crate) fn job_in_hand(&self) -> bool {
+        self.job_busy()
             || self.stage_wait
             || self.summary_ask.is_some()
             || self.modal == Some(Modal::Rack)
-            || self.server_unsettled();
-        if in_hand {
+            || self.server_unsettled()
+    }
+
+    /// The one guard of every way a file comes into the window (dropped, Open window, Ctrl+O, recent files, the list of an archive, a file read again): says so,
+    /// and returns true, while a job is in hand or the quality check is looking at the board, because a new file would change the work under it. Nothing of the
+    /// stop controls goes through here.
+    pub(crate) fn open_refused(&mut self) -> bool {
+        if self.job_in_hand() {
             crate::applog::warn("file", "a file was not opened: a job is in hand");
             self.message = Some(crate::jog_text::open_refused(self.lang).to_string());
+            return true;
         }
-        in_hand
+        self.check_refused()
+    }
+
+    /// Says so, and returns true, while the quality check is still running: its verdict is about the job and the board as they are, with the head where it is,
+    /// so no job starts and nothing of the job is changed until it has answered.
+    pub(crate) fn check_refused(&mut self) -> bool {
+        if self.insp.running {
+            crate::applog::warn("job", "refused: the quality check is still running");
+            self.message = Some(crate::jog_text::check_running(self.lang).to_string());
+        }
+        self.insp.running
     }
 
     /// Files dropped on the window are opened, unless a job is in hand.
@@ -1384,7 +1400,7 @@ impl App {
 
     /// Starts the programs one after the other; the first leaves out its first `skip` holes (or paths).
     pub(crate) fn start_programs(&mut self, programs: Vec<Program>, skip: usize) {
-        if self.restart_blocks() {
+        if self.restart_blocks() || self.check_refused() {
             return;
         }
         // a job on the server that has not been seen to end keeps the machine, and so does one that waits for the head
@@ -1693,6 +1709,10 @@ impl App {
     fn escape_pressed(&mut self) {
         if self.edit.is_some() {
             self.edit = None;
+        } else if self.modal == Some(Modal::Rack) {
+            // the load is left and said; a head still on its way after a hand session stops too
+            self.rack_cancel();
+            self.jog_stop_moving();
         } else if self.modal.is_some() {
             self.modal = None;
         } else {
@@ -2046,6 +2066,8 @@ impl App {
                     | Act::DrillFormat(_)
             )
         {
+            // says why when it is the quality check that holds the design
+            self.check_refused();
             return;
         }
         match a {
@@ -2070,6 +2092,8 @@ impl App {
             Act::Layer(i) => self.layers[i] = !self.layers[i],
             Act::Entry(i) => self.load_entry(i),
             Act::Show(m) => self.show_modal(m),
+            // the X of the rack window leaves the load, as its Close button and Esc do
+            Act::CloseModal if self.modal == Some(Modal::Rack) => self.rack_cancel(),
             Act::CloseModal => self.modal = None,
             Act::AskDrillFormat => {
                 self.format_ask.clear();
@@ -2248,7 +2272,11 @@ impl App {
             Act::BrowseBack => self.browse_back(),
             Act::BrowseOpen => self.browse_open(),
             Act::ResetView(z) => self.reset_view(z),
-            Act::Start if self.stage_wait && !self.estop => self.continue_job(),
+            Act::Start if self.stage_wait && !self.estop => {
+                if !self.check_refused() {
+                    self.continue_job();
+                }
+            }
             Act::Start => {
                 if matches!(self.hold(), Hold::Paused { .. } | Hold::Asked) {
                     if !self.refuse_under_estop() {
@@ -2280,6 +2308,10 @@ impl App {
                 }
             }
             Act::Summary(start) => {
+                // the summary stays on the screen until the quality check has answered; declining it is always taken
+                if start && self.check_refused() {
+                    return;
+                }
                 if let Some((p, skip, _)) = self.summary_ask.take() {
                     if start
                         && !self.estop

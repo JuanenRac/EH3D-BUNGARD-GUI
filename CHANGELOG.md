@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No file is opened while a job is in hand (safety, tried against a stand-in node only, not on a machine):** not only a dropped file: the Open button and Ctrl+O, a file already chosen in the Open window, the recent files, the list of the files of an archive, a change of the unit or of the number format (which reads the files again) and bringing back a machine or configuration copy are refused with a notice while a job waits, runs, is paused, is between its stages, at its summary or at its rack. The Open window no longer comes up over a running job, so Esc stays its stop. The stop controls are not changed. Notice in the eight languages (not reviewed by a native speaker).
+
 ## [0.4.5] - A job waits for the head to be back at the origin; a held arrow stops when it should (not tried on a machine)
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

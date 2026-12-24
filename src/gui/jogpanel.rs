@@ -278,6 +278,12 @@ impl App {
         let Some(ask) = self.jog_ui.ask.take() else {
             return;
         };
+        // while the quality check looks at the board a yes would move the head: the question stays up (a no is always taken)
+        if yes && !self.estop && self.insp.running {
+            self.check_refused();
+            self.jog_ui.ask = Some(ask);
+            return;
+        }
         // a yes given while the emergency stop is on moves nothing
         if !yes || self.estop {
             return;
@@ -466,6 +472,11 @@ impl App {
             });
             return;
         }
+        // the verdict is about the board with the head where it is: no move by hand until it is given (a stop does not come through here)
+        if self.check_refused() {
+            self.jog_ui.jog.release();
+            return;
+        }
         if self.jog_ui.ask.is_some() {
             // a question waits: no press moves anything until it is answered
             self.jog_ui.jog.release();
@@ -632,6 +643,11 @@ impl App {
         }
     }
 
+    /// The panel holds a hand session and no move of it is still on its way.
+    pub(super) fn hand_at_rest(&self) -> bool {
+        self.jog_ui.live && !self.jog_ui.jog.busy()
+    }
+
     /// The name of the panel with the key that opens and closes it, for the buttons and their notes.
     pub(super) fn jog_label(&self) -> String {
         format!("{} [J]", self.tr(Text::JogTitle))
@@ -756,6 +772,11 @@ impl App {
             self.jog_let_go();
         } else if self.jog_ui.ask.is_none() {
             self.jog_pointer(ctx);
+            // an arrow held since before the quality check takes no more stretches
+            if self.insp.running {
+                self.jog_ui.keys = None;
+                self.jog_ui.jog.release();
+            }
             let (gate, live) = (self.jog_gate(), self.jog_ui.live);
             let before = self.jog_ui.jog.clone();
             match self.jog_ui.jog.tick(dt, gate) {
@@ -2368,6 +2389,27 @@ mod tests {
             a.route.scene.paths.clone(),
             a.board_rect(),
         );
+        let boxes = (
+            a.job_drill,
+            a.job_route,
+            a.off_tools.clone(),
+            a.start_at.clone(),
+        );
+        let tool = a.drill.scene.holes[0].tool;
+        a.act(Act::JobPart(Program::Drill));
+        a.act(Act::JobPart(Program::Route));
+        a.act(Act::ToolOff(Program::Drill, tool));
+        a.act(Act::StartAt(Program::Drill, tool));
+        assert_eq!(
+            (
+                a.job_drill,
+                a.job_route,
+                a.off_tools.clone(),
+                a.start_at.clone()
+            ),
+            boxes,
+            "{when}"
+        );
         a.act(Act::DeleteSel);
         a.act(Act::CutSel);
         a.act(Act::PasteSel);
@@ -2427,6 +2469,176 @@ mod tests {
         no_way_changes_the_design(&mut a, "rack");
         a.modal = None;
         assert!(!a.design_locked());
+    }
+
+    #[test]
+    fn esc_between_the_stages_aborts_the_job_as_the_abort_button_does() {
+        for how in 0..2 {
+            let node = fake_node();
+            let mut a = far_from_home(&node, false);
+            a.jog_yield();
+            a.stage_wait = true;
+            a.job_queue = vec![Program::Route];
+            match how {
+                0 => a.escape_pressed(),
+                _ => a.act(Act::Stop),
+            }
+            assert!(!a.stage_wait && a.job_queue.is_empty(), "way {how}");
+            assert!(!a.job_in_hand(), "way {how}");
+            assert!(a.drill.engine.teach_state().is_none(), "way {how}");
+        }
+    }
+
+    #[test]
+    fn no_hand_move_is_sent_while_the_quality_check_looks_and_the_stop_still_works() {
+        let node = fake_node();
+        let mut a = homing_on(&node);
+        wait_ready(&a);
+        let sent = quiet(&node);
+        a.insp.running = true;
+        let at = a.jog_ui.jog.pos();
+        press(&mut a, Dir::XPlus);
+        press(&mut a, Dir::YPlus);
+        a.act(Act::Jog(JogAct::Home));
+        assert_eq!(a.jog_ui.jog.pos(), at);
+        assert_eq!(
+            a.message.as_deref(),
+            Some(crate::jog_text::check_running(a.lang))
+        );
+        assert_eq!(quiet(&node), sent);
+        a.act(Act::Jog(JogAct::Stop));
+        assert!(a.drill.engine.teach_state().is_none() && !a.jog_ui.live);
+    }
+
+    #[test]
+    fn a_held_arrow_takes_no_more_stretches_once_the_quality_check_looks() {
+        let ctx = egui::Context::default();
+        let node = fake_node();
+        let mut a = homing_on(&node);
+        wait_ready(&a);
+        quiet(&node);
+        a.act(Act::Jog(JogAct::Continuous));
+        press(&mut a, Dir::XPlus);
+        let sent = quiet(&node);
+        a.insp.running = true;
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(20));
+            frame(&mut a, &ctx, egui::RawInput::default());
+        }
+        assert_eq!(quiet(&node), sent);
+        assert!(a.jog_ui.jog.held().is_none());
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn a_yes_given_while_the_quality_check_looks_starts_no_hand_session() {
+        let node = fake_node();
+        let mut a = app();
+        let c = ConnectionConfig {
+            kind: LinkKind::Node,
+            node_address: node.addr.clone(),
+            home_signal: false,
+            ..ConnectionConfig::default()
+        };
+        a.conn = c.clone();
+        a.drill.engine.set_connection(c);
+        a.act(Act::Jog(JogAct::Toggle));
+        press(&mut a, Dir::XPlus);
+        assert_eq!(a.jog_ui.ask, Some(Ask::Begin));
+        a.insp.running = true;
+        a.act(Act::Jog(JogAct::AskYes));
+        assert_eq!(a.jog_ui.ask, Some(Ask::Begin));
+        assert!(a.drill.engine.teach_state().is_none() && !a.jog_ui.live);
+        a.act(Act::Jog(JogAct::AskNo));
+        assert!(a.jog_ui.ask.is_none());
+        assert_eq!(node.links.load(SeqCst), 0);
+    }
+
+    #[test]
+    fn a_pause_on_the_node_is_not_taken_back_while_the_quality_check_looks() {
+        let node = fake_node();
+        let mut a = far_from_home(&node, false);
+        start_and_say_yes(&mut a);
+        node.delay_ms.store(0, SeqCst);
+        frames_until(&mut a, |a| a.running.is_some());
+        a.act(Act::Pause);
+        assert!(a.hold() != Hold::Off, "{:?}", a.hold());
+        a.insp.running = true;
+        for resume in [Act::Start, Act::Pause] {
+            a.message = None;
+            a.act(resume);
+            assert!(a.hold() != Hold::Off, "{resume:?}");
+            if a.hold() == Hold::Asked || resume == Act::Start {
+                assert_eq!(
+                    a.message.as_deref(),
+                    Some(crate::jog_text::check_running(a.lang)),
+                    "{resume:?}"
+                );
+            }
+        }
+        a.act(Act::Stop);
+        assert!(a.running.is_none());
+    }
+
+    #[test]
+    fn a_paused_job_goes_on_only_once_the_quality_check_has_answered() {
+        let mut a = app();
+        a.act(Act::Start);
+        assert!(a.running.is_some(), "{:?}", a.message);
+        a.act(Act::Pause);
+        for _ in 0..40_000 {
+            if matches!(a.hold(), Hold::Paused { .. }) {
+                break;
+            }
+            // the questions of the job (a tool change) are answered, or it would wait at them
+            if a.drill.engine.question().is_some() {
+                a.act(Act::Answer(true));
+            }
+            a.tick();
+        }
+        let paused = a.hold();
+        assert!(matches!(paused, Hold::Paused { .. }), "{paused:?}");
+        // the head is held still: the check may look
+        assert!(!a.head_moving());
+        a.insp.running = true;
+        a.act(Act::Start);
+        assert_eq!(a.hold(), paused);
+        a.insp.running = false;
+        a.act(Act::Start);
+        assert_ne!(a.hold(), paused);
+        if a.hold() == Hold::SpindleRestarted {
+            a.insp.running = true;
+            a.act(Act::Answer(true));
+            assert_eq!(a.hold(), Hold::SpindleRestarted);
+            a.insp.running = false;
+        }
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn the_quality_check_does_not_start_while_the_head_moves() {
+        for way in 0..3 {
+            let node = fake_node();
+            let mut a = match way {
+                0 => going_home(&node),
+                _ => far_from_home(&node, false),
+            };
+            if way > 0 {
+                start_and_say_yes(&mut a);
+            }
+            if way == 2 {
+                node.delay_ms.store(0, SeqCst);
+                frames_until(&mut a, |a| a.running.is_some());
+            }
+            a.act(Act::InspRun);
+            assert!(!a.insp.running, "way {way}");
+            assert_eq!(
+                a.message.as_deref(),
+                Some(crate::jog_text::machine_moving(a.lang)),
+                "way {way}"
+            );
+            a.act(Act::Emergency);
+        }
     }
 
     #[test]

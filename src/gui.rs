@@ -1705,7 +1705,8 @@ impl App {
         }
     }
 
-    /// Esc: leaves what is on top (the value being typed, the window), or stops the job and a head still on its way after a hand session.
+    /// Esc: leaves what is on top (the value being typed, the window), or stops the job (between its stages too, as the Abort button does) and a head still on
+    /// its way after a hand session.
     fn escape_pressed(&mut self) {
         if self.edit.is_some() {
             self.edit = None;
@@ -1716,7 +1717,7 @@ impl App {
         } else if self.modal.is_some() {
             self.modal = None;
         } else {
-            if self.job_busy() {
+            if self.job_busy() || self.stage_wait {
                 self.stop_job();
             }
             self.jog_stop_moving();
@@ -2064,6 +2065,9 @@ impl App {
                     | Act::RedoEdit
                     | Act::RemoveTool(..)
                     | Act::DrillFormat(_)
+                    | Act::JobPart(_)
+                    | Act::ToolOff(..)
+                    | Act::StartAt(..)
             )
         {
             // says why when it is the quality check that holds the design
@@ -2279,7 +2283,7 @@ impl App {
             }
             Act::Start => {
                 if matches!(self.hold(), Hold::Paused { .. } | Hold::Asked) {
-                    if !self.refuse_under_estop() {
+                    if !self.refuse_under_estop() && !self.check_refused() {
                         self.with_running(|e| e.resume_job());
                     }
                 } else if !self.estop {
@@ -2291,7 +2295,7 @@ impl App {
                 // the refusal says why on the screen; it stays a plain statement, not a guard of the pattern
                 #[allow(clippy::collapsible_match)]
                 Hold::Asked => {
-                    if !self.refuse_under_estop() {
+                    if !self.refuse_under_estop() && !self.check_refused() {
                         self.with_running(|e| e.resume_job());
                     }
                 }
@@ -2330,6 +2334,8 @@ impl App {
             Act::Answer(ok) => {
                 if self.server_job.is_some() && !ok {
                     self.stop_job();
+                } else if ok && self.check_refused() {
+                    // a yes would move the machine: the question waits for the verdict (a no is always taken)
                 } else if let Some(p) = self.running.filter(|_| !self.server_unsettled()) {
                     self.side_mut(p).engine.answer(ok);
                     if !ok {

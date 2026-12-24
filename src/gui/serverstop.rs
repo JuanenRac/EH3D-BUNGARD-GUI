@@ -351,8 +351,10 @@ impl App {
 }
 
 impl Drop for App {
-    /// A window that goes away by any other road with a job on the server still sends the stop once, and waits for it to be on its way.
+    /// A window that goes away by any other road with a job on the server still sends the stop once, and waits for it to be on its way. A head moved by hand
+    /// is stopped the same way (a job on this computer's link is stopped when its engine is dropped).
     fn drop(&mut self) {
+        self.jog_shutdown();
         let lang = self.server_lang();
         let Some(job) = &self.server_job else {
             return;

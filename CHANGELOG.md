@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Moving the head by hand stops when it should (safety, tried against a stand-in node only, not on a machine):** a held arrow is let go when the window loses focus or is minimised and when the pointer slides off it or leaves the window; a held or repeated key or arrow no longer leaves moves waiting that the head would make after letting go; Esc and the Stop button also stop a head on its way home after a hand session; and closing the program stops a hand session before it leaves.
+
 ### Changed
 
 - **The tests also run as the 32-bit Windows release is built** (CI job `release-32bit`): the release profile with the overflow checks on, for `i686-pc-windows-msvc`, so that an integer that overflows or a size that does not fit in 32 bits fails the build.

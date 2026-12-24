@@ -114,7 +114,7 @@ impl App {
         match self.drill.engine.teach_state() {
             Some(TeachState::Homing) => true,
             // at rest in a hand session the head may be looked through; a session the panel has let go of is on its way home
-            Some(TeachState::Ready) => !self.jog_ui.live || self.jog_ui.jog.busy(),
+            Some(TeachState::Ready) => !self.hand_at_rest(),
             _ => false,
         }
     }

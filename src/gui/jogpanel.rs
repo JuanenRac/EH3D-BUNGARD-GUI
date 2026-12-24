@@ -643,6 +643,11 @@ impl App {
         }
     }
 
+    /// The panel holds a hand session and no move of it is still on its way.
+    pub(super) fn hand_at_rest(&self) -> bool {
+        self.jog_ui.live && !self.jog_ui.jog.busy()
+    }
+
     /// The name of the panel with the key that opens and closes it, for the buttons and their notes.
     pub(super) fn jog_label(&self) -> String {
         format!("{} [J]", self.tr(Text::JogTitle))
@@ -2554,7 +2559,7 @@ mod tests {
         let node = fake_node();
         let mut a = far_from_home(&node, false);
         start_and_say_yes(&mut a);
-        node.delay_ms.store(150, SeqCst);
+        node.delay_ms.store(0, SeqCst);
         frames_until(&mut a, |a| a.running.is_some());
         a.act(Act::Pause);
         assert!(a.hold() != Hold::Off, "{:?}", a.hold());
@@ -2584,6 +2589,10 @@ mod tests {
         for _ in 0..40_000 {
             if matches!(a.hold(), Hold::Paused { .. }) {
                 break;
+            }
+            // the questions of the job (a tool change) are answered, or it would wait at them
+            if a.drill.engine.question().is_some() {
+                a.act(Act::Answer(true));
             }
             a.tick();
         }
@@ -2618,7 +2627,7 @@ mod tests {
                 start_and_say_yes(&mut a);
             }
             if way == 2 {
-                node.delay_ms.store(150, SeqCst);
+                node.delay_ms.store(0, SeqCst);
                 frames_until(&mut a, |a| a.running.is_some());
             }
             a.act(Act::InspRun);

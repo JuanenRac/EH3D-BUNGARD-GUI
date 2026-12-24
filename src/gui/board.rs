@@ -531,7 +531,7 @@ impl App {
 
     /// The design cannot be changed while the machine works (a job or its simulation runs): the views can still be moved and zoomed.
     pub(crate) fn design_locked(&self) -> bool {
-        self.running.is_some()
+        self.job_busy()
     }
 
     /// Does the board in use fit the table of the active machine (turned 90 degrees too)?

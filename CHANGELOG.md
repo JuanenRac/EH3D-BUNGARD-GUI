@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A job waits for the head to be back at the origin (safety, tried against a stand-in node only, not on a machine):** after "yes, go to the origin" the job started while the head was still on its way, so both wanted the port of the machine. It now starts (and shows its summary) once the head is there; Stop, Esc and the emergency stop still stop the head and drop the job. A file dropped on the window is not opened while a job is in hand.
 - **Moving the head by hand stops when it should (safety, tried against a stand-in node only, not on a machine):** a held arrow is let go when the window loses focus or is minimised and when the pointer slides off it or leaves the window; a held or repeated key or arrow no longer leaves moves waiting that the head would make after letting go; Esc and the Stop button also stop a head on its way home after a hand session; and closing the program stops a hand session before it leaves.
 
 ### Changed

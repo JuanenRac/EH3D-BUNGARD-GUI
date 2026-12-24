@@ -925,7 +925,7 @@ impl App {
 
     /// The machine files get the connection of the window; both programs use it from now on.
     pub(super) fn conn_save(&mut self) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
@@ -982,7 +982,7 @@ impl App {
 
     /// Saves a copy of the whole machine file at the place that was chosen. A file that is already there is replaced only if it is a machine file.
     pub(crate) fn machine_copy_to(&mut self, to: &Path) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
@@ -1024,7 +1024,7 @@ impl App {
 
     /// Brings back the copy that was chosen (the same checks and the same `.bak`).
     pub(crate) fn machine_back_from(&mut self, from: &Path) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
@@ -1061,7 +1061,7 @@ impl App {
 
     /// Saves the whole configuration, as it is on disk, into one file at the place that was chosen.
     pub(crate) fn all_copy_to(&mut self, to: &Path) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
@@ -1091,7 +1091,7 @@ impl App {
 
     /// Brings the whole configuration back. Nothing of what the window holds is saved and no job starts until the program starts again.
     pub(crate) fn all_back_from(&mut self, from: &Path) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }
@@ -1152,7 +1152,7 @@ impl App {
             }
         }
         // the sounds and the connection go to the machine file
-        if self.running.is_none() {
+        if !self.job_busy() {
             self.conn_save();
         }
     }

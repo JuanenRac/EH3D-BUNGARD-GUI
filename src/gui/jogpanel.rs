@@ -82,6 +82,15 @@ pub(super) enum Ask {
     End { close: bool, then: Option<Act> },
 }
 
+/// A start of a job that waits for the head to be back at the origin: the hand session holds the port of the machine until it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum HomeWait {
+    /// The program is started (with what it leaves out as done) once the head has arrived.
+    Start(Program, usize),
+    /// The same for a job whose summary was accepted: the engine is told only once the head has arrived.
+    Summary(Program, usize),
+}
+
 /// The state of the window part of the panel.
 pub(super) struct JogUi {
     pub(super) open: bool,
@@ -177,7 +186,7 @@ impl App {
 
     fn jog_gate(&self) -> Gate {
         Gate {
-            job_running: self.running.is_some(),
+            job_running: self.job_busy(),
             estop: self.estop,
         }
     }
@@ -284,6 +293,50 @@ impl App {
                     self.act(a);
                 }
             }
+        }
+    }
+
+    /// Holds a start back while the hand session is not over, and ends one that is still live. True when the start was held back; [`App::home_tick`] makes it
+    /// once the head is at the origin.
+    pub(super) fn hold_for_home(&mut self, wait: HomeWait) -> bool {
+        if self.jog_ui.live {
+            self.jog_yield();
+        }
+        if !matches!(
+            self.drill.engine.teach_state(),
+            Some(TeachState::Homing | TeachState::Ready)
+        ) {
+            return false;
+        }
+        crate::applog::info("job", "the start waits for the head to reach the origin");
+        self.home_wait = Some(wait);
+        self.message = Some(crate::jog_text::waiting_origin(self.lang).to_string());
+        true
+    }
+
+    /// Once a frame: the start that waits is made when the session says the head is home, and dropped when the session failed or was cut.
+    pub(super) fn home_tick(&mut self) {
+        let Some(wait) = self.home_wait else {
+            return;
+        };
+        match self.drill.engine.teach_state() {
+            Some(TeachState::Homing | TeachState::Ready) => {}
+            Some(TeachState::Finished) => {
+                self.home_wait = None;
+                self.message = None;
+                match wait {
+                    HomeWait::Start(p, skip) => self.begin_program(p, skip),
+                    HomeWait::Summary(p, skip) => {
+                        self.side_mut(p).engine.accept_summary();
+                        self.begin_program_with(p, skip, true);
+                    }
+                }
+            }
+            Some(TeachState::Failed(e)) => {
+                self.stop_job();
+                self.message = Some(e);
+            }
+            None => self.stop_job(),
         }
     }
 
@@ -493,7 +546,7 @@ impl App {
             JogAct::Go(i) => self.jog_do(false, |j, g| j.goto_slot(i, g)),
             JogAct::Origin | JogAct::Save(_) => {
                 // a place is only taken where the head is: not while a job moves it
-                if self.running.is_some() {
+                if self.job_busy() {
                     self.jog_refuse(Refusal::Job);
                     return;
                 }
@@ -674,7 +727,7 @@ impl App {
 
     /// Once a frame: the stretches of a held arrow, the picture of the head on its way, the state of the link.
     pub(super) fn jog_tick(&mut self, ctx: &egui::Context) {
-        if self.running.is_some() || (self.jog_ui.open && self.screen != Screen::Viewer) {
+        if self.job_busy() || (self.jog_ui.open && self.screen != Screen::Viewer) {
             // a job moves the machine now, or the viewer was left: the panel lets go of it
             self.jog_ui.ask = None;
             if self.jog_ui.open && self.screen != Screen::Viewer {
@@ -1772,6 +1825,8 @@ mod tests {
         addr: String,
         bytes: Arc<AtomicUsize>,
         delay_ms: Arc<AtomicU64>,
+        /// How many links were opened to it.
+        links: Arc<AtomicUsize>,
     }
 
     fn fake_node() -> FakeNode {
@@ -1780,58 +1835,63 @@ mod tests {
         let addr = listener.local_addr().unwrap().to_string();
         let bytes = Arc::new(AtomicUsize::new(0));
         let delay_ms = Arc::new(AtomicU64::new(0));
-        let (b, d) = (bytes.clone(), delay_ms.clone());
+        let links = Arc::new(AtomicUsize::new(0));
+        let (b, d, l) = (bytes.clone(), delay_ms.clone(), links.clone());
         std::thread::spawn(move || {
-            let Ok((mut s, _)) = listener.accept() else {
-                return;
-            };
-            let mut dec = Decoder::default();
-            let mut buf = [0u8; 4096];
-            let mut armed = false;
-            // the signal of the control unit (DCD) follows the line (DTR), as the handshake of the program expects
-            let mut dtr = false;
-            loop {
-                match s.read(&mut buf) {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => dec.feed(&buf[..n]),
-                }
-                while let Some(f) = dec.next_frame() {
-                    let status = |armed: bool, dtr: bool| {
-                        let mut p = Vec::new();
-                        p.extend(0u32.to_le_bytes());
-                        p.extend((b.load(SeqCst) as u32).to_le_bytes());
-                        p.push(armed as u8);
-                        p.push(if dtr { 0x08 } else { 0 });
-                        encode(kind::STATUS, &p).unwrap()
-                    };
-                    match f.kind {
-                        kind::HELLO => {
-                            let mut p = vec![0, 0, 1];
-                            p.extend(38_400u32.to_le_bytes());
-                            p.extend(4096u32.to_le_bytes());
-                            let _ = s.write_all(&encode(kind::INFO, &p).unwrap());
-                            let _ = s.write_all(&status(armed, dtr));
+            while let Ok((mut s, _)) = listener.accept() {
+                l.fetch_add(1, SeqCst);
+                let (b, d) = (b.clone(), d.clone());
+                std::thread::spawn(move || {
+                    let mut dec = Decoder::default();
+                    let mut buf = [0u8; 4096];
+                    let mut armed = false;
+                    // the signal of the control unit (DCD) follows the line (DTR), as the handshake of the program expects
+                    let mut dtr = false;
+                    loop {
+                        match s.read(&mut buf) {
+                            Ok(0) | Err(_) => break,
+                            Ok(n) => dec.feed(&buf[..n]),
                         }
-                        kind::ARM => armed = true,
-                        kind::DISARM => armed = false,
-                        kind::DTR => {
-                            dtr = f.payload.first() == Some(&1);
-                            let _ = s.write_all(&status(armed, dtr));
+                        while let Some(f) = dec.next_frame() {
+                            let status = |armed: bool, dtr: bool| {
+                                let mut p = Vec::new();
+                                p.extend(0u32.to_le_bytes());
+                                p.extend((b.load(SeqCst) as u32).to_le_bytes());
+                                p.push(armed as u8);
+                                p.push(if dtr { 0x08 } else { 0 });
+                                encode(kind::STATUS, &p).unwrap()
+                            };
+                            match f.kind {
+                                kind::HELLO => {
+                                    let mut p = vec![0, 0, 1];
+                                    p.extend(38_400u32.to_le_bytes());
+                                    p.extend(4096u32.to_le_bytes());
+                                    let _ = s.write_all(&encode(kind::INFO, &p).unwrap());
+                                    let _ = s.write_all(&status(armed, dtr));
+                                }
+                                kind::ARM => armed = true,
+                                kind::DISARM => armed = false,
+                                kind::DTR => {
+                                    dtr = f.payload.first() == Some(&1);
+                                    let _ = s.write_all(&status(armed, dtr));
+                                }
+                                kind::WRITE => {
+                                    std::thread::sleep(Duration::from_millis(d.load(SeqCst)));
+                                    b.fetch_add(f.payload.len(), SeqCst);
+                                    let _ = s.write_all(&status(armed, dtr));
+                                }
+                                _ => {}
+                            }
                         }
-                        kind::WRITE => {
-                            std::thread::sleep(Duration::from_millis(d.load(SeqCst)));
-                            b.fetch_add(f.payload.len(), SeqCst);
-                            let _ = s.write_all(&status(armed, dtr));
-                        }
-                        _ => {}
                     }
-                }
+                });
             }
         });
         FakeNode {
             addr,
             bytes,
             delay_ms,
+            links,
         }
     }
 
@@ -2075,6 +2135,145 @@ mod tests {
         }
         a.modal = None;
         a
+    }
+
+    /// The panel open on the node with the head far from home, and every write slow from now on: the way home takes a while.
+    fn far_from_home(node: &FakeNode, confirm_start: bool) -> App {
+        let mut a = homing_on(node);
+        wait_ready(&a);
+        let mut c = a.conn.clone();
+        c.tuning.confirm_start = confirm_start;
+        a.conn = c.clone();
+        a.drill.engine.set_connection(c);
+        a.act(Act::Jog(JogAct::Step(4)));
+        press(&mut a, Dir::XPlus);
+        quiet(node);
+        node.delay_ms.store(150, SeqCst);
+        a
+    }
+
+    fn on_its_way(a: &App) -> bool {
+        matches!(
+            a.drill.engine.teach_state(),
+            Some(TeachState::Homing | TeachState::Ready)
+        )
+    }
+
+    /// Frames of the program until `done`, with the node answering fast again.
+    fn frames_until(a: &mut App, done: impl Fn(&App) -> bool) {
+        let t0 = Instant::now();
+        while !done(a) {
+            assert!(
+                t0.elapsed() < Duration::from_secs(120),
+                "{:?} {:?}",
+                a.drill.engine.teach_state(),
+                a.message
+            );
+            std::thread::sleep(Duration::from_millis(10));
+            a.tick();
+        }
+    }
+
+    /// Start, "yes, go to the origin": the press that was held back.
+    fn start_and_say_yes(a: &mut App) {
+        a.act(Act::Start);
+        assert!(matches!(a.jog_ui.ask, Some(Ask::End { .. })));
+        a.act(Act::Jog(JogAct::AskYes));
+    }
+
+    #[test]
+    fn a_job_confirmed_after_the_return_to_the_origin_opens_no_link_until_the_head_is_there() {
+        let node = fake_node();
+        let mut a = far_from_home(&node, false);
+        start_and_say_yes(&mut a);
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(on_its_way(&a), "the way home must not be over yet");
+        assert_eq!(node.links.load(SeqCst), 1, "the job opened the port too");
+        assert!(a.running.is_none());
+        // the machine is taken: Stop is offered, another Start and the jog are not
+        assert_eq!(a.job_buttons(), (false, false, true));
+        assert!(a.message.is_some());
+        a.act(Act::Start);
+        press(&mut a, Dir::YPlus);
+        assert_eq!(node.links.load(SeqCst), 1);
+        node.delay_ms.store(0, SeqCst);
+        frames_until(&mut a, |a| a.running.is_some());
+        assert!(!on_its_way(&a));
+        let t0 = Instant::now();
+        while node.links.load(SeqCst) < 2 {
+            assert!(t0.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn stop_esc_and_the_emergency_stop_drop_the_job_that_waits_and_stop_the_head() {
+        for how in 0..3 {
+            let node = fake_node();
+            let mut a = far_from_home(&node, false);
+            start_and_say_yes(&mut a);
+            assert!(on_its_way(&a) && a.running.is_none(), "way {how}");
+            match how {
+                0 => a.escape_pressed(),
+                1 => a.act(Act::Stop),
+                _ => a.act(Act::Emergency),
+            }
+            node.delay_ms.store(0, SeqCst);
+            for _ in 0..100 {
+                std::thread::sleep(Duration::from_millis(5));
+                a.tick();
+            }
+            assert!(a.drill.engine.teach_state().is_none(), "way {how}");
+            assert!(!a.job_busy() && a.summary_ask.is_none(), "way {how}");
+            assert_eq!(node.links.load(SeqCst), 1, "way {how}");
+        }
+    }
+
+    #[test]
+    fn the_summary_of_a_job_comes_and_is_accepted_only_with_the_head_at_the_origin() {
+        let node = fake_node();
+        let mut a = far_from_home(&node, true);
+        start_and_say_yes(&mut a);
+        assert!(a.summary_ask.is_none() && on_its_way(&a));
+        node.delay_ms.store(0, SeqCst);
+        frames_until(&mut a, |a| a.summary_ask.is_some());
+        // the panel is used again while the summary is up: accepting it waits for that session too
+        a.act(Act::Jog(JogAct::Toggle));
+        if !a.jog_ui.open {
+            a.act(Act::Jog(JogAct::Toggle));
+        }
+        press(&mut a, Dir::XPlus);
+        a.act(Act::Jog(JogAct::AskYes));
+        assert!(a.jog_ui.live);
+        a.act(Act::Summary(true));
+        assert!(a.running.is_none() && a.job_busy(), "{:?}", a.message);
+        frames_until(&mut a, |a| a.running.is_some());
+        assert!(!on_its_way(&a));
+        a.act(Act::Emergency);
+    }
+
+    #[test]
+    fn a_file_dropped_on_the_window_is_not_opened_while_a_job_is_in_hand() {
+        let mut a = app();
+        let other = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("testdata")
+            .join("05_board_outline.plt");
+        assert!(a.route.scene.paths.is_empty());
+        a.running = Some(Program::Drill);
+        a.files_dropped(vec![other.clone()]);
+        assert!(a.route.scene.paths.is_empty());
+        assert_eq!(
+            a.message.as_deref(),
+            Some(crate::jog_text::drop_refused(a.lang))
+        );
+        a.running = None;
+        a.stage_wait = true;
+        a.files_dropped(vec![other.clone()]);
+        assert!(a.route.scene.paths.is_empty());
+        a.stage_wait = false;
+        a.files_dropped(vec![other]);
+        assert!(!a.route.scene.paths.is_empty());
     }
 
     #[test]

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.6] - No opening or editing while a job is in hand (safety)
+
 ### Fixed
 
 - **The design stays as it is while a job is in hand (safety, tried against a stand-in node only, not on a machine):** deleting, moving, turning or pasting was refused only while the job ran or waited for the head. It is now refused too between its stages, at its summary, at its rack and with a stop on the server that has not been confirmed, the same state that refuses opening a file.

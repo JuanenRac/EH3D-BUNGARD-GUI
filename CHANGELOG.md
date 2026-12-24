@@ -7,6 +7,11 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - **Esc, the boxes of the job and the quality check (safety, tried against a stand-in node and the simulator only, not on a machine):** Esc now aborts the job between its stages too, as the Abort button does. The boxes that leave parts and tools out of the job, and the tool to start at, stay as they are while a job is in hand or the check is running. While the check through the camera looks at the board nothing moves the head: no hand move (arrows, home, places), no yes to a question that moves it, no pause taken back; stops are always taken. The check itself does not start while the head is moving. Notice in the eight languages (not reviewed by a native speaker).
+
+## [0.4.6] - No opening or editing while a job is in hand (safety)
+
+### Fixed
+
 - **The design stays as it is while a job is in hand (safety, tried against a stand-in node only, not on a machine):** deleting, moving, turning or pasting was refused only while the job ran or waited for the head. It is now refused too between its stages, at its summary, at its rack and with a stop on the server that has not been confirmed, the same state that refuses opening a file.
 - **Closing the window of the tool rack says that the job is abandoned:** Esc, the X and Close leave the load and now say so; Esc also stops a head still on its way, as before the window. Notice in the eight languages (not reviewed by a native speaker).
 - **The work waits for the quality check (safety):** while the check through the camera is running no job starts or goes on, the design does not change and no file is opened, with a notice that says why. A check that ends without an answer no longer stays running.

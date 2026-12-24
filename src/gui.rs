@@ -350,6 +350,8 @@ pub struct App {
     layers: [bool; 4],
     remember: bool,
     running: Option<Program>,
+    /// A start that waits for the head of the hand session to be back at the origin.
+    home_wait: Option<jogpanel::HomeWait>,
     /// The job is held between two moves: the engine is not asked for the next one.
     message: Option<String>,
     /// Text for the clipboard, which the window hands over at the start of the next frame.
@@ -628,6 +630,7 @@ impl App {
             layers: [true; 4],
             remember: false,
             running: None,
+            home_wait: None,
             message: None,
             pending_copy: None,
             report_lines: Vec::new(),
@@ -1216,6 +1219,38 @@ impl App {
         }
     }
 
+    /// A job runs, or one is about to and waits for the head to reach the origin: the machine is taken.
+    pub(crate) fn job_busy(&self) -> bool {
+        self.running.is_some() || self.home_wait.is_some()
+    }
+
+    /// Files dropped on the window are opened, unless a job is in hand (running, waiting, between its stages, at its summary or its rack): a new file would
+    /// change the work under it.
+    fn files_dropped(&mut self, dropped: Vec<PathBuf>) {
+        if dropped.is_empty() {
+            return;
+        }
+        if self.job_busy()
+            || self.stage_wait
+            || self.summary_ask.is_some()
+            || self.modal == Some(Modal::Rack)
+            || self.server_unsettled()
+        {
+            crate::applog::warn("file", "a dropped file was not opened: a job is in hand");
+            self.message = Some(crate::jog_text::drop_refused(self.lang).to_string());
+            return;
+        }
+        for p in dropped {
+            crate::applog::info(
+                "file",
+                format!("file dropped on the window: {}", p.display()),
+            );
+            self.screen = Screen::Viewer;
+            self.modal = None;
+            self.open_path_asking(&p);
+        }
+    }
+
     fn start_job(&mut self) {
         self.start_job_from(0);
     }
@@ -1343,8 +1378,8 @@ impl App {
         if self.restart_blocks() {
             return;
         }
-        // a job on the server that has not been seen to end keeps the machine
-        if self.server_unsettled() || self.refuse_under_estop() {
+        // a job on the server that has not been seen to end keeps the machine, and so does one that waits for the head
+        if self.home_wait.is_some() || self.server_unsettled() || self.refuse_under_estop() {
             return;
         }
         crate::applog::info("job", format!("start requested: {programs:?}, skipping {skip}; connection {}, model {}, emergency stop {}", self.connection, self.settings.model, self.estop));
@@ -1414,6 +1449,10 @@ impl App {
                 self.side_mut(program).engine.stop();
             }
             self.job_queue.clear();
+            return;
+        }
+        // the head of a hand session is still on its way: the job would take the port of the machine from it
+        if !started && self.hold_for_home(jogpanel::HomeWait::Start(program, skip)) {
             return;
         }
         let ask_operator = self.settings.ask_operator;
@@ -1648,7 +1687,7 @@ impl App {
         } else if self.modal.is_some() {
             self.modal = None;
         } else {
-            if self.running.is_some() {
+            if self.job_busy() {
                 self.stop_job();
             }
             self.jog_stop_moving();
@@ -1662,10 +1701,19 @@ impl App {
             self.server_stop();
             return;
         }
+        // a start that waited has run nothing: what was left of an earlier job stays to be resumed
+        let waiting = self.home_wait.take();
+        if let Some(jogpanel::HomeWait::Summary(p, _)) = waiting {
+            self.side_mut(p).engine.decline_summary();
+        }
         self.stage_wait = false;
         self.job_queue.clear();
         self.rack_clear();
-        self.clear_recovery();
+        if waiting.is_none() {
+            self.clear_recovery();
+        } else {
+            self.message = None;
+        }
         if self.running == Some(Program::Drill) {
             self.count_holes();
         }
@@ -1702,6 +1750,7 @@ impl App {
         self.slots_sync();
         self.carry_follow();
         self.fleet_tick();
+        self.home_tick();
         if let Some(r) = self.conn_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.conn_result = Some(r);
             self.conn_rx = None;
@@ -2223,7 +2272,12 @@ impl App {
             }
             Act::Summary(start) => {
                 if let Some((p, skip, _)) = self.summary_ask.take() {
-                    if start {
+                    if start
+                        && !self.estop
+                        && self.hold_for_home(jogpanel::HomeWait::Summary(p, skip))
+                    {
+                        // the engine keeps the summary: it is accepted when the head is at the origin
+                    } else if start {
                         self.side_mut(p).engine.accept_summary();
                         self.begin_program_with(p, skip, true);
                     } else {
@@ -4729,15 +4783,7 @@ impl eframe::App for App {
                 .map(|f| f.path().to_path_buf())
                 .collect()
         });
-        for p in dropped {
-            crate::applog::info(
-                "file",
-                format!("file dropped on the window: {}", p.display()),
-            );
-            self.screen = Screen::Viewer;
-            self.modal = None;
-            self.open_path_asking(&p);
-        }
+        self.files_dropped(dropped);
         self.tick();
         let shot_file = self
             .shot
@@ -4985,15 +5031,13 @@ impl eframe::App for App {
         let settling = self.animate
             && self.anim0.elapsed().as_secs_f32() - self.anim_screen.1.max(self.anim_modal.1)
                 < 0.45;
-        ctx.request_repaint_after(Duration::from_millis(
-            if self.running.is_some() || settling {
-                16
-            } else if self.animate {
-                66
-            } else {
-                100
-            },
-        ));
+        ctx.request_repaint_after(Duration::from_millis(if self.job_busy() || settling {
+            16
+        } else if self.animate {
+            66
+        } else {
+            100
+        }));
     }
 }
 

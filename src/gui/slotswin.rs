@@ -152,7 +152,7 @@ impl App {
 
     /// Looks again at the places when the tools of the job are not the ones they were last matched with (a file was opened, a tool was switched off...). Not while a job runs.
     pub(crate) fn slots_sync(&mut self) {
-        if self.running.is_some() || !self.has_changer() {
+        if self.job_busy() || !self.has_changer() {
             return;
         }
         if self.job_slot_tools() != self.slot_seen {

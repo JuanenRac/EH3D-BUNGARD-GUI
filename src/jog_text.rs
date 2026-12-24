@@ -107,6 +107,40 @@ pub fn level_simulated(lang: Lang) -> &'static str {
     )
 }
 
+/// The notice while a job waits for the head, which is on its way back to the origin after the panel.
+pub fn waiting_origin(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Waiting for the head to reach the origin. The job starts then.",
+            "Esperando a que el cabezal llegue al origen. Entonces empieza el trabajo.",
+            "Warten, bis der Kopf am Ursprung ist. Dann startet der Auftrag.",
+            "En attente de la tête à l'origine. Le travail démarre ensuite.",
+            "In attesa che la testa arrivi all'origine. Poi il lavoro parte.",
+            "ヘッドが原点に着くのを待っています。到着後にジョブを開始します。",
+            "正在等待机头回到原点，到达后开始作业。",
+            "À espera que a cabeça chegue à origem. O trabalho começa depois.",
+        ],
+    )
+}
+
+/// A file dropped on the window while a job is in hand.
+pub fn drop_refused(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "A job is in progress: the dropped file was not opened.",
+            "Hay un trabajo en curso: el archivo soltado no se ha abierto.",
+            "Ein Auftrag läuft: Die abgelegte Datei wurde nicht geöffnet.",
+            "Un travail est en cours : le fichier déposé n'a pas été ouvert.",
+            "Un lavoro è in corso: il file rilasciato non è stato aperto.",
+            "ジョブの実行中のため、ドロップされたファイルは開きませんでした。",
+            "作业进行中：未打开拖放的文件。",
+            "Há um trabalho em curso: o ficheiro largado não foi aberto.",
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,6 +154,8 @@ mod tests {
                 yes(lang),
                 no(lang),
                 level_simulated(lang),
+                waiting_origin(lang),
+                drop_refused(lang),
             ];
             for (i, r) in rows.iter().enumerate() {
                 assert!(!r.trim().is_empty(), "{} row {i}", lang.code());

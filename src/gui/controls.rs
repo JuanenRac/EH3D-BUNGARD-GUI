@@ -242,9 +242,14 @@ impl App {
 
     /// The state of the buttons of the job: Start works when nothing runs or the job is paused; Pause and Stop only while it runs.
     pub(super) fn job_buttons(&self) -> (bool, bool, bool) {
-        let running = self.running.is_some();
-        let (start, pause) = crate::jobflow::pause_buttons(running, self.hold());
-        (start && !self.estop, pause, running || self.stage_wait)
+        let busy = self.job_busy();
+        let (start, pause) = crate::jobflow::pause_buttons(busy, self.hold());
+        // a job that waits for the head can be stopped and not paused: nothing of it runs yet
+        (
+            start && !self.estop,
+            pause && self.running.is_some(),
+            busy || self.stage_wait,
+        )
     }
 
     /// The emergency button: a red cap on a yellow plate, with a shadow and a ring that glows under the pointer and pulses when the stop is
@@ -772,6 +777,8 @@ mod tests {
             let notices = [
                 a.tr(Text::JobOutsideTable).to_string(),
                 a.tr(Text::JobNothingOn).to_string(),
+                crate::jog_text::waiting_origin(a.lang).to_string(),
+                crate::jog_text::drop_refused(a.lang).to_string(),
                 a.tr(Text::JobFinishedRemove).to_string(),
                 a.tr(Text::ClassicMissing).to_string(),
                 a.tr(Text::StageDoneTitle).to_string(),

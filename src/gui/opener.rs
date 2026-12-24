@@ -476,7 +476,7 @@ impl App {
     /// Opens the browser to choose where the copy of the whole machine file is saved (a place and a name) or which copy comes back. It starts in the
     /// folder of the machine file, shows every file, and the name box holds the name the copy has when nothing else is chosen.
     pub(super) fn machine_pick_open(&mut self, kind: super::extra::MachinePick) {
-        if self.running.is_some() {
+        if self.job_busy() {
             self.message = Some(self.tr(Text::Stop).to_string());
             return;
         }

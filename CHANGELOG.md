@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.5] - A job waits for the head to be back at the origin; a held arrow stops when it should (not tried on a machine)
+
 ### Fixed
 
 - **A job waits for the head to be back at the origin (safety, tried against a stand-in node only, not on a machine):** after "yes, go to the origin" the job started while the head was still on its way, so both wanted the port of the machine. It now starts (and shows its summary) once the head is there; Stop, Esc and the emergency stop still stop the head and drop the job. A file dropped on the window is not opened while a job is in hand.

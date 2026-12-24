@@ -13,6 +13,7 @@ use std::time::Instant;
 
 use eh3d_aux::LightRequest;
 use eh3d_drillpro::protocol::connection::HeadNode;
+use eh3d_drillpro::runner::TeachState;
 use eh3d_inspect::{Profile, Report, Verdict};
 
 use super::*;
@@ -99,8 +100,34 @@ impl App {
         (w / ppm, h / ppm)
     }
 
+    /// The head moves, or is about to: a job that waits for it, runs (a pause that holds it still does not count) or has a stop on the server not confirmed,
+    /// the way home of a hand session, or a hand move still on its way. A verdict given then would be about a head that was somewhere else.
+    pub(super) fn head_moving(&self) -> bool {
+        if self.home_wait.is_some() || self.server_unsettled() {
+            return true;
+        }
+        if self.running.is_some()
+            && !matches!(self.hold(), Hold::Paused { .. } | Hold::SpindleRestarted)
+        {
+            return true;
+        }
+        match self.drill.engine.teach_state() {
+            Some(TeachState::Homing) => true,
+            // at rest in a hand session the head may be looked through; a session the panel has let go of is on its way home
+            Some(TeachState::Ready) => !self.jog_ui.live || self.jog_ui.jog.busy(),
+            _ => false,
+        }
+    }
+
     pub(super) fn insp_run(&mut self) {
         if self.insp.running {
+            return;
+        }
+        if self.head_moving() {
+            crate::applog::warn("inspect", "refused: the machine is moving");
+            let why = crate::jog_text::machine_moving(self.lang);
+            self.insp.report = Some(Err(why.to_string()));
+            self.message = Some(why.to_string());
             return;
         }
         let Some(link) = self.head_link() else {

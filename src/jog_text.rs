@@ -175,6 +175,23 @@ pub fn check_running(lang: Lang) -> &'static str {
     )
 }
 
+/// Said when the quality check is asked for while the head is moving.
+pub fn machine_moving(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The machine is moving: run the quality check when it has stopped.",
+            "La máquina se está moviendo: haga la comprobación de calidad cuando esté parada.",
+            "Die Maschine bewegt sich: Starten Sie die Qualitätsprüfung, wenn sie steht.",
+            "La machine est en mouvement : lancez le contrôle qualité quand elle est arrêtée.",
+            "La macchina si sta muovendo: avvii il controllo di qualità quando è ferma.",
+            "機械が動いています。停止してから品質チェックを実行してください。",
+            "机器正在运动：请在停止后再运行质量检查。",
+            "A máquina está em movimento: faça a verificação de qualidade quando estiver parada.",
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,6 +209,7 @@ mod tests {
                 open_refused(lang),
                 rack_left(lang),
                 check_running(lang),
+                machine_moving(lang),
             ];
             for (i, r) in rows.iter().enumerate() {
                 assert!(!r.trim().is_empty(), "{} row {i}", lang.code());

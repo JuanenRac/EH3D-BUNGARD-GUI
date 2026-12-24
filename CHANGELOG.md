@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ## [0.4.5] - A job waits for the head to be back at the origin; a held arrow stops when it should (not tried on a machine)
 
-**No macOS arm64 (Apple silicon) binary in this release:** GitHub did not assign a machine to build it. It comes back with the next release.
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
 
 ### Fixed
 

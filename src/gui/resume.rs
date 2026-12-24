@@ -195,7 +195,7 @@ impl App {
     /// The person goes on with the job that was left: the files and the panel come back, what was drilled is marked and the job starts at the rest.
     pub(super) fn resume_job(&mut self) {
         // with the emergency stop on nothing is taken up: the question stays on the screen until the stop is released
-        if self.resume.is_some() && self.refuse_under_estop() {
+        if self.resume.is_some() && (self.refuse_under_estop() || self.open_refused()) {
             return;
         }
         let Some(r) = self.resume.take() else { return };

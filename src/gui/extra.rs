@@ -335,6 +335,9 @@ impl App {
 
     /// Opens what the extension says it is: a job archive, a drilling file or a routing file.
     pub(crate) fn open_path(&mut self, path: &Path) {
+        if self.open_refused() {
+            return;
+        }
         // a new file: the board follows its work again
         self.start_at.clear();
         self.board_frozen = None;
@@ -374,6 +377,9 @@ impl App {
     /// Several files chosen together: the drilling files make one drilling job and the routing files one routing job (the tools are numbered by their diameter),
     /// and the window of the tools opens once over them.
     pub(crate) fn open_many(&mut self, paths: &[PathBuf]) {
+        if self.open_refused() {
+            return;
+        }
         let mut drills: Vec<&PathBuf> = Vec::new();
         let mut routes: Vec<&PathBuf> = Vec::new();
         let mut others: Vec<&PathBuf> = Vec::new();
@@ -446,7 +452,8 @@ impl App {
     /// Takes a choice of the format window (the first entry is no format). A format that was asked for a refused file reads it again; one that cannot read it is
     /// not kept. A drill file that is open is read again too, so what is drawn and what the machine would do stay the same.
     pub(crate) fn choose_drill_format(&mut self, place: usize) {
-        if self.restart_blocks() {
+        // the open file is read again with the format chosen
+        if self.restart_blocks() || self.open_refused() {
             return;
         }
         let before = self.drill.engine.drill_format();
@@ -597,6 +604,10 @@ impl App {
     }
 
     pub(crate) fn show_modal(&mut self, m: Modal) {
+        // Ctrl+O and the Open button: the window does not come up over a job, and Esc stays the stop of it
+        if m == Modal::Open && self.open_refused() {
+            return;
+        }
         self.saved = false;
         self.modal_off = (0.0, 0.0);
         if m == Modal::Open {
@@ -1024,8 +1035,7 @@ impl App {
 
     /// Brings back the copy that was chosen (the same checks and the same `.bak`).
     pub(crate) fn machine_back_from(&mut self, from: &Path) {
-        if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+        if self.open_refused() {
             return;
         }
         let from = from.to_path_buf();
@@ -1091,8 +1101,7 @@ impl App {
 
     /// Brings the whole configuration back. Nothing of what the window holds is saved and no job starts until the program starts again.
     pub(crate) fn all_back_from(&mut self, from: &Path) {
-        if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+        if self.open_refused() {
             return;
         }
         self.machine_note = Some(

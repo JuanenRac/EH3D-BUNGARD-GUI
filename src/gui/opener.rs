@@ -476,8 +476,7 @@ impl App {
     /// Opens the browser to choose where the copy of the whole machine file is saved (a place and a name) or which copy comes back. It starts in the
     /// folder of the machine file, shows every file, and the name box holds the name the copy has when nothing else is chosen.
     pub(super) fn machine_pick_open(&mut self, kind: super::extra::MachinePick) {
-        if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+        if self.open_refused() {
             return;
         }
         self.show_modal(Modal::Open);
@@ -534,7 +533,7 @@ impl App {
             self.go(Some(path));
         } else if self.machine_pick.is_some() {
             self.machine_pick_done(&path);
-        } else {
+        } else if !self.open_refused() {
             self.modal = None;
             self.open_path_asking(&path);
         }
@@ -644,8 +643,10 @@ impl App {
         if b.picked.len() > 1 && self.machine_pick.is_none() {
             let dir = b.dir.clone().unwrap_or_default();
             let paths: Vec<PathBuf> = b.picked.iter().map(|n| dir.join(n)).collect();
-            self.modal = None;
-            self.open_many(&paths);
+            if !self.open_refused() {
+                self.modal = None;
+                self.open_many(&paths);
+            }
             return;
         }
         let typed = b.name_text.trim().trim_matches('"').to_string();
@@ -672,7 +673,7 @@ impl App {
         } else if path.is_file() {
             if self.machine_pick.is_some() {
                 self.machine_pick_done(&path);
-            } else {
+            } else if !self.open_refused() {
                 self.modal = None;
                 self.open_path_asking(&path);
             }

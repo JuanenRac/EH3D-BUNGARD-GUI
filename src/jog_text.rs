@@ -124,19 +124,19 @@ pub fn waiting_origin(lang: Lang) -> &'static str {
     )
 }
 
-/// A file dropped on the window while a job is in hand.
-pub fn drop_refused(lang: Lang) -> &'static str {
+/// A file asked to be opened while a job is in hand.
+pub fn open_refused(lang: Lang) -> &'static str {
     pick(
         lang,
         [
-            "A job is in progress: the dropped file was not opened.",
-            "Hay un trabajo en curso: el archivo soltado no se ha abierto.",
-            "Ein Auftrag läuft: Die abgelegte Datei wurde nicht geöffnet.",
-            "Un travail est en cours : le fichier déposé n'a pas été ouvert.",
-            "Un lavoro è in corso: il file rilasciato non è stato aperto.",
-            "ジョブの実行中のため、ドロップされたファイルは開きませんでした。",
-            "作业进行中：未打开拖放的文件。",
-            "Há um trabalho em curso: o ficheiro largado não foi aberto.",
+            "A job is in progress: no file can be opened until it ends or is stopped.",
+            "Hay un trabajo en curso: no se puede abrir ningún archivo hasta que termine o se detenga.",
+            "Ein Auftrag läuft: Es kann keine Datei geöffnet werden, bis er beendet oder gestoppt ist.",
+            "Un travail est en cours : aucun fichier ne peut être ouvert avant sa fin ou son arrêt.",
+            "Un lavoro è in corso: non si può aprire nessun file finché non termina o viene fermato.",
+            "ジョブの実行中は、終了するか停止するまでファイルを開けません。",
+            "作业进行中：在作业结束或停止之前无法打开文件。",
+            "Há um trabalho em curso: não é possível abrir nenhum ficheiro até este terminar ou ser parado.",
         ],
     )
 }
@@ -155,7 +155,7 @@ mod tests {
                 no(lang),
                 level_simulated(lang),
                 waiting_origin(lang),
-                drop_refused(lang),
+                open_refused(lang),
             ];
             for (i, r) in rows.iter().enumerate() {
                 assert!(!r.trim().is_empty(), "{} row {i}", lang.code());

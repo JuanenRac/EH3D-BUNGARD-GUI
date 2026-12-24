@@ -2253,6 +2253,86 @@ mod tests {
         a.act(Act::Emergency);
     }
 
+    /// Every way a file comes into the window but the drop, each asked while a job is in hand: nothing of the work changes and no Open window comes up.
+    fn no_way_opens_a_file(a: &mut App, when: &str) {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
+        let other = data.join("05_board_outline.plt");
+        a.settings.recent = vec![other.to_string_lossy().to_string()];
+        let before = (a.drill_path.clone(), a.route_path.clone(), a.modal);
+        for way in 0..10 {
+            a.message = None;
+            match way {
+                0 => a.show_modal(Modal::Open),
+                1 => a.act(Act::Show(Modal::Open)),
+                2 => a.act(Act::OpenRecent(0)),
+                3 => a.open_path(&other),
+                4 => a.open_many(&[other.clone(), data.join("06_owl.plt")]),
+                5 => a.set_file_unit(1),
+                6 => a.choose_drill_format(1),
+                7 => a.act(Act::MachineBack),
+                8 => a.machine_back_from(&other),
+                _ => a.all_back_from(&other),
+            }
+            assert_eq!(
+                (a.drill_path.clone(), a.route_path.clone(), a.modal),
+                before,
+                "{when}, way {way}"
+            );
+            assert!(a.message.is_some(), "{when}, way {way}");
+        }
+    }
+
+    #[test]
+    fn no_way_opens_a_file_over_a_job_that_waits_or_runs_and_the_stops_still_work() {
+        for stop in 0..3 {
+            let node = fake_node();
+            let mut a = far_from_home(&node, false);
+            start_and_say_yes(&mut a);
+            assert!(a.job_busy() && a.running.is_none(), "stop {stop}");
+            no_way_opens_a_file(&mut a, "waiting");
+            node.delay_ms.store(0, SeqCst);
+            frames_until(&mut a, |a| a.running.is_some());
+            no_way_opens_a_file(&mut a, "running");
+            // Esc is the stop of the job: no window was put over it
+            match stop {
+                0 => a.escape_pressed(),
+                1 => a.act(Act::Stop),
+                _ => a.act(Act::Emergency),
+            }
+            assert!(!a.job_busy(), "stop {stop}");
+            a.show_modal(Modal::Open);
+            assert_eq!(a.modal, Some(Modal::Open), "stop {stop}");
+        }
+    }
+
+    #[test]
+    fn no_way_opens_a_file_between_the_stages_of_a_job() {
+        let mut a = app();
+        a.stage_wait = true;
+        no_way_opens_a_file(&mut a, "between stages");
+        a.stage_wait = false;
+        a.show_modal(Modal::Open);
+        assert_eq!(a.modal, Some(Modal::Open));
+    }
+
+    #[test]
+    fn an_open_window_that_is_already_up_opens_nothing_once_a_job_is_in_hand() {
+        let mut a = app();
+        let other = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("testdata")
+            .join("05_board_outline.plt");
+        a.show_modal(Modal::Open);
+        let text = other.to_string_lossy().to_string();
+        a.browser.as_mut().expect("the window is up").name_text = text;
+        a.running = Some(Program::Drill);
+        a.act(Act::BrowseOpen);
+        assert!(a.route.scene.paths.is_empty());
+        assert_eq!(a.modal, Some(Modal::Open));
+        a.running = None;
+        a.act(Act::BrowseOpen);
+        assert!(!a.route.scene.paths.is_empty());
+    }
+
     #[test]
     fn a_file_dropped_on_the_window_is_not_opened_while_a_job_is_in_hand() {
         let mut a = app();
@@ -2265,7 +2345,7 @@ mod tests {
         assert!(a.route.scene.paths.is_empty());
         assert_eq!(
             a.message.as_deref(),
-            Some(crate::jog_text::drop_refused(a.lang))
+            Some(crate::jog_text::open_refused(a.lang))
         );
         a.running = None;
         a.stage_wait = true;

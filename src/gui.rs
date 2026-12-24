@@ -1176,6 +1176,9 @@ impl App {
     }
 
     fn load_entry(&mut self, i: usize) {
+        if self.open_refused() {
+            return;
+        }
         let name = self
             .archive
             .as_ref()
@@ -1185,6 +1188,7 @@ impl App {
             self.load_named(&n);
             self.refit_table();
         }
+        self.apply_panel();
     }
 
     fn remember_settings(&mut self) {
@@ -1224,20 +1228,25 @@ impl App {
         self.running.is_some() || self.home_wait.is_some()
     }
 
-    /// Files dropped on the window are opened, unless a job is in hand (running, waiting, between its stages, at its summary or its rack): a new file would
-    /// change the work under it.
-    fn files_dropped(&mut self, dropped: Vec<PathBuf>) {
-        if dropped.is_empty() {
-            return;
-        }
-        if self.job_busy()
+    /// The one guard of every way a file comes into the window (dropped, Open window, Ctrl+O, recent files, the list of an archive, a file read again): says so,
+    /// and returns true, while a job is in hand (running, waiting, between its stages, at its summary or its rack), because a new file would change the work
+    /// under it. Nothing of the stop controls goes through here.
+    pub(crate) fn open_refused(&mut self) -> bool {
+        let in_hand = self.job_busy()
             || self.stage_wait
             || self.summary_ask.is_some()
             || self.modal == Some(Modal::Rack)
-            || self.server_unsettled()
-        {
-            crate::applog::warn("file", "a dropped file was not opened: a job is in hand");
-            self.message = Some(crate::jog_text::drop_refused(self.lang).to_string());
+            || self.server_unsettled();
+        if in_hand {
+            crate::applog::warn("file", "a file was not opened: a job is in hand");
+            self.message = Some(crate::jog_text::open_refused(self.lang).to_string());
+        }
+        in_hand
+    }
+
+    /// Files dropped on the window are opened, unless a job is in hand.
+    fn files_dropped(&mut self, dropped: Vec<PathBuf>) {
+        if dropped.is_empty() || self.open_refused() {
             return;
         }
         for p in dropped {
@@ -2059,10 +2068,7 @@ impl App {
                 self.remember_settings();
             }
             Act::Layer(i) => self.layers[i] = !self.layers[i],
-            Act::Entry(i) => {
-                self.load_entry(i);
-                self.apply_panel();
-            }
+            Act::Entry(i) => self.load_entry(i),
             Act::Show(m) => self.show_modal(m),
             Act::CloseModal => self.modal = None,
             Act::AskDrillFormat => {
@@ -2229,6 +2235,9 @@ impl App {
             Act::BrowsePlace(i) => self.browse_place(i),
             Act::OpenRecent(i) => {
                 if let Some(p) = self.settings.recent.get(i).map(PathBuf::from) {
+                    if self.open_refused() {
+                        return;
+                    }
                     self.modal = None;
                     self.browser = None;
                     self.open_path_asking(&p);

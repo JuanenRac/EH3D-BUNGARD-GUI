@@ -2341,6 +2341,9 @@ impl App {
         let Some(unit) = eh3d_drillpro::config::CoordUnit::from_index(i as u32) else {
             return;
         };
+        if self.open_refused() {
+            return;
+        }
         for side in [&mut self.drill, &mut self.route] {
             if let Some(s) = side.engine.settings_mut() {
                 s.unit = unit;

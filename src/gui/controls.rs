@@ -778,7 +778,7 @@ mod tests {
                 a.tr(Text::JobOutsideTable).to_string(),
                 a.tr(Text::JobNothingOn).to_string(),
                 crate::jog_text::waiting_origin(a.lang).to_string(),
-                crate::jog_text::drop_refused(a.lang).to_string(),
+                crate::jog_text::open_refused(a.lang).to_string(),
                 a.tr(Text::JobFinishedRemove).to_string(),
                 a.tr(Text::ClassicMissing).to_string(),
                 a.tr(Text::StageDoneTitle).to_string(),

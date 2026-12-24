@@ -141,6 +141,40 @@ pub fn open_refused(lang: Lang) -> &'static str {
     )
 }
 
+/// Said when the window of the tool rack is closed without loading it.
+pub fn rack_left(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The tool rack window was closed: the job was abandoned and will not go on.",
+            "Se ha cerrado la ventana del portaherramientas: el trabajo se ha abandonado y no continuará.",
+            "Das Fenster des Werkzeugmagazins wurde geschlossen: Der Auftrag wurde abgebrochen und wird nicht fortgesetzt.",
+            "La fenêtre du magasin d'outils a été fermée : le travail est abandonné et ne continuera pas.",
+            "La finestra del magazzino utensili è stata chiusa: il lavoro è stato abbandonato e non proseguirà.",
+            "工具ラックのウィンドウが閉じられました。ジョブは中止され、続行されません。",
+            "刀具架窗口已关闭：作业已放弃，不会继续。",
+            "A janela do porta-ferramentas foi fechada: o trabalho foi abandonado e não vai continuar.",
+        ],
+    )
+}
+
+/// Said when something is asked that would change the work while the quality check is still running.
+pub fn check_running(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "The quality check is still looking at the board: wait for its result.",
+            "La comprobación de calidad sigue mirando la placa: espere a su resultado.",
+            "Die Qualitätsprüfung betrachtet noch die Platine: Warten Sie auf ihr Ergebnis.",
+            "Le contrôle qualité examine encore la carte : attendez son résultat.",
+            "Il controllo di qualità sta ancora guardando la scheda: attenda il risultato.",
+            "品質チェックが基板を確認中です。結果が出るまでお待ちください。",
+            "质量检查仍在查看电路板：请等待结果。",
+            "A verificação de qualidade ainda está a observar a placa: aguarde o resultado.",
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,6 +190,8 @@ mod tests {
                 level_simulated(lang),
                 waiting_origin(lang),
                 open_refused(lang),
+                rack_left(lang),
+                check_running(lang),
             ];
             for (i, r) in rows.iter().enumerate() {
                 assert!(!r.trim().is_empty(), "{} row {i}", lang.code());

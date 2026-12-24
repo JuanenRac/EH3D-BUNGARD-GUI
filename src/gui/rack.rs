@@ -150,6 +150,9 @@ impl App {
 
     /// The operator has put the tools in the rack: the load starts with its first piece.
     pub(crate) fn rack_go(&mut self) {
+        if self.check_refused() {
+            return;
+        }
         if self.rack_show.is_empty() {
             self.modal = None;
             return;
@@ -166,9 +169,19 @@ impl App {
         self.begin_program(first.0, skip);
     }
 
+    /// The window of the rack is closed (its Close button, its X or Esc): the load is left, the job does not go on, and it is said.
     pub(crate) fn rack_cancel(&mut self) {
+        // nothing to say when a stop has already emptied the load: its own notice stays
+        let loading = !self.rack_show.is_empty();
         self.rack_clear();
         self.modal = None;
+        if loading {
+            crate::applog::warn(
+                "job",
+                "the window of the rack was closed: the job was abandoned",
+            );
+            self.message = Some(crate::jog_text::rack_left(self.lang).to_string());
+        }
     }
 
     pub(crate) fn rack_clear(&mut self) {

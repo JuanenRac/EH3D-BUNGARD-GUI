@@ -18,6 +18,13 @@ use crate::report::{self, Config};
 
 /// Which of the files given without an option is a drilling file and which a routing file.
 fn sort_files(o: &Options) -> (Option<PathBuf>, Option<PathBuf>) {
+    let (drill, route, _) = sort_all(o);
+    (drill, route)
+}
+
+/// The same, with the first of the files that is left over: a second file of a kind, or one that is neither.
+fn sort_all(o: &Options) -> (Option<PathBuf>, Option<PathBuf>, Option<PathBuf>) {
+    let mut left = None;
     let mut drill = o.drill.clone();
     let mut route = o.route.clone();
     for f in &o.open {
@@ -29,10 +36,10 @@ fn sort_files(o: &Options) -> (Option<PathBuf>, Option<PathBuf>) {
         match ext.as_str() {
             "ncd" | "drl" if drill.is_none() => drill = Some(f.clone()),
             "plt" | "hpgl" | "hpg" if route.is_none() => route = Some(f.clone()),
-            _ => {}
+            _ => left = left.or_else(|| Some(f.clone())),
         }
     }
-    (drill, route)
+    (drill, route, left)
 }
 
 fn read(path: &Path) -> Result<String, String> {
@@ -42,8 +49,18 @@ fn read(path: &Path) -> Result<String, String> {
 /// The report of the job the options name, with the code the program leaves with when it cannot give it: 2 for a call that names no file (a wrong use of
 /// the command) and 1 for a file that could not be read or is not what it says (the check of the files did not pass).
 pub fn run_coded(o: &Options, cfg: &Config) -> Result<String, crate::servercmd::Failure> {
-    let (drill, route) = sort_files(o);
+    let (drill, route, left) = sort_all(o);
     let usage = drill.is_none() && route.is_none();
+    // on the command line a file that would not be read is a wrong use, never ignored
+    if let Some(extra) = left.filter(|_| !usage) {
+        return Err(crate::servercmd::Failure {
+            code: 2,
+            text: format!(
+                "{}: --report does not read this file (it takes one drilling file and one routing file)",
+                extra.display()
+            ),
+        });
+    }
     run(o, cfg).map_err(|text| crate::servercmd::Failure {
         code: if usage { 2 } else { 1 },
         text,
@@ -131,6 +148,46 @@ mod tests {
         let e = run_coded(&o, &Config::defaults()).unwrap_err();
         assert_eq!(e.code, 1, "{}", e.text);
         assert!(e.text.contains("a.ncd"), "{}", e.text);
+    }
+
+    #[test]
+    fn a_file_the_report_would_not_read_leaves_with_2() {
+        for args in [
+            "--report a.ncd b.ncd",
+            "--report a.ncd c.zip",
+            "--report --drill a.ncd x.drl",
+        ] {
+            let e = run_coded(&options(args), &Config::defaults()).unwrap_err();
+            assert_eq!(e.code, 2, "{args}: {}", e.text);
+            assert!(e.text.contains("does not read"), "{args}: {}", e.text);
+        }
+    }
+
+    #[test]
+    fn a_one_shot_mode_refuses_what_it_does_not_read() {
+        let parse = |s: &str| Options::parse(s.split_whitespace().map(String::from));
+        for args in [
+            "--version a.ncd",
+            "--version --report",
+            "--server-status --lang es",
+            "--server-status a.ncd",
+            "--machines --drill a.ncd",
+            "--machines --report",
+            "--report --theme windows-classic --drill a.ncd",
+            "--report --zip job.zip",
+            "--report --connection m.cfg --drill a.ncd",
+        ] {
+            assert!(parse(args).is_err(), "{args}");
+        }
+        for args in [
+            "-V",
+            "--version --help",
+            "--server-status --machines --connection m.cfg",
+            "--report a.ncd b.plt --panel 2,3 --lang de --data d",
+            "--help --theme windows-classic",
+        ] {
+            assert!(parse(args).is_ok(), "{args}");
+        }
     }
 
     #[test]

@@ -104,6 +104,7 @@ For the pictures of the window (none of them is remembered):
 --lang takes one of: {languages}
 A language the program had before gives English and a notice.
 --theme takes one of: {themes}
+A file or an option that --version, --report, --server-status or --machines would not read is an error too.
 An option that is written wrong, given twice or given a value that makes no sense is an error, never something to ignore.",
         modals = MODALS.join(", "),
         combos = COMBOS.join(", "),
@@ -377,7 +378,51 @@ impl Options {
                 other => return Err(format!("unknown option '{other}'")),
             }
         }
-        Ok(o)
+        match o.one_shot_leftover(&seen) {
+            Some(problem) => Err(problem),
+            None => Ok(o),
+        }
+    }
+
+    /// What a mode that writes to the terminal and leaves would not read, if anything: it is a wrong use, never ignored. `--help` is answered whatever else is asked.
+    fn one_shot_leftover(&self, options: &[String]) -> Option<String> {
+        let (mode, used): (&str, &[&str]) = if self.help {
+            return None;
+        } else if self.version {
+            ("--version", &["--version"])
+        } else if self.server_status || self.machines {
+            let mode = if self.server_status {
+                "--server-status"
+            } else {
+                "--machines"
+            };
+            (mode, &["--server-status", "--machines", "--connection"])
+        } else if self.report {
+            (
+                "--report",
+                &[
+                    "--report",
+                    "--drill",
+                    "--route",
+                    "--panel",
+                    "--lang",
+                    "--data",
+                    "--drill-format",
+                ],
+            )
+        } else {
+            return None;
+        };
+        if let Some(extra) = options.iter().find(|o| !used.contains(&o.as_str())) {
+            return Some(format!("{extra} is not used with {mode}"));
+        }
+        // the report reads files given without an option; the other modes read none
+        match self.open.first() {
+            Some(file) if !self.report || self.version || self.server_status || self.machines => {
+                Some(format!("{}: {mode} takes no file", file.display()))
+            }
+            _ => None,
+        }
     }
 }
 

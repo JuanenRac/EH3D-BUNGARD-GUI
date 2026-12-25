@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The modes that write to the terminal and leave no longer ignore what is over (a change that scripts will notice):** `--version`, `--report`, `--server-status` and `--machines` end with the exit code 2 when they are given an option or a file they would not read, such as a second drilling file or a ZIP archive with `--report`. `--help` is answered as before.
+
 ## [0.4.7] - Esc between stages aborts, job boxes lock and nothing moves while the quality check looks
 
 ### Fixed

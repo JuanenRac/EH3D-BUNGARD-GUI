@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
+
+### Security
+
+- **The checks and the reading of an `.eh3d` file always apply to the same content:** this version is built against EH3D-COMMON 0.5.3 and EH3D-CORE-LIBS 0.2.3. Open `.eh3d` files with this version or a newer one.
+
+### Changed
+
+- **The shared file readers of EH3D-COMMON 0.5.3 are stricter:** drill files are read where they say (incremental coordinates, moves with the tool down and a diameter with a decimal comma were read wrongly), and what cannot be followed is refused or named. Checked with synthetic files, not on a machine.
+
 ### Fixed
 
 - **The modes that write to the terminal and leave no longer ignore what is over (a change that scripts will notice):** `--version`, `--report`, `--server-status` and `--machines` end with the exit code 2 when they are given an option or a file they would not read, such as a second drilling file or a ZIP archive with `--report`. `--help` is answered as before.

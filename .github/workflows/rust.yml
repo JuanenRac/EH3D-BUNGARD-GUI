@@ -48,28 +48,28 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-COMMON
-          ref: v0.4.9
+          ref: v0.5.3
           path: EH3D-COMMON
       - name: Check out the sibling EH3D-CORE-LIBS (a path dependency of EH3D-ROUTEPRO)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-CORE-LIBS
-          ref: v0.1.9
+          ref: v0.2.3
           path: EH3D-CORE-LIBS
       - name: Check out the sibling EH3D-DRILLPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-DRILLPRO
-          ref: c7042f394a4244d92f711e4564095dfbd8d789fc # main
+          ref: 093506ec70b9cb428b4a8e02449b587acafb7c98 # EH3D-DRILLPRO, latest release on main
           path: EH3D-DRILLPRO
       - name: Check out the sibling EH3D-ROUTEPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-ROUTEPRO
-          ref: 49a7320476a4058486ff94b738f3f615590d0e4d # main
+          ref: 5db526e292e51423acfdb22582d76da21e4fe5d9 # EH3D-ROUTEPRO, latest release on main
           path: EH3D-ROUTEPRO
       - name: Linux libraries of the window
         if: runner.os == 'Linux'
@@ -136,28 +136,28 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-COMMON
-          ref: v0.4.9
+          ref: v0.5.3
           path: EH3D-COMMON
       - name: Check out the sibling EH3D-CORE-LIBS (a path dependency of EH3D-ROUTEPRO)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-CORE-LIBS
-          ref: v0.1.9
+          ref: v0.2.3
           path: EH3D-CORE-LIBS
       - name: Check out the sibling EH3D-DRILLPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-DRILLPRO
-          ref: c7042f394a4244d92f711e4564095dfbd8d789fc # main
+          ref: 093506ec70b9cb428b4a8e02449b587acafb7c98 # EH3D-DRILLPRO, latest release on main
           path: EH3D-DRILLPRO
       - name: Check out the sibling EH3D-ROUTEPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-ROUTEPRO
-          ref: 49a7320476a4058486ff94b738f3f615590d0e4d # main
+          ref: 5db526e292e51423acfdb22582d76da21e4fe5d9 # EH3D-ROUTEPRO, latest release on main
           path: EH3D-ROUTEPRO
       - name: Rust toolchain
         shell: bash

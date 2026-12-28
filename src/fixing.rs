@@ -13,13 +13,12 @@ pub const MIN_PIN_MM: f64 = 2.0;
 /// Two places closer than this, in mm, are the same place (a plotter step is 0.025 mm and a drill file is rounded to its unit).
 const SAME_MM: f64 = 0.06;
 
+/// A hole as (x, y, diameter), in mm.
+type Drilled = (f64, f64, f64);
+
 /// The line the fixing holes turn the board over on: the X of the line for a mirror left to right (`left_right`), its Y for a mirror top to
 /// bottom, in mm. `holes` are (x, y, diameter) and `others` the points of the routing.
-pub fn mirror_axis(
-    holes: &[(f64, f64, f64)],
-    others: &[(f64, f64)],
-    left_right: bool,
-) -> Option<f64> {
+pub fn mirror_axis(holes: &[Drilled], others: &[(f64, f64)], left_right: bool) -> Option<f64> {
     let mut sizes: Vec<f64> = Vec::new();
     for h in holes {
         if !sizes.iter().any(|d| (d - h.2).abs() < 0.005) {
@@ -31,7 +30,7 @@ pub fn mirror_axis(
         if size < MIN_PIN_MM {
             continue;
         }
-        let (pins, rest): (Vec<&(f64, f64, f64)>, Vec<&(f64, f64, f64)>) =
+        let (pins, rest): (Vec<&Drilled>, Vec<&Drilled>) =
             holes.iter().partition(|h| (h.2 - size).abs() < 0.005);
         if pins.len() < 2 || pins.len() > 6 {
             continue;
@@ -60,7 +59,7 @@ fn bounds(points: impl Iterator<Item = (f64, f64)>) -> Option<(f64, f64, f64, f6
     })
 }
 
-fn axis_of(pins: &[&(f64, f64, f64)], work: &[(f64, f64)], left_right: bool) -> Option<f64> {
+fn axis_of(pins: &[&Drilled], work: &[(f64, f64)], left_right: bool) -> Option<f64> {
     let board = bounds(work.iter().copied())?;
     let around = bounds(pins.iter().map(|h| (h.0, h.1)))?;
     let outside = pins.iter().all(|h| {
@@ -98,7 +97,7 @@ mod tests {
     use super::*;
 
     /// A board from (10, 10) to (50, 40): two holes of 0.8 and its outline.
-    fn board() -> (Vec<(f64, f64, f64)>, Vec<(f64, f64)>) {
+    fn board() -> (Vec<Drilled>, Vec<(f64, f64)>) {
         (
             vec![(15.0, 15.0, 0.8), (22.0, 30.0, 0.8)],
             vec![(10.0, 10.0), (50.0, 10.0), (50.0, 40.0), (10.0, 40.0)],

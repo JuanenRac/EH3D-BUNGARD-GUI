@@ -1389,7 +1389,7 @@ impl App {
                 self.paint_hand(cv);
                 // the emergency button stays in reach over this window, where it is on the screen (the window may have been dragged)
                 let moved = cv.o;
-                cv.o = cv.o - Vec2::new(self.modal_off.0, self.modal_off.1) * cv.u;
+                cv.o -= Vec2::new(self.modal_off.0, self.modal_off.1) * cv.u;
                 self.paint_estop(cv);
                 cv.o = moved;
             }

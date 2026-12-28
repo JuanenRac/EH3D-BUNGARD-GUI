@@ -53,6 +53,7 @@ impl App {
                 Field::LevCols => self.level.cols as f64,
                 Field::LevRows => self.level.rows as f64,
                 Field::TabWidth => self.len_to_display(self.panel.tab_width),
+                Field::FillTool => self.panel.fill_tool_mm,
                 Field::BarN => self.bar_value(f)?,
                 Field::BarFx
                 | Field::BarFy

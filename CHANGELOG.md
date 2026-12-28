@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Fill the closed shapes of a routing file (off until asked; tried only in tests, not on a machine):** a switch in the Panelization window fills them with straight cuts, even-odd so a shape inside another stays, with the centre of the tool never closer to an outline than its radius; it can be taken away or undone, and the original file is not touched. The width of the tool is set beside it. Words in the eight languages (not reviewed by a native speaker). Tests in `src/gui/edit.rs`.
+
+### Fixed
+
+- **The number of copies of a panel is limited everywhere, not only in the recovery file (changes behaviour):** `--panel` refuses more than 10,000 copies; the window and the report limit a panel to 10,000 copies and 1,000,000 holes and points, the window saying so.
+
 ## [0.4.8] - Security fix in the reading of .eh3d files
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

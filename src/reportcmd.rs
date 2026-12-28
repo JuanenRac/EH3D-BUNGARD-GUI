@@ -105,6 +105,10 @@ pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
     }
     let (columns, rows) = o.panel.unwrap_or((1, 1));
     let (columns, rows) = (columns.max(1), rows.max(1));
+    let items = scene.holes.len() + scene.paths.iter().map(|p| p.points.len()).sum::<usize>();
+    if crate::recovery::capped_copies(columns, rows, items) != (columns, rows) {
+        return Err("--panel: too many copies for this work".to_string());
+    }
     let panel = report::panel(&scene, columns, rows, cfg.panel_gap_mm);
     let r = report::build(&panel, columns * rows, cfg);
     Ok(report::text(&r, o.lang.unwrap_or(Lang::En), &[]))

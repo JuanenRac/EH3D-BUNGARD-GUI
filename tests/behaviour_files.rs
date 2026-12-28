@@ -1804,10 +1804,15 @@ mod cli_tests {
             );
         }
         assert_eq!(parse(&["--panel", "2, 3"]).unwrap().panel, Some((2, 3)));
+        // the most copies a panel takes, and no more
+        assert_eq!(
+            parse(&["--panel", "10000,1"]).unwrap().panel,
+            Some((10_000, 1))
+        );
         let widest = format!("{},1", u32::MAX);
         assert_eq!(
-            parse(&["--panel", &widest]).unwrap().panel,
-            Some((u32::MAX, 1))
+            parse(&["--panel", &widest]).unwrap_err(),
+            "--panel takes at most 10000 copies"
         );
         assert_eq!(
             parse(&["--panel", "4294967296,1"]).unwrap_err(),

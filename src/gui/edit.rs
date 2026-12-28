@@ -24,6 +24,218 @@ pub(crate) struct Clip {
 /// How far a pasted copy lands from the original, in mm.
 const PASTE_STEP: f64 = 5.0;
 
+// ------------------------------------------------------------------------------------------- the fill of the closed shapes
+
+/// The most tests of a line of the fill against a side of a shape, and the most lines of the fill.
+const MAX_FILL_WORK: f64 = 2.0e7;
+const MAX_FILL_LINES: usize = 20_000;
+
+/// The x for which `lo <= k * x + c <= hi`.
+fn solve(k: f64, c: f64, lo: f64, hi: f64) -> Option<(f64, f64)> {
+    if k.abs() < 1e-12 {
+        return (lo <= c && c <= hi).then_some((f64::NEG_INFINITY, f64::INFINITY));
+    }
+    let (p, q) = ((lo - c) / k, (hi - c) / k);
+    Some((p.min(q), p.max(q)))
+}
+
+/// The run of the horizontal line `y` that is closer than `r` to the side from `a` to `b`, if there is one (what is within `r` of a
+/// segment is convex, so it is one run).
+fn near(a: (f64, f64), b: (f64, f64), y: f64, r: f64) -> Option<(f64, f64)> {
+    let mut run: Option<(f64, f64)> = None;
+    let mut add = |lo: f64, hi: f64| {
+        if lo <= hi {
+            run = Some(run.map_or((lo, hi), |(l, h)| (l.min(lo), h.max(hi))));
+        }
+    };
+    for p in [a, b] {
+        let dy = y - p.1;
+        if dy.abs() <= r {
+            let half = (r * r - dy * dy).sqrt();
+            add(p.0 - half, p.0 + half);
+        }
+    }
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let len = dx.hypot(dy);
+    if len > 0.0 {
+        let (ux, uy) = (dx / len, dy / len);
+        if let (Some(along), Some(across)) = (
+            solve(ux, (y - a.1) * uy, 0.0, len),
+            solve(-uy, (y - a.1) * ux, -r, r),
+        ) {
+            add(a.0 + along.0.max(across.0), a.0 + along.1.min(across.1));
+        }
+    }
+    run
+}
+
+/// The straight cuts that fill the closed shapes of a plot (a shape inside another one is left standing), with a tool of diameter
+/// `tool_mm` and lines no more than half of it apart, in the units of the plot: every end is a whole unit on the inner side, so the centre
+/// of the tool is never closer to an outline than its radius. They take the pen of the first closed shape. `None` when it would be too much.
+/// The same fill as the one of the drawings of EH3D-PHOENIX-CNC.
+pub(crate) fn fill_lines(
+    plot: &eh3d_routepro::hpgl::Plot,
+    tool_mm: f64,
+) -> Option<Vec<eh3d_routepro::hpgl::Polyline>> {
+    let closed: Vec<&eh3d_routepro::hpgl::Polyline> = plot
+        .paths
+        .iter()
+        .filter(|p| p.points.len() > 3 && p.points.first() == p.points.last())
+        .collect();
+    let Some(pen) = closed.first().map(|p| p.pen) else {
+        return Some(Vec::new());
+    };
+    let sides: Vec<((f64, f64), (f64, f64))> = closed
+        .iter()
+        .flat_map(|p| p.points.windows(2))
+        .map(|w| {
+            (
+                (f64::from(w[0].0), f64::from(w[0].1)),
+                (f64::from(w[1].0), f64::from(w[1].1)),
+            )
+        })
+        .collect();
+    let (low, high) = sides
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), (a, _)| {
+            (l.min(a.1), h.max(a.1))
+        });
+    let tool = tool_mm / eh3d_routepro::hpgl::UNIT_MM;
+    let radius = tool / 2.0;
+    let (first, last) = ((low + radius - 1e-6).ceil(), (high - radius + 1e-6).floor());
+    let mut out = Vec::new();
+    if tool <= 0.0 || last < first {
+        return Some(out);
+    }
+    let span = last - first;
+    let gaps = (span / radius.max(1.0) - 1e-9).ceil().max(0.0);
+    if (gaps + 1.0) * sides.len() as f64 > MAX_FILL_WORK {
+        return None;
+    }
+    // a cut may touch the outline: what is refused is coming closer than the radius
+    let clear = radius - 1e-7;
+    let mut before = f64::NEG_INFINITY;
+    for line in 0..=gaps as usize {
+        let part = if gaps > 0.0 { line as f64 / gaps } else { 0.0 };
+        let y = (first + span * part).round();
+        if y <= before {
+            continue;
+        }
+        before = y;
+        let mut crossings: Vec<f64> = sides
+            .iter()
+            .filter(|(a, b)| (a.1 <= y) != (b.1 <= y))
+            .map(|(a, b)| a.0 + (b.0 - a.0) * (y - a.1) / (b.1 - a.1))
+            .collect();
+        crossings.sort_by(f64::total_cmp);
+        let mut banned: Vec<(f64, f64)> = sides
+            .iter()
+            .filter_map(|&(a, b)| near(a, b, y, clear))
+            .collect();
+        banned.sort_by(|p, q| p.0.total_cmp(&q.0));
+        for inside in crossings.as_chunks::<2>().0 {
+            let mut from = inside[0];
+            let end = (f64::INFINITY, f64::INFINITY);
+            for &(lo, hi) in banned.iter().chain([&end]) {
+                let to = lo.min(inside[1]);
+                let (a, b) = ((from - 1e-6).ceil(), (to + 1e-6).floor());
+                if b > a {
+                    if out.len() >= MAX_FILL_LINES {
+                        return None;
+                    }
+                    out.push(eh3d_routepro::hpgl::Polyline {
+                        pen,
+                        points: vec![(a as i32, y as i32), (b as i32, y as i32)],
+                    });
+                }
+                from = from.max(hi);
+                if from >= inside[1] {
+                    break;
+                }
+            }
+        }
+    }
+    Some(out)
+}
+
+/// Whether every cut of the fill of a plot is in it.
+pub(super) fn fill_present(plot: &eh3d_routepro::hpgl::Plot, tool_mm: f64) -> bool {
+    let Some(fill) = fill_lines(plot, tool_mm).filter(|f| !f.is_empty()) else {
+        return false;
+    };
+    let have: std::collections::HashSet<(u8, &[(i32, i32)])> = plot
+        .paths
+        .iter()
+        .map(|p| (p.pen, p.points.as_slice()))
+        .collect();
+    fill.iter()
+        .all(|f| have.contains(&(f.pen, f.points.as_slice())))
+}
+
+/// The words of the fill, in the order en, es, de, fr, it, ja, zh, pt.
+fn pick(lang: Lang, row: [&'static str; 8]) -> &'static str {
+    match lang {
+        Lang::En => row[0],
+        Lang::Es => row[1],
+        Lang::De => row[2],
+        Lang::Fr => row[3],
+        Lang::It => row[4],
+        Lang::Ja => row[5],
+        Lang::Zh => row[6],
+        Lang::Pt => row[7],
+    }
+}
+
+pub(super) fn fill_words(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Fill closed shapes",
+            "Rellenar figuras cerradas",
+            "Geschlossene Formen füllen",
+            "Remplir les formes fermées",
+            "Riempi le figure chiuse",
+            "閉じた形を塗りつぶす",
+            "填充封闭图形",
+            "Preencher figuras fechadas",
+        ],
+    )
+}
+
+fn no_fill_words(lang: Lang) -> &'static str {
+    pick(
+        lang,
+        [
+            "Nothing was filled: there is no closed shape wider than the tool, or the fill would be too big.",
+            "No se ha rellenado nada: no hay ninguna figura cerrada más ancha que la herramienta, o el relleno sería demasiado grande.",
+            "Nichts gefüllt: Keine geschlossene Form ist breiter als das Werkzeug, oder die Füllung wäre zu groß.",
+            "Rien n'a été rempli : aucune forme fermée n'est plus large que l'outil, ou le remplissage serait trop grand.",
+            "Non è stato riempito nulla: nessuna figura chiusa è più larga dell'utensile, oppure il riempimento sarebbe troppo grande.",
+            "塗りつぶしませんでした。工具より広い閉じた形がないか、塗りつぶしが大きすぎます。",
+            "未填充任何内容：没有比刀具宽的封闭图形，或填充量过大。",
+            "Nada foi preenchido: não há figura fechada mais larga do que a ferramenta, ou o preenchimento seria demasiado grande.",
+        ],
+    )
+}
+
+pub(super) fn capped_words(lang: Lang, columns: u32, rows: u32) -> String {
+    pick(
+        lang,
+        [
+            "Too many copies for this work: the panel is cut down to {c} x {r}.",
+            "Demasiadas copias para este trabajo: el panel se recorta a {c} x {r}.",
+            "Zu viele Kopien für diese Arbeit: Das Nutzen wird auf {c} x {r} gekürzt.",
+            "Trop de copies pour ce travail : le panneau est réduit à {c} x {r}.",
+            "Troppe copie per questo lavoro: il pannello è ridotto a {c} x {r}.",
+            "この作業にはコピーが多すぎます。面付けを {c} x {r} に減らしました。",
+            "此作业的副本过多：拼板缩减为 {c} x {r}。",
+            "Cópias a mais para este trabalho: o painel é reduzido a {c} x {r}.",
+        ],
+    )
+    .replace("{c}", &columns.to_string())
+    .replace("{r}", &rows.to_string())
+}
+
 /// The state of the job to come back to: its two files and the turn of the work.
 #[derive(Debug, Clone)]
 pub(crate) struct Snapshot {
@@ -510,6 +722,40 @@ impl App {
         true
     }
 
+    /// Fills the closed shapes of the routing file with straight cuts, before the other paths, or takes that fill away. It is an edit like
+    /// any other: the file is written again in a folder of its own and it can be undone. Nothing is filled until it is asked for.
+    pub(crate) fn toggle_fill(&mut self) {
+        if self.design_locked() {
+            return;
+        }
+        let (tool, take) = (self.panel.fill_tool_mm, self.fill_on);
+        self.push_undo();
+        let mut done = false;
+        let written = self.edit_route(|p, _| {
+            let Some(fill) = fill_lines(p, tool).filter(|f| !f.is_empty()) else {
+                return;
+            };
+            let lines: std::collections::HashSet<(u8, Vec<(i32, i32)>)> =
+                fill.iter().map(|f| (f.pen, f.points.clone())).collect();
+            p.paths
+                .retain(|q| !lines.contains(&(q.pen, q.points.clone())));
+            if !take {
+                let mut all = fill;
+                all.append(&mut p.paths);
+                p.paths = all;
+            }
+            done = true;
+        });
+        if written && done {
+            self.clear_selection();
+            self.edited();
+        } else {
+            // nothing changed: the step is not one to come back from
+            self.undo.pop();
+            self.message = Some(no_fill_words(self.lang).to_string());
+        }
+    }
+
     /// What has to be done after an edit so that everything shows the new job.
     fn edited(&mut self) {
         self.saved = false;
@@ -669,6 +915,56 @@ mod tests {
         a.open_path(&dir.join("05_small_board.ncd"));
         a.open_path(&dir.join("05_board_outline.plt"));
         a
+    }
+
+    /// The plot shared with EH3D-PHOENIX-CNC: a square of 20 mm with a square hole of 10 mm in its middle, and one open line.
+    const COMMON_PLOT: &str = "IN;SP1;PU400,400;PD1200,400,1200,1200,400,1200,400,400;PU;PU600,600;PD1000,600,1000,1000,600,1000,600,600;PU;PU0,0;PD200,0;PU;";
+
+    #[test]
+    fn the_common_plot_is_filled_as_in_the_other_programs() {
+        let plot = eh3d_routepro::hpgl::parse(COMMON_PLOT);
+        assert_eq!(
+            plot.paths.len(),
+            3,
+            "without the fill the plan is the one of the file"
+        );
+        assert!(!fill_present(&plot, 2.0));
+        let fill = fill_lines(&plot, 2.0).unwrap();
+        let mm = |v: i32| f64::from(v) * eh3d_routepro::hpgl::UNIT_MM;
+        let got: Vec<[f64; 3]> = fill
+            .iter()
+            .map(|f| [mm(f.points[0].1), mm(f.points[0].0), mm(f.points[1].0)])
+            .collect();
+        // a line each millimetre from 11 to 29, those from 15 to 25 stopped by the island: the cuts EH3D-PHOENIX-CNC makes of this file with a
+        // tool of 2 mm and a step of 1 mm
+        assert_eq!(got.len(), 30);
+        assert_eq!(got[0], [11.0, 11.0, 29.0]);
+        assert_eq!(got[29], [29.0, 11.0, 29.0]);
+        let middle: Vec<_> = got.iter().filter(|c| c[0] == 20.0).collect();
+        assert_eq!(middle, [&[20.0, 11.0, 14.0], &[20.0, 26.0, 29.0]]);
+        let mut filled = eh3d_routepro::hpgl::parse(COMMON_PLOT);
+        filled.paths.splice(0..0, fill);
+        assert!(fill_present(&filled, 2.0));
+        assert!(fill_lines(&plot, 25.0).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_fill_is_switched_on_and_off_and_is_off_at_first() {
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-fill-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("common.plt");
+        std::fs::write(&file, COMMON_PLOT).unwrap();
+        let mut a = app();
+        a.open_path(&file);
+        let plain = a.route.base.paths.len();
+        assert!(!a.fill_on);
+        a.act(Act::ToggleFill);
+        assert!(a.fill_on, "{:?}", a.message);
+        assert!(a.route.base.paths.len() > plain);
+        a.act(Act::ToggleFill);
+        assert!(!a.fill_on);
+        assert_eq!(a.route.base.paths.len(), plain);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

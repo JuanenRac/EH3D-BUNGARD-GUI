@@ -227,6 +227,7 @@ impl App {
         self.panel = PanelCfg {
             columns: r.columns.max(1),
             rows: r.rows.max(1),
+            fill_tool_mm: self.panel.fill_tool_mm,
             spacing: r.spacing,
             mode: match r.mode.as_str() {
                 "pitch" => PanelMode::Pitch,

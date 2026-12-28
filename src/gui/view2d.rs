@@ -441,10 +441,12 @@ impl App {
             self.move_design,
             Act::ToggleMoveDesign,
         );
+        // the second row has five buttons: the two fits, the whole window, add by hand, and the spindle and the changer
+        let col5 = (w - 28.0) / 5.0;
         cv.icon_chip(
             x + 4.0,
             y + 42.0,
-            col3 - 4.0,
+            col5 - 4.0,
             32.0,
             Icon::FitBoard,
             false,
@@ -452,9 +454,9 @@ impl App {
             Act::FitPlan(true),
         );
         cv.icon_chip(
-            x + col3 + 6.0 + 4.0,
+            x + col5 + 7.0 + 4.0,
             y + 42.0,
-            col3 - 4.0,
+            col5 - 4.0,
             32.0,
             Icon::FitTable,
             false,
@@ -462,9 +464,9 @@ impl App {
             Act::FitPlan(false),
         );
         cv.icon_chip(
-            x + 2.0 * (col3 + 6.0) + 4.0,
+            x + 2.0 * (col5 + 7.0) + 4.0,
             y + 42.0,
-            col3 - 4.0,
+            col5 - 4.0,
             32.0,
             Icon::Enlarge,
             self.plan_big,
@@ -474,6 +476,26 @@ impl App {
                 self.tr(Text::Enlarge2d)
             },
             Act::ToggleBig,
+        );
+        cv.icon_chip(
+            x + 3.0 * (col5 + 7.0) + 4.0,
+            y + 42.0,
+            col5 - 4.0,
+            32.0,
+            Icon::Plus,
+            false,
+            crate::tool_text::add_title(self.lang),
+            Act::Show(Modal::Add),
+        );
+        cv.icon_chip(
+            x + 4.0 * (col5 + 7.0) + 4.0,
+            y + 42.0,
+            col5 - 4.0,
+            32.0,
+            Icon::Spindle,
+            false,
+            crate::tool_text::hand_title(self.lang),
+            Act::Show(Modal::Hand),
         );
     }
 }

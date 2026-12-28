@@ -15,6 +15,8 @@ pub mod catalogue;
 pub mod cli;
 pub mod configbundle;
 pub mod defaults;
+pub mod fixing;
+pub mod handtool;
 pub mod inspection;
 pub mod jobflow;
 pub mod jobinfo;
@@ -42,6 +44,9 @@ pub mod slots;
 pub mod spindle;
 #[cfg(feature = "updates")]
 pub mod sshsig;
+pub mod strokefont;
+#[cfg(feature = "gui")]
+pub mod tool_text;
 #[cfg(feature = "updates")]
 pub mod updates;
 #[cfg(feature = "updates")]

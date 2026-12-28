@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no job has been driven from this window on a real machine; it has run on the simulator of the engines of the drilling and routing programs only.
 
-The register has 60 requirements: 46 implemented, 9 prototype, 5 planned and 0 validated. By progress: 46 done, 9 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 63 requirements: 48 implemented, 10 prototype, 5 planned and 0 validated. By progress: 48 done, 10 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -114,3 +114,6 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | BGUI-059 | A release later than the last one published without a record is installed only with its signed record, which names the program, the version and the package. | implemented | done | host-test | `src/updates::a_later_release_is_installed_only_with_its_signed_record` | - |
 | BGUI-060 | A place that is not a number is refused by the jog and the head stays where it is. | implemented | done | host-test | `src/jog::a_place_that_is_not_a_number_is_refused_and_the_head_stays_where_it_is` | Calculated on a computer; no machine was moved. |
+| BGUI-061 | A hole, a line or a text is added by hand as an edit that can be undone and leaves the opened files as they were. | implemented | done | host-test | `src/gui/addobject::a_hole_is_added_without_touching_the_file_and_undo_takes_it_back` | The files it writes have been run by tests only, not on a machine. |
+| BGUI-062 | The spindle and the tool changer are started by hand only after a question, and a stop halts them. | prototype | partial | simulator | `src/gui/handpanel::esc_the_emergency_stop_and_the_stop_of_the_job_halt_the_spindle` | Tried on the simulator only; no machine has been moved from this window. |
+| BGUI-063 | The mirror for the second side turns on the fixing holes when the job clearly has them. | implemented | done | host-test | `src/fixing::two_pins_at_the_sides_give_the_line_between_them` | The holes are recognised by place and size, as the file does not mark them. |

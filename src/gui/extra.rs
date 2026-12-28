@@ -100,6 +100,10 @@ pub(crate) enum Modal {
     Update,
     /// The number format of the drill files that declare none.
     DrillFormat,
+    /// A hole, a line or a text added by hand.
+    Add,
+    /// The spindle by hand and the try of the tool changer.
+    Hand,
 }
 
 /// A text box of the Connection window.
@@ -630,6 +634,13 @@ impl App {
         }
         if m == Modal::Report {
             self.report_open();
+        }
+        if m == Modal::Add {
+            self.add_defaults();
+        }
+        if m == Modal::Hand {
+            self.hand.ask = None;
+            self.hand.note = None;
         }
         self.modal = Some(m);
     }
@@ -1373,6 +1384,15 @@ impl App {
             Modal::InspectTune => self.paint_inspect_tune(cv),
             Modal::Update => self.paint_update(cv),
             Modal::DrillFormat => self.paint_drill_format(cv),
+            Modal::Add => self.paint_add(cv),
+            Modal::Hand => {
+                self.paint_hand(cv);
+                // the emergency button stays in reach over this window, where it is on the screen (the window may have been dragged)
+                let moved = cv.o;
+                cv.o = cv.o - Vec2::new(self.modal_off.0, self.modal_off.1) * cv.u;
+                self.paint_estop(cv);
+                cv.o = moved;
+            }
             Modal::About => {
                 let (x, y) = self.modal_card(cv, self.tr(Text::About), 420.0);
                 cv.text(

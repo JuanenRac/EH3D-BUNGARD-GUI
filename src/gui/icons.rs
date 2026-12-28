@@ -486,6 +486,30 @@ impl Cv<'_> {
                 self.p
                     .circle_stroke(self.pt(cx, cy), 4.2 * self.u, Stroke::new(2.0 * self.u, c));
             }
+            Icon::Plus => {
+                self.line((cx - h * 0.8, cy), (cx + h * 0.8, cy), 3.0, c);
+                self.line((cx, cy - h * 0.8), (cx, cy + h * 0.8), 3.0, c);
+            }
+            Icon::Spindle => {
+                // the body of the motor, its collet and the bit under it
+                self.poly(
+                    &[
+                        (cx - h * 0.5, cy - h * 0.95),
+                        (cx + h * 0.5, cy - h * 0.95),
+                        (cx + h * 0.5, cy + h * 0.15),
+                        (cx - h * 0.5, cy + h * 0.15),
+                    ],
+                    c,
+                    Stroke::NONE,
+                );
+                self.line(
+                    (cx - h * 0.3, cy + h * 0.4),
+                    (cx + h * 0.3, cy + h * 0.4),
+                    3.0,
+                    c,
+                );
+                self.line((cx, cy + h * 0.5), (cx, cy + h * 1.0), 2.0, c);
+            }
             Icon::Info => {
                 let ring: Vec<(f32, f32)> = (0..=20)
                     .map(|i| {

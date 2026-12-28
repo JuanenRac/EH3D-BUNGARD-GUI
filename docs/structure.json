@@ -446,6 +446,48 @@
             "zh": "软件包签名校验及其文字",
             "pt": "a assinatura de um pacote e os seus textos"
           }
+        },
+        {
+          "name": "gui/addobject.rs  strokefont.rs",
+          "tree_name": "gui/addobject.rs strokefont.rs",
+          "desc": {
+            "en": "a hole, a line or a text added by hand",
+            "es": "un taladro, una línea o un texto a mano",
+            "de": "Loch, Linie oder Text von Hand",
+            "fr": "trou, ligne ou texte ajouté à la main",
+            "it": "foro, linea o testo aggiunti a mano",
+            "ja": "手動で追加する穴・線・文字",
+            "zh": "手动添加孔、线条或文字",
+            "pt": "furo, linha ou texto à mão"
+          }
+        },
+        {
+          "name": "gui/handpanel.rs  handtool.rs",
+          "tree_name": "gui/handpanel.rs handtool.rs",
+          "desc": {
+            "en": "spindle and tool changer by hand",
+            "es": "husillo y cambiador a mano",
+            "de": "Spindel und Wechsler von Hand",
+            "fr": "broche et changeur à la main",
+            "it": "mandrino e cambio utensile a mano",
+            "ja": "スピンドルと工具交換の手動操作",
+            "zh": "手动控制主轴和换刀器",
+            "pt": "fuso e trocador à mão"
+          }
+        },
+        {
+          "name": "fixing.rs  tool_text.rs",
+          "tree_name": "fixing.rs tool_text.rs",
+          "desc": {
+            "en": "fixing holes and the words of the tools",
+            "es": "agujeros de fijación y textos",
+            "de": "Fixierlöcher und die Texte",
+            "fr": "trous de fixation et les textes",
+            "it": "fori di fissaggio e i testi",
+            "ja": "固定穴と各ツールの文言",
+            "zh": "定位孔和相关文字",
+            "pt": "furos de fixação e os textos"
+          }
         }
       ]
     },

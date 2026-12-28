@@ -1458,6 +1458,18 @@ impl App {
             Modal::Open => self.paint_open_modal(cv),
             Modal::Panel => {
                 let (x, y) = self.modal_card(cv, self.tr(Text::PanelTitle), 750.0);
+                // the work mirrored for the second side of a board, beside the title
+                for (dx, left_right) in [(320.0, true), (520.0, false)] {
+                    cv.chip(
+                        x + dx,
+                        y + 8.0,
+                        190.0,
+                        42.0,
+                        edit::mirror_words(self.lang, left_right),
+                        false,
+                        Act::Mirror(left_right),
+                    );
+                }
                 let (c, r, pitch) = self.panel_plan();
                 let (x0, y0, x1, y1) = self.board().unwrap_or((0.0, 0.0, 0.0, 0.0));
                 let size = (x1 - x0, y1 - y0);

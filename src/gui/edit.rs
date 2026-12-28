@@ -172,6 +172,121 @@ pub(super) fn fill_present(plot: &eh3d_routepro::hpgl::Plot, tool_mm: f64) -> bo
         .all(|f| have.contains(&(f.pen, f.points.as_slice())))
 }
 
+// ----------------------------------------------------------------------------- which paths of a routing file are the fill
+
+/// The file the window writes beside a routing file of its own to say which of its paths are the fill: a line with the width of the tool in
+/// mm, and a line with the places of those paths. It follows the file through a turn of the work, an undo and a job taken up again, where the
+/// cuts no longer lie flat or the width is no longer the one on the screen.
+fn fill_note(plot: &Path) -> PathBuf {
+    let mut name = plot.as_os_str().to_os_string();
+    name.push(".fill");
+    PathBuf::from(name)
+}
+
+fn read_fill_note(plot: &Path) -> Option<(f64, Vec<usize>)> {
+    let text = std::fs::read_to_string(fill_note(plot)).ok()?;
+    let mut lines = text.lines();
+    let tool: f64 = lines.next()?.parse().ok()?;
+    let places = lines
+        .next()?
+        .split_whitespace()
+        .map(|w| w.parse().ok())
+        .collect::<Option<Vec<usize>>>()?;
+    (0.1..=20.0).contains(&tool).then_some((tool, places))
+}
+
+/// Writes the note of a routing file, or takes it away when no path of it is the fill.
+fn write_fill_note(plot: &Path, tool_mm: f64, mask: &[bool]) {
+    let places: Vec<String> = (0..mask.len())
+        .filter(|&i| mask[i])
+        .map(|i| i.to_string())
+        .collect();
+    if places.is_empty() {
+        let _ = std::fs::remove_file(fill_note(plot));
+    } else if let Err(e) = std::fs::write(
+        fill_note(plot),
+        format!("{tool_mm}\n{}\n", places.join(" ")),
+    ) {
+        crate::applog::warn("file", format!("the note of the fill was not written: {e}"));
+    }
+}
+
+/// For each path of a plot, whether it is a cut of the fill, and the width of the tool of that fill. The note of the file says it; a file with
+/// no note holds a fill when all the cuts of the fill of its closed shapes with a tool of `tool_mm` are in it.
+fn fill_mask(file: &Path, plot: &eh3d_routepro::hpgl::Plot, tool_mm: f64) -> (Vec<bool>, f64) {
+    let mut mask = vec![false; plot.paths.len()];
+    if let Some((tool, places)) = read_fill_note(file) {
+        // every cut of a fill is one straight move: a note that says otherwise is not of this file
+        if places
+            .iter()
+            .all(|&i| plot.paths.get(i).is_some_and(|p| p.points.len() == 2))
+        {
+            for i in places {
+                mask[i] = true;
+            }
+            return (mask, tool);
+        }
+    }
+    if fill_present(plot, tool_mm) {
+        let fill = fill_lines(plot, tool_mm).unwrap_or_default();
+        let lines: std::collections::HashSet<(u8, &[(i32, i32)])> =
+            fill.iter().map(|f| (f.pen, f.points.as_slice())).collect();
+        for (m, p) in mask.iter_mut().zip(&plot.paths) {
+            *m = lines.contains(&(p.pen, p.points.as_slice()));
+        }
+    }
+    (mask, tool_mm)
+}
+
+/// Keeps the paths `keep` says (by place and path), and what is known of each of them.
+fn keep_paths(
+    plot: &mut eh3d_routepro::hpgl::Plot,
+    mask: &mut Vec<bool>,
+    mut keep: impl FnMut(usize, &eh3d_routepro::hpgl::Polyline) -> bool,
+) {
+    let mut kept = Vec::with_capacity(mask.len());
+    let mut i = 0;
+    plot.paths.retain(|p| {
+        let stays = keep(i, p);
+        if stays {
+            kept.push(mask.get(i).copied().unwrap_or(false));
+        }
+        i += 1;
+        stays
+    });
+    *mask = kept;
+}
+
+/// The words of the two mirrors, in the order of the other words.
+pub(super) fn mirror_words(lang: Lang, left_right: bool) -> &'static str {
+    pick(
+        lang,
+        if left_right {
+            [
+                "Mirror left-right",
+                "Espejo izq.-der.",
+                "Spiegeln links-rechts",
+                "Miroir gauche-droite",
+                "Specchia sx-dx",
+                "左右反転",
+                "左右镜像",
+                "Espelhar esq.-dir.",
+            ]
+        } else {
+            [
+                "Mirror top-bottom",
+                "Espejo arriba-abajo",
+                "Spiegeln oben-unten",
+                "Miroir haut-bas",
+                "Specchia alto-basso",
+                "上下反転",
+                "上下镜像",
+                "Espelhar cima-baixo",
+            ]
+        },
+    )
+}
+
 /// The words of the fill, in the order en, es, de, fr, it, ja, zh, pt.
 fn pick(lang: Lang, row: [&'static str; 8]) -> &'static str {
     match lang {
@@ -560,7 +675,7 @@ impl App {
             });
         }
         if !paths.is_empty() {
-            changed |= self.edit_route(|p, _| {
+            changed |= self.edit_route(|p, _, _| {
                 let u = eh3d_routepro::hpgl::UNIT_MM;
                 for (i, q) in p.paths.iter_mut().enumerate() {
                     if paths.contains(&i) {
@@ -633,6 +748,8 @@ impl App {
             return;
         }
         let d = self.drill_path.clone().map(|p| self.source_for(&p, true));
+        // known from the file before the turn, and written beside the turned one
+        let fill = self.route_path.as_ref().map(|p| self.fill_of_file(p));
         let r = self.route_path.clone().map(|p| self.source_for(&p, false));
         let mut keep = |from: Option<PathBuf>| -> Option<PathBuf> {
             let from = from?;
@@ -643,10 +760,24 @@ impl App {
         if d.is_some() {
             self.drill_path = d;
         }
+        if let (Some(to), Some((mask, tool))) = (&r, fill) {
+            write_fill_note(to, tool, &mask);
+        }
         if r.is_some() {
             self.route_path = r;
         }
         self.rotation = 0;
+    }
+
+    /// Which paths of a routing file as it is (not turned) are the fill, and the width of its tool.
+    pub(super) fn fill_of_file(&self, path: &Path) -> (Vec<bool>, f64) {
+        let plot = jobs::read_latin1(path).ok().and_then(|t| {
+            eh3d_routepro::hpgl::parse_limited(&t, self.route_segments(), &ReaderLimits::default())
+                .ok()
+        });
+        plot.map_or((Vec::new(), self.panel.fill_tool_mm), |(p, _)| {
+            fill_mask(path, &p, self.panel.fill_tool_mm)
+        })
     }
 
     /// Reads the drilling file, lets `f` change it (with the unit of its coordinates and the offset of the machine), writes it again and loads it.
@@ -687,7 +818,11 @@ impl App {
         true
     }
 
-    fn edit_route(&mut self, f: impl FnOnce(&mut eh3d_routepro::hpgl::Plot, (f64, f64))) -> bool {
+    /// The same for the routing file; `f` also has, for each path, whether it is a cut of the fill, and keeps it in step with the paths.
+    fn edit_route(
+        &mut self,
+        f: impl FnOnce(&mut eh3d_routepro::hpgl::Plot, &mut Vec<bool>, (f64, f64)),
+    ) -> bool {
         self.bake_rotation();
         let Some(path) = self.route_path.clone() else {
             return false;
@@ -705,7 +840,9 @@ impl App {
             .settings()
             .map_or((0.0, 0.0), |s| s.offset_mm);
         let was_empty = self.route.scene.paths.is_empty();
-        f(&mut plot, offset);
+        let (mut mask, tool) = fill_mask(&path, &plot, self.panel.fill_tool_mm);
+        f(&mut plot, &mut mask, offset);
+        mask.resize(plot.paths.len(), false);
         let Some(name) = path.file_name() else {
             return false;
         };
@@ -713,6 +850,7 @@ impl App {
         if std::fs::write(&out, rotated_plot_text(&plot, &identity())).is_err() {
             return false;
         }
+        write_fill_note(&out, tool, &mask);
         self.load_route(&out);
         if self.route.scene.paths.is_empty() {
             self.job_route = false;
@@ -731,19 +869,26 @@ impl App {
         let (tool, take) = (self.panel.fill_tool_mm, self.fill_on);
         self.push_undo();
         let mut done = false;
-        let written = self.edit_route(|p, _| {
+        let written = self.edit_route(|p, mask, _| {
+            if take {
+                // the cuts that are the fill, wherever a turn or a move has taken them
+                let was = mask.clone();
+                keep_paths(p, mask, |i, _| !was.get(i).copied().unwrap_or(false));
+                done = was.contains(&true);
+                return;
+            }
             let Some(fill) = fill_lines(p, tool).filter(|f| !f.is_empty()) else {
                 return;
             };
             let lines: std::collections::HashSet<(u8, Vec<(i32, i32)>)> =
                 fill.iter().map(|f| (f.pen, f.points.clone())).collect();
-            p.paths
-                .retain(|q| !lines.contains(&(q.pen, q.points.clone())));
-            if !take {
-                let mut all = fill;
-                all.append(&mut p.paths);
-                p.paths = all;
-            }
+            keep_paths(p, mask, |_, q| !lines.contains(&(q.pen, q.points.clone())));
+            let mut marks = vec![true; fill.len()];
+            marks.append(mask);
+            *mask = marks;
+            let mut all = fill;
+            all.append(&mut p.paths);
+            p.paths = all;
             done = true;
         });
         if written && done {
@@ -753,6 +898,53 @@ impl App {
             // nothing changed: the step is not one to come back from
             self.undo.pop();
             self.message = Some(no_fill_words(self.lang).to_string());
+        }
+    }
+
+    /// Mirrors the work on its own middle, left to right or top to bottom, for the second side of a board: both files about the same line, so
+    /// the holes and the paths stay on one another. It is an edit like any other: the original is never touched and it can be undone.
+    pub(crate) fn mirror_work(&mut self, left_right: bool) {
+        if self.design_locked() {
+            return;
+        }
+        let Some(b) = self.board() else { return };
+        let (cx, cy) = ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0);
+        self.push_undo();
+        // a coordinate of a file becomes `k - coordinate`, with `k` whole: nothing is rounded twice, and mirrored again it is where it was
+        let k =
+            move |off: f64, middle: f64, unit: f64| (2.0 * (middle - off) / unit).round() as i32;
+        let mut whole = true;
+        if self.drill_path.is_some() {
+            whole = self.edit_drill(|f, unit, off| {
+                let (kx, ky) = (k(off.0, cx, unit), k(off.1, cy, unit));
+                for h in &mut f.holes {
+                    if left_right {
+                        h.x_mil = kx.saturating_sub(h.x_mil);
+                    } else {
+                        h.y_mil = ky.saturating_sub(h.y_mil);
+                    }
+                }
+            });
+        }
+        if whole && self.route_path.is_some() {
+            whole = self.edit_route(|p, _, off| {
+                let u = eh3d_routepro::hpgl::UNIT_MM;
+                let (kx, ky) = (k(off.0, cx, u), k(off.1, cy, u));
+                for pt in p.paths.iter_mut().flat_map(|q| &mut q.points) {
+                    if left_right {
+                        pt.0 = kx.saturating_sub(pt.0);
+                    } else {
+                        pt.1 = ky.saturating_sub(pt.1);
+                    }
+                }
+            });
+        }
+        if whole {
+            self.clear_selection();
+            self.edited();
+        } else if let Some(before) = self.undo.pop() {
+            // one of the two could not be written again: neither is left mirrored
+            self.restore(before);
         }
     }
 
@@ -783,12 +975,8 @@ impl App {
             });
         }
         if !paths.is_empty() {
-            changed |= self.edit_route(|p, _| {
-                let mut i = 0;
-                p.paths.retain(|_| {
-                    i += 1;
-                    !paths.contains(&(i - 1))
-                });
+            changed |= self.edit_route(|p, mask, _| {
+                keep_paths(p, mask, |i, _| !paths.contains(&i));
             });
         }
         self.clear_selection();
@@ -809,7 +997,9 @@ impl App {
                 f.tools.retain(|t| *t != tool);
                 f.diameters.retain(|(t, _)| *t != tool);
             }),
-            Program::Route => self.edit_route(|p, _| p.paths.retain(|q| q.pen != tool)),
+            Program::Route => {
+                self.edit_route(|p, mask, _| keep_paths(p, mask, |_, q| q.pen != tool))
+            }
         };
         self.off_tools.retain(|x| *x != (prog, tool));
         self.start_at.retain(|x| *x != (prog, tool));
@@ -854,7 +1044,7 @@ impl App {
         }
         if !clip.paths.is_empty() {
             let before = self.route.base.paths.len();
-            changed |= self.edit_route(|p, off| {
+            changed |= self.edit_route(|p, _, off| {
                 let u = eh3d_routepro::hpgl::UNIT_MM;
                 for (pen, pts) in &clip.paths {
                     p.paths.push(eh3d_routepro::hpgl::Polyline {
@@ -965,6 +1155,72 @@ mod tests {
         assert!(!a.fill_on);
         assert_eq!(a.route.base.paths.len(), plain);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_fill_switch_stays_on_after_a_turn_and_takes_every_cut_away() {
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-fill-turn-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("common.plt");
+        std::fs::write(&file, COMMON_PLOT).unwrap();
+        for quarters in [1, 2, 3] {
+            let mut a = app();
+            a.open_path(&file);
+            let plain = a.route.base.paths.len();
+            a.panel.fill_tool_mm = 2.0;
+            a.act(Act::ToggleFill);
+            let filled = a.route.base.paths.len();
+            a.act(Act::Rotate(quarters));
+            assert!(a.fill_on, "turned {quarters}");
+            // an edit of the turned work keeps it too
+            a.act(Act::Mirror(true));
+            assert!(a.fill_on, "turned {quarters} and mirrored");
+            assert_eq!(a.route.base.paths.len(), filled);
+            a.act(Act::ToggleFill);
+            assert!(!a.fill_on, "{:?}", a.message);
+            assert_eq!(a.route.base.paths.len(), plain);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_fill_made_with_another_width_is_still_known_when_its_file_is_read_again() {
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-fill-again-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("common.plt");
+        std::fs::write(&file, COMMON_PLOT).unwrap();
+        let mut a = app();
+        a.open_path(&file);
+        let plain = a.route.base.paths.len();
+        a.panel.fill_tool_mm = 2.0;
+        a.act(Act::ToggleFill);
+        let written = a.route_path.clone().unwrap();
+        // another window, with the width it starts with, as when a job is taken up after a stop
+        let mut b = app();
+        b.open_path(&written);
+        assert!(b.fill_on);
+        assert_eq!(b.panel.fill_tool_mm, 2.0);
+        b.act(Act::ToggleFill);
+        assert_eq!(b.route.base.paths.len(), plain);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn mirrored_twice_the_work_is_where_it_was() {
+        let mut a = app();
+        let (holes, paths) = (a.drill.scene.holes.clone(), a.route.scene.paths.clone());
+        let before = a.board().unwrap();
+        for left_right in [true, false] {
+            a.act(Act::Mirror(left_right));
+            assert_ne!(a.drill.scene.holes, holes);
+            let after = a.board().unwrap();
+            assert!((after.0 - before.0).abs() < 0.1 && (after.3 - before.3).abs() < 0.1);
+            a.act(Act::Mirror(left_right));
+            for (h, was) in a.drill.scene.holes.iter().zip(&holes) {
+                assert!((h.x_mm - was.x_mm).abs() < 0.06 && (h.y_mm - was.y_mm).abs() < 0.06);
+            }
+            assert_eq!(a.route.scene.paths.len(), paths.len());
+        }
     }
 
     #[test]

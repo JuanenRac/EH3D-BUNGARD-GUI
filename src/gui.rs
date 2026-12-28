@@ -217,6 +217,8 @@ enum Act {
     ToggleTabs,
     /// The closed shapes of the routing file are filled with straight cuts, or the fill is taken away.
     ToggleFill,
+    /// The work is mirrored on its own middle: left to right (`true`) or top to bottom.
+    Mirror(bool),
     /// A drop-down list opens (or closes) and one of its rows is chosen.
     ComboOpen(ComboId),
     ComboPick(usize),
@@ -1095,6 +1097,12 @@ impl App {
             format!("loading the routing file {}", path.display()),
         );
         self.route_path = Some(path.to_path_buf());
+        // which paths are the fill is told by the file as it is, not by its turned copy, where the cuts no longer lie flat
+        let (fill, fill_tool) = self.fill_of_file(path);
+        self.fill_on = fill.contains(&true);
+        if self.fill_on {
+            self.panel.fill_tool_mm = fill_tool;
+        }
         let turned = self.source_for(path, false);
         let path = turned.as_path();
         self.route.engine.load(path);
@@ -1113,9 +1121,6 @@ impl App {
             .engine
             .settings()
             .map_or((0.0, 0.0), |s| s.offset_mm);
-        self.fill_on = plot
-            .as_ref()
-            .is_some_and(|p| edit::fill_present(p, self.panel.fill_tool_mm));
         if let Some(p) = plot {
             self.route.scene = jobs::scene_from_plot(&p, self.table);
             self.route.offset = offset;
@@ -2062,6 +2067,7 @@ impl App {
                 a,
                 Act::ToggleTabs
                     | Act::ToggleFill
+                    | Act::Mirror(_)
                     | Act::PanelMode(_)
                     | Act::BoardSwap
                     | Act::Rotate(_)
@@ -2221,6 +2227,7 @@ impl App {
             Act::ResumeContinue => self.resume_job(),
             Act::ResumeCancel => self.resume_cancel(),
             Act::ToggleFill => self.toggle_fill(),
+            Act::Mirror(left_right) => self.mirror_work(left_right),
             Act::ToggleTabs => {
                 self.panel.tabs_on = !self.panel.tabs_on;
                 self.saved = false;

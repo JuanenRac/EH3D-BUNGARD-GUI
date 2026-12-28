@@ -215,6 +215,8 @@ enum Act {
     ResumeCancel,
     /// The outside of the panel is routed with tabs, or through.
     ToggleTabs,
+    /// The closed shapes of the routing file are filled with straight cuts, or the fill is taken away.
+    ToggleFill,
     /// A drop-down list opens (or closes) and one of its rows is chosen.
     ComboOpen(ComboId),
     ComboPick(usize),
@@ -380,6 +382,8 @@ pub struct App {
     browser: Option<Browser>,
     panel: PanelCfg,
     panel_applied: Option<(u32, u32, (f64, f64))>,
+    /// The routing file on the table holds the fill of its closed shapes (off until it is asked for).
+    fill_on: bool,
     saved: bool,
     view2d: Nav2,
     view3d: Nav3,
@@ -660,6 +664,7 @@ impl App {
             browser: None,
             panel: PanelCfg::default(),
             panel_applied: None,
+            fill_on: false,
             saved: false,
             view2d: Nav2::default(),
             view3d: Nav3::default(),
@@ -1108,6 +1113,9 @@ impl App {
             .engine
             .settings()
             .map_or((0.0, 0.0), |s| s.offset_mm);
+        self.fill_on = plot
+            .as_ref()
+            .is_some_and(|p| edit::fill_present(p, self.panel.fill_tool_mm));
         if let Some(p) = plot {
             self.route.scene = jobs::scene_from_plot(&p, self.table);
             self.route.offset = offset;
@@ -2053,6 +2061,7 @@ impl App {
             && matches!(
                 a,
                 Act::ToggleTabs
+                    | Act::ToggleFill
                     | Act::PanelMode(_)
                     | Act::BoardSwap
                     | Act::Rotate(_)
@@ -2211,6 +2220,7 @@ impl App {
             Act::LevelClear => self.level_clear(),
             Act::ResumeContinue => self.resume_job(),
             Act::ResumeCancel => self.resume_cancel(),
+            Act::ToggleFill => self.toggle_fill(),
             Act::ToggleTabs => {
                 self.panel.tabs_on = !self.panel.tabs_on;
                 self.saved = false;

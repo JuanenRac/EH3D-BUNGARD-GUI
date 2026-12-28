@@ -300,6 +300,12 @@ impl Options {
                     if c == 0 || r == 0 {
                         return Err("--panel needs COLUMNS,ROWS of 1 or more".to_string());
                     }
+                    if u64::from(c) * u64::from(r) > crate::recovery::MAX_COPIES {
+                        return Err(format!(
+                            "--panel takes at most {} copies",
+                            crate::recovery::MAX_COPIES
+                        ));
+                    }
                     o.panel = Some((c, r));
                 }
                 "--measure" => o.measure = true,
@@ -502,6 +508,8 @@ mod tests {
             "--tab -1",
             "--panel 0,2",
             "--panel 2,0",
+            "--panel 101,100",
+            "--panel 4294967295,4294967295",
             "--panel 2",
             "--zoom 0",
             "--zoom -1",

@@ -42,6 +42,23 @@ pub struct Recovery {
 /// The most copies of a board in the panel of a job that is gone on from.
 pub const MAX_COPIES: u64 = 10_000;
 
+/// The most holes and points of paths that all the copies of a panel hold together: more would stop the window.
+pub const MAX_PANEL_ITEMS: u64 = 1_000_000;
+
+/// The columns and rows of a panel cut down to what can be made of a board of `items` holes and points: at most [`MAX_COPIES`] copies and
+/// [`MAX_PANEL_ITEMS`] in all, never less than one copy. The columns are kept first.
+pub fn capped_copies(columns: u32, rows: u32, items: usize) -> (u32, u32) {
+    let most = MAX_COPIES
+        .min(MAX_PANEL_ITEMS / (items as u64).max(1))
+        .max(1);
+    let (columns, rows) = (u64::from(columns.max(1)), u64::from(rows.max(1)));
+    if columns.saturating_mul(rows) <= most {
+        return (columns as u32, rows as u32);
+    }
+    let columns = columns.min(most);
+    (columns as u32, rows.min(most / columns).max(1) as u32)
+}
+
 /// A fingerprint (FNV-1a, 64 bits) of the content of some files and of a text that describes the settings; empty files are read as nothing.
 pub fn fingerprint(files: &[&Path], settings: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -179,6 +196,15 @@ impl Recovery {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_panel_is_cut_down_to_what_can_be_made() {
+        assert_eq!(capped_copies(3, 2, 100), (3, 2));
+        assert_eq!(capped_copies(0, 0, 0), (1, 1));
+        assert_eq!(capped_copies(u32::MAX, u32::MAX, 1), (10_000, 1));
+        assert_eq!(capped_copies(99, 99, 1_000), (99, 10));
+        assert_eq!(capped_copies(5, 5, 5_000_000), (1, 1));
+    }
 
     fn sample() -> Recovery {
         Recovery {

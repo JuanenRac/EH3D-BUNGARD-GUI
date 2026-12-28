@@ -36,6 +36,7 @@ pub(crate) enum Field {
     TableD,
     TabCount,
     TabWidth,
+    FillTool,
     LevCols,
     LevRows,
     /// The window of the bar of the tool changer: the first and the last tool (X, Y, Z), the number of places, the lengths and the way in.
@@ -135,6 +136,8 @@ pub(crate) struct PanelCfg {
     pub tab_count: u32,
     pub tab_width: f64,
     pub tab_place: TabPlacement,
+    /// The diameter of the tool of the fill, in mm; two lines of the fill are half of it apart.
+    pub fill_tool_mm: f64,
 }
 
 impl PanelCfg {
@@ -159,6 +162,7 @@ impl Default for PanelCfg {
             tab_count: 2,
             tab_width: 3.0,
             tab_place: TabPlacement::Even,
+            fill_tool_mm: 1.0,
         }
     }
 }
@@ -676,6 +680,21 @@ impl App {
 
     /// The columns, the rows and the distance between copies, as the mode and the spacing say.
     pub(crate) fn panel_plan(&self) -> (u32, u32, (f64, f64)) {
+        let (columns, rows, pitch) = self.panel_asked();
+        let items = self.drill.base.holes.len()
+            + self
+                .route
+                .base
+                .paths
+                .iter()
+                .map(|p| p.points.len())
+                .sum::<usize>();
+        let (columns, rows) = crate::recovery::capped_copies(columns, rows, items);
+        (columns, rows, pitch)
+    }
+
+    /// The panel as the window asks for it, before it is cut down to what can be made.
+    fn panel_asked(&self) -> (u32, u32, (f64, f64)) {
         let c = self.panel;
         // a copy is a whole board (the size chosen, or the design with its margin): the copies are a board and the gap apart, so the panel is as wide as the boards
         // and the gaps it is made of, and the board that the views draw for one copy never overlaps the next
@@ -722,6 +741,10 @@ impl App {
     /// The copies of the panel are drawn and the job will make them.
     pub(crate) fn apply_panel(&mut self) {
         let (c, r, pitch) = self.panel_plan();
+        let (asked_c, asked_r, _) = self.panel_asked();
+        if (asked_c, asked_r) != (c, r) {
+            self.message = Some(edit::capped_words(self.lang, c, r));
+        }
         let many = c * r > 1;
         let before = self.panel_applied;
         self.panel_applied = many.then_some((c, r, pitch));
@@ -786,6 +809,7 @@ impl App {
                     | Field::SpacingY
                     | Field::TabCount
                     | Field::TabWidth
+                    | Field::FillTool
             )
         {
             return;
@@ -840,6 +864,14 @@ impl App {
                 self.panel.tab_count = (self.panel.tab_count as f64 + d).clamp(1.0, 20.0) as u32
             }
             Field::TabWidth => self.panel.tab_width = (self.panel.tab_width + dl).clamp(0.5, 50.0),
+            Field::FillTool => {
+                // the width of the fill on the table stays what it was made with
+                if !self.fill_on {
+                    let next = ((self.panel.fill_tool_mm + d) * 10.0).round() / 10.0;
+                    self.panel.fill_tool_mm = next.clamp(0.1, 20.0);
+                }
+                return;
+            }
             Field::TableW | Field::TableD => {
                 let (w, h) = (self.table.width_mm, self.table.depth_mm);
                 let new = if f == Field::TableW {
@@ -1571,6 +1603,35 @@ impl App {
                         true,
                     );
                 }
+                // the fill of the closed shapes of the routing file, and the width of its tool
+                cv.chip(
+                    x + 30.0,
+                    y + 690.0,
+                    330.0,
+                    44.0,
+                    edit::fill_words(self.lang),
+                    self.fill_on,
+                    Act::ToggleFill,
+                );
+                for (dx, label, step) in [(370.0, "-", -0.1), (478.0, "+", 0.1)] {
+                    cv.chip(
+                        x + dx,
+                        y + 690.0,
+                        46.0,
+                        44.0,
+                        label,
+                        false,
+                        Act::Adjust(Field::FillTool, step),
+                    );
+                }
+                cv.text(
+                    x + 447.0,
+                    y + 722.0,
+                    Align2::CENTER_BOTTOM,
+                    &format!("{:.1}", self.panel.fill_tool_mm),
+                    18.0,
+                    col(if self.fill_on { t.dim } else { t.text }),
+                );
                 cv.chip(
                     x + 540.0,
                     y + 690.0,

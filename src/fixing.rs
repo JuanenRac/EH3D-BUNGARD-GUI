@@ -31,7 +31,8 @@ pub fn mirror_axis(
         if size < MIN_PIN_MM {
             continue;
         }
-        let (pins, rest): (Vec<_>, Vec<_>) = holes.iter().partition(|h| (h.2 - size).abs() < 0.005);
+        let (pins, rest): (Vec<&(f64, f64, f64)>, Vec<&(f64, f64, f64)>) =
+            holes.iter().partition(|h| (h.2 - size).abs() < 0.005);
         if pins.len() < 2 || pins.len() > 6 {
             continue;
         }

@@ -102,14 +102,14 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-COMMON
-          ref: b41ad1ddc5edf3eecb81cab9f36e36161dd77559 # EH3D-COMMON, the shared notice of a new version
+          ref: bff3e58349508c9bded1ea4685acf5ab64049b09
           path: EH3D-COMMON
       - name: Check out the sibling EH3D-CORE-LIBS (a path dependency of EH3D-ROUTEPRO)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-CORE-LIBS
-          ref: v0.2.3
+          ref: v0.2.4
           path: EH3D-CORE-LIBS
       - name: Check out the sibling EH3D-DRILLPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

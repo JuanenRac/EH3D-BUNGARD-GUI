@@ -964,11 +964,11 @@ dependencies = [
 
 [[package]]
 name = "eh3d-parser-common"
-version = "0.2.3"
+version = "0.2.4"
 
 [[package]]
 name = "eh3d-parser-hpgl"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "eh3d-parser-common",
 ]

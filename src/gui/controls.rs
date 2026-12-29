@@ -363,6 +363,7 @@ impl App {
         }
         self.estop = true;
         self.stop_job();
+        self.hand_stop();
         // the machine moved by hand stops too, and a question that waits is dropped
         self.jog_abort();
         self.jog_ui.ask = None;
@@ -409,6 +410,10 @@ pub(crate) enum Icon {
     Update,
     /// A cross of four arrows: the panel that moves the machine.
     Jog,
+    /// A plus sign: the window that adds by hand.
+    Plus,
+    /// A spindle with its bit: the window of the spindle and the tool changer.
+    Spindle,
 }
 
 impl Cv<'_> {
@@ -757,6 +762,8 @@ mod tests {
                 extra::Modal::InspectTune,
                 extra::Modal::Rack,
                 extra::Modal::Bar,
+                extra::Modal::Add,
+                extra::Modal::Hand,
             ] {
                 screens.push((format!("{m:?}"), Some(m), Screen::Viewer));
             }
@@ -1009,6 +1016,8 @@ mod tests {
             extra::Modal::InspectTune,
             extra::Modal::Bar,
             extra::Modal::DrillFormat,
+            extra::Modal::Add,
+            extra::Modal::Hand,
         ] {
             a.screen = Screen::Viewer;
             a.show_modal(m);

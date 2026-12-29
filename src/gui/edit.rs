@@ -613,7 +613,7 @@ impl App {
         }
     }
 
-    fn push_undo(&mut self) {
+    pub(super) fn push_undo(&mut self) {
         let s = self.snapshot();
         self.undo.push(s);
         self.redo.clear();
@@ -622,11 +622,25 @@ impl App {
         }
     }
 
-    fn restore(&mut self, s: Snapshot) {
+    pub(super) fn restore(&mut self, s: Snapshot) {
+        let (had_drill, had_route) = (self.drill_path.is_some(), self.route_path.is_some());
         self.drill_path = s.drill;
         self.route_path = s.route;
         self.rotation = s.rotation;
+        // a job that had no file of one kind before something was added to it: going back leaves that side empty
+        if had_drill && self.drill_path.is_none() {
+            self.drill.scene = Scene::new(self.table);
+            self.drill.base = Scene::new(self.table);
+            self.job_drill = false;
+        }
+        if had_route && self.route_path.is_none() {
+            self.route.scene = Scene::new(self.table);
+            self.route.base = Scene::new(self.table);
+            self.job_route = false;
+        }
         self.reload_jobs();
+        self.job_drill |= !had_drill && self.drill_path.is_some();
+        self.job_route |= !had_route && self.route_path.is_some();
         self.clear_selection();
         self.saved = false;
     }
@@ -729,7 +743,7 @@ impl App {
     }
 
     /// A folder of its own for the next file written by an edit.
-    fn edit_dir(&mut self) -> PathBuf {
+    pub(super) fn edit_dir(&mut self) -> PathBuf {
         // the folder is the program's own (two windows, or two tests, never write the same file)
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         self.edit_serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst) as u32;
@@ -781,7 +795,7 @@ impl App {
     }
 
     /// Reads the drilling file, lets `f` change it (with the unit of its coordinates and the offset of the machine), writes it again and loads it.
-    fn edit_drill(
+    pub(super) fn edit_drill(
         &mut self,
         f: impl FnOnce(&mut eh3d_drillpro::ncd::DrillFile, f64, (f64, f64)),
     ) -> bool {
@@ -819,7 +833,7 @@ impl App {
     }
 
     /// The same for the routing file; `f` also has, for each path, whether it is a cut of the fill, and keeps it in step with the paths.
-    fn edit_route(
+    pub(super) fn edit_route(
         &mut self,
         f: impl FnOnce(&mut eh3d_routepro::hpgl::Plot, &mut Vec<bool>, (f64, f64)),
     ) -> bool {
@@ -901,14 +915,37 @@ impl App {
         }
     }
 
-    /// Mirrors the work on its own middle, left to right or top to bottom, for the second side of a board: both files about the same line, so
-    /// the holes and the paths stay on one another. It is an edit like any other: the original is never touched and it can be undone.
+    /// Mirrors the work, left to right or top to bottom, for the second side of a board: about the line of the fixing holes when the job has
+    /// them (see [`crate::fixing`]) and else on its own middle. Both files about the same line, so the holes and the paths stay on one
+    /// another. It is an edit like any other: the original is never touched and it can be undone.
     pub(crate) fn mirror_work(&mut self, left_right: bool) {
         if self.design_locked() {
             return;
         }
         let Some(b) = self.board() else { return };
-        let (cx, cy) = ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0);
+        let holes: Vec<(f64, f64, f64)> = self
+            .drill
+            .base
+            .holes
+            .iter()
+            .map(|h| (h.x_mm, h.y_mm, h.diameter_mm))
+            .collect();
+        let cuts: Vec<(f64, f64)> = self
+            .route
+            .base
+            .paths
+            .iter()
+            .flat_map(|p| p.points.iter().copied())
+            .collect();
+        let pins = crate::fixing::mirror_axis(&holes, &cuts, left_right);
+        let (mut cx, mut cy) = ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0);
+        if let Some(axis) = pins {
+            if left_right {
+                cx = axis;
+            } else {
+                cy = axis;
+            }
+        }
         self.push_undo();
         // a coordinate of a file becomes `k - coordinate`, with `k` whole: nothing is rounded twice, and mirrored again it is where it was
         let k =
@@ -942,6 +979,14 @@ impl App {
         if whole {
             self.clear_selection();
             self.edited();
+            if self.message.is_none() {
+                let said = if pins.is_some() {
+                    crate::tool_text::mirrored_on_pins(self.lang)
+                } else {
+                    crate::tool_text::mirrored_on_middle(self.lang)
+                };
+                self.message = Some(said.to_string());
+            }
         } else if let Some(before) = self.undo.pop() {
             // one of the two could not be written again: neither is left mirrored
             self.restore(before);
@@ -949,7 +994,7 @@ impl App {
     }
 
     /// What has to be done after an edit so that everything shows the new job.
-    fn edited(&mut self) {
+    pub(super) fn edited(&mut self) {
         self.saved = false;
         self.refit_table();
         self.apply_panel();

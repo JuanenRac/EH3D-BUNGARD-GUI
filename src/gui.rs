@@ -33,6 +33,7 @@ use crate::jobs;
 use crate::launcher::{self, Choice, Machine, Program, Settings};
 use crate::machines;
 
+mod addobject;
 mod bar;
 mod board;
 mod catalogue;
@@ -43,6 +44,7 @@ mod edit;
 mod extra;
 mod fleet;
 mod frame;
+mod handpanel;
 mod head;
 mod hudinfo;
 mod icons;
@@ -64,10 +66,12 @@ mod slotswin;
 mod spindle3d;
 mod update;
 mod view2d;
+use addobject::{AddForm, AddKind};
 use board::BoardPick;
 use combo::{Combo, ComboId};
 use controls::{apply_visuals, Icon};
 use extra::{Field, Modal, Nav2, Nav3, PanelCfg, PanelMode, Zone};
+use handpanel::{HandAsk, HandUi};
 use jogpanel::{JogAct, JogUi};
 use numedit::{EditTarget, NumEdit};
 use opener::Browser;
@@ -219,6 +223,18 @@ enum Act {
     ToggleFill,
     /// The work is mirrored on its own middle: left to right (`true`) or top to bottom.
     Mirror(bool),
+    /// The window that adds by hand: what is added, the tool of its cut (the one before or after) and the button that adds it.
+    AddKind(AddKind),
+    AddPen(i8),
+    AddGo,
+    /// The window of the spindle and the tool changer: the speed (slower or faster), a start that is asked about first and its answer,
+    /// the pause, the spindle off and the stop.
+    HandRpm(i8),
+    HandAsk(HandAsk),
+    HandAnswer(bool),
+    HandPause,
+    HandOff,
+    HandStop,
     /// A drop-down list opens (or closes) and one of its rows is chosen.
     ComboOpen(ComboId),
     ComboPick(usize),
@@ -557,6 +573,9 @@ pub struct App {
     bar_drag: Option<Bar>,
     /// The panel that moves the machine by hand.
     jog_ui: JogUi,
+    /// What the window that adds by hand holds, and what runs from the window of the spindle and the changer.
+    add_form: AddForm,
+    hand: HandUi,
     /// What is logged of the window and of the state of the program (see `diag`).
     diag: diag::Diag,
 }
@@ -792,6 +811,8 @@ impl App {
             bars: Vec::new(),
             bar_drag: None,
             jog_ui: JogUi::new(jog_path),
+            add_form: AddForm::default(),
+            hand: HandUi::default(),
             diag: diag::Diag::new(settings_log_beat),
         };
         let examples = app.base_dir.join("examples");
@@ -1416,6 +1437,11 @@ impl App {
         if self.restart_blocks() || self.check_refused() {
             return;
         }
+        // the spindle or the try of the changer started by hand has the machine
+        if self.hand_busy() {
+            self.message = Some(crate::tool_text::busy(self.lang).to_string());
+            return;
+        }
         // a job on the server that has not been seen to end keeps the machine, and so does one that waits for the head
         if self.home_wait.is_some() || self.server_unsettled() || self.refuse_under_estop() {
             return;
@@ -1728,6 +1754,9 @@ impl App {
             self.rack_cancel();
             self.jog_stop_moving();
         } else if self.modal.is_some() {
+            if self.modal == Some(Modal::Hand) {
+                self.hand_stop();
+            }
             self.modal = None;
         } else {
             if self.job_busy() || self.stage_wait {
@@ -1790,6 +1819,7 @@ impl App {
 
     /// Advances the engine and takes from it what the views show.
     fn tick(&mut self) {
+        self.hand_tick();
         self.slots_sync();
         self.carry_follow();
         self.fleet_tick();
@@ -2068,6 +2098,7 @@ impl App {
                 Act::ToggleTabs
                     | Act::ToggleFill
                     | Act::Mirror(_)
+                    | Act::AddGo
                     | Act::PanelMode(_)
                     | Act::BoardSwap
                     | Act::Rotate(_)
@@ -2228,6 +2259,15 @@ impl App {
             Act::ResumeCancel => self.resume_cancel(),
             Act::ToggleFill => self.toggle_fill(),
             Act::Mirror(left_right) => self.mirror_work(left_right),
+            Act::AddKind(k) => self.add_kind(k),
+            Act::AddPen(d) => self.add_pen(d),
+            Act::AddGo => self.add_go(),
+            Act::HandRpm(d) => self.hand_rpm(d),
+            Act::HandAsk(a) => self.hand_ask(a),
+            Act::HandAnswer(yes) => self.hand_answer(yes),
+            Act::HandPause => self.hand_pause(),
+            Act::HandOff => self.hand_off(),
+            Act::HandStop => self.hand_stop(),
             Act::ToggleTabs => {
                 self.panel.tabs_on = !self.panel.tabs_on;
                 self.saved = false;
@@ -2319,6 +2359,7 @@ impl App {
                 _ => {}
             },
             Act::Stop => {
+                self.hand_stop();
                 self.stop_job();
                 self.jog_stop_moving();
             }
@@ -4849,6 +4890,9 @@ impl eframe::App for App {
         });
         self.files_dropped(dropped);
         self.tick();
+        if self.hand_busy() {
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
         let shot_file = self
             .shot
             .as_ref()
@@ -4887,6 +4931,9 @@ impl eframe::App for App {
         }
         if self.modal == Some(Modal::Settings) && self.settings_tab == 2 {
             self.sound_fields(&ctx);
+        }
+        if self.modal == Some(Modal::Add) {
+            self.add_fields(&ctx);
         }
         self.edit_overlay(&ctx);
         let mut clicked: Option<Pos2> = None;

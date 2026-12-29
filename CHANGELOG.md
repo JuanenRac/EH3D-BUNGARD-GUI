@@ -7,7 +7,13 @@ All notable changes to this project are documented here.
 ### Added
 
 - **Mirror the work for the second side of a board (tried only in tests, not on a machine):** two buttons in the Panelization window mirror drilling and routing together on their own middle, left to right or top to bottom; it is an edit that can be undone and the original files are not touched. Words in the eight languages (not reviewed by a native speaker). Tests in `src/gui/edit.rs`.
+- **Add a hole, a line or a text by hand (tried only in tests, not on a machine):** a window reached from the plan view types them in by position; a text is milled with a stroke font of its own (capitals, figures and the accented letters of the western languages). It is an edit like any other: the files of the job are written again in a folder of their own, the originals are not touched and Undo takes it back. Words in the eight languages (not reviewed by a native speaker). Tests in `src/strokefont.rs` and `src/gui/addobject.rs`.
+- **Spindle and tool changer by hand (tried only against the simulator, never on a machine):** a window switches the spindle on and tries the changer at the places of the rack. Every start is asked about first; Pause, Stop, Esc, the emergency button and closing the window halt it; no job starts while it runs; and it is off without a real connection, and through the EH3D server. Words in the eight languages (not reviewed by a native speaker). Tests in `src/handtool.rs` and `src/gui/handpanel.rs`.
 - **Fill the closed shapes of a routing file (off until asked; tried only in tests, not on a machine):** a switch in the Panelization window fills them with straight cuts, even-odd so a shape inside another stays, with the centre of the tool never closer to an outline than its radius; it can be taken away or undone, and the original file is not touched. The width of the tool is set beside it. Words in the eight languages (not reviewed by a native speaker). Tests in `src/gui/edit.rs`.
+
+### Changed
+
+- **The mirror for the second side turns on the fixing holes of the job (changes behaviour; tried only in tests, not on a machine):** when the job has two to six holes of one size outside everything else, placed so that they fall on each other when turned over, the mirror uses the line through their middle and says so; without them it uses the middle of the work, as before. The holes are recognised by their place and size, as the drill file does not mark them. Tests in `src/fixing.rs`.
 
 ### Fixed
 

@@ -3024,9 +3024,14 @@ impl App {
         }
         // an open drop-down list is over everything, and the rest of the window waits while it is open
         self.paint_combo(&mut cv);
-        if let Some(m) = &self.message {
+        // a message first; with nothing to say, the line about a new version (only after a look found one)
+        let notice = match &self.message {
+            Some(m) => Some((m.clone(), col(t.danger))),
+            None => self.upd_notice().map(|n| (n, col(t.ok))),
+        };
+        if let Some(note) = notice {
             // in the viewer the notice goes in the zone the card under the views keeps for it; on the other screens, in a strip at the foot
-            let notes = [(m.clone(), col(t.danger))];
+            let notes = [note];
             if self.screen == Screen::Viewer {
                 let zone = hudinfo::hud_layout()
                     .warn

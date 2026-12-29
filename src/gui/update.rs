@@ -10,6 +10,7 @@
 use super::extra::wrap;
 use super::*;
 use crate::updates as up;
+use eh3d_update_notice::words;
 
 /// The file the update would replace: the running program (a test never gets to touch it).
 pub(super) fn program_to_replace() -> Option<PathBuf> {
@@ -73,6 +74,20 @@ impl App {
             self.settings.updates_last_check = up::now();
             self.remember_settings();
         }
+    }
+
+    /// The line for the main window when a look found a later version than this one. Nothing before a look, with updates switched off, with a window open or
+    /// while a job runs.
+    pub(super) fn upd_notice(&self) -> Option<String> {
+        if !self.settings.updates_enabled || self.modal.is_some() || self.running.is_some() {
+            return None;
+        }
+        let version = self.upd.lock().ok()?.release.as_ref()?.version.clone();
+        if !up::is_newer(&version, env!("CARGO_PKG_VERSION")) {
+            return None;
+        }
+        let lang = eh3d_i18n::Lang::from_code(self.lang.code()).unwrap_or(eh3d_i18n::Lang::En);
+        Some(words::available(lang, &version, self.tr(Text::UpdTitle)))
     }
 
     pub(super) fn upd_check(&mut self) {

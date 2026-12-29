@@ -2918,6 +2918,33 @@ EOF
     }
 
     #[test]
+    fn the_main_window_tells_of_a_new_version_only_after_a_look_found_one() {
+        let mut a = app();
+        let found = |version: &str| crate::updates::Release {
+            tag: format!("v{version}"),
+            version: version.to_string(),
+            notes: Vec::new(),
+            page: String::new(),
+            package: None,
+        };
+        // no look yet, and the start does not look unless asked
+        a.upd_start();
+        assert!(!a.upd.lock().unwrap().busy);
+        assert_eq!(a.upd_notice(), None);
+        // the version that is running is not news
+        a.upd.lock().unwrap().release = Some(found(env!("CARGO_PKG_VERSION")));
+        assert_eq!(a.upd_notice(), None);
+        a.upd.lock().unwrap().release = Some(found("999.0.0"));
+        assert!(a.upd_notice().is_some_and(|n| n.contains("999.0.0")));
+        // switched off, or with a window open, nothing is said
+        a.show_modal(extra::Modal::Update);
+        assert_eq!(a.upd_notice(), None);
+        a.modal = None;
+        a.act(Act::UpdAllow);
+        assert_eq!(a.upd_notice(), None);
+    }
+
+    #[test]
     fn no_way_of_starting_a_job_works_while_the_emergency_stop_is_on() {
         let mut a = app();
         a.estop = true;

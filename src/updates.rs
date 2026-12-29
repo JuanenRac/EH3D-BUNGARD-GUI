@@ -95,26 +95,8 @@ type Done<T> = Result<T, Failure>;
 
 // ---- versions and names
 
-/// The numbers of a version (`0.2.0`, `v0.8.0.1`): one to four parts.
-pub fn version_parts(v: &str) -> Option<Vec<u64>> {
-    let v = v.trim().trim_start_matches(['v', 'V']);
-    let parts: Vec<u64> = v
-        .split('.')
-        .map(|p| p.parse::<u64>().ok())
-        .collect::<Option<_>>()?;
-    (1..=4).contains(&parts.len()).then_some(parts)
-}
-
-/// Whether `new` is a later version than `current` (a part that is missing counts as zero). A version that cannot be read is never later.
-pub fn is_newer(new: &str, current: &str) -> bool {
-    let (Some(mut a), Some(mut b)) = (version_parts(new), version_parts(current)) else {
-        return false;
-    };
-    let n = a.len().max(b.len());
-    a.resize(n, 0);
-    b.resize(n, 0);
-    a > b
-}
+/// How versions are read and compared, and which addresses may be used: the same rules as the notice of a new version that the programs share.
+pub use eh3d_update_notice::release::{address_allowed, is_newer, version_parts};
 
 /// The word of this system in the names of the packages, `None` when the release has no package for it.
 pub fn platform_label() -> Option<&'static str> {
@@ -212,55 +194,6 @@ pub struct Release {
     pub page: String,
     /// `None` when the release carries no package for this system.
     pub package: Option<Package>,
-}
-
-/// Whether an address may be used: `https`, or plain `http` only towards this same computer and only when the API address is also of this computer (the tests
-/// and a local mirror).
-pub fn address_allowed(url: &str, api_url: &str) -> bool {
-    // The authority is read the way a browser reads it: it ends at the first `/`, `?` or `#`, and anything that
-    // could hide another host (a user name before `@`, a `%` escape, a space or a control character) makes the address not local.
-    fn local(u: &str) -> bool {
-        let Some(rest) = u.strip_prefix("http://") else {
-            return false;
-        };
-        // a `\` is read as a `/` by a browser and as part of a name by other readers: an address with one is not trusted
-        if u.chars()
-            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
-        {
-            return false;
-        }
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-        if authority.contains(['@', '%']) {
-            return false;
-        }
-        let (host, port) = if let Some(h) = authority.strip_prefix('[') {
-            let Some((host, after)) = h.split_once(']') else {
-                return false;
-            };
-            if after.is_empty() {
-                (host, None)
-            } else if let Some(port) = after.strip_prefix(':') {
-                (host, Some(port))
-            } else {
-                return false;
-            }
-        } else {
-            match authority.split_once(':') {
-                Some((host, port)) => (host, Some(port)),
-                None => (authority, None),
-            }
-        };
-        // a port is one to five digits that fit 16 bits; an empty one (`host:`) is not an address to trust
-        let port_ok = match port {
-            None => true,
-            Some(p) => {
-                !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok()
-            }
-        };
-        port_ok && matches!(host, "127.0.0.1" | "localhost" | "::1")
-    }
-    url.starts_with("https://")
-        || (local(url) && (local(api_url) || api_url.starts_with("https://")))
 }
 
 /// Reads the answer of the API. `label` is the system whose package is wanted. A draft or a pre-release is not a release to update to.

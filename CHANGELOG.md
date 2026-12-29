@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The main window says when there is a new version (tried only in tests):** when a look, the one asked for at the start (off by default) or the one of the updates window, finds a later version, a line on the main window tells it and names that window. Nothing is looked for or installed because of this line. It uses the notice that the programs share (`eh3d-update-notice`) for the rules of versions and addresses and for the words in the eight languages (not reviewed by a native speaker). Test in `src/gui/controls.rs`.
+
 ## [0.4.9] - Add holes, lines and text by hand, spindle and tool changer tests with confirmation, mirroring (not tried on a machine)
 
 ### Added

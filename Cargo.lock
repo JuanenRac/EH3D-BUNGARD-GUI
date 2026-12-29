@@ -840,11 +840,13 @@ dependencies = [
  "eh3d-bungard-formats",
  "eh3d-drillpro",
  "eh3d-fleet",
+ "eh3d-i18n",
  "eh3d-inspect",
  "eh3d-levelling",
  "eh3d-materials",
  "eh3d-routepro",
  "eh3d-serverclient",
+ "eh3d-update-notice",
  "eh3d-view",
  "flate2",
  "jpeg-decoder",
@@ -861,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-common"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "chrono",
  "eh3d-container",
@@ -936,6 +938,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "eh3d-i18n"
+version = "0.0.1"
+
+[[package]]
 name = "eh3d-inspect"
 version = "0.0.1"
 dependencies = [
@@ -978,11 +984,13 @@ dependencies = [
  "eh3d-diagnostic",
  "eh3d-filekind",
  "getrandom 0.4.3",
+ "libc",
  "rpassword",
  "serde",
  "serde_json",
  "sha2",
  "thiserror 2.0.21",
+ "unicode-normalization",
  "zeroize",
 ]
 
@@ -1027,6 +1035,17 @@ version = "0.0.1"
 dependencies = [
  "eh3d-bungard-formats",
  "eh3d-view",
+]
+
+[[package]]
+name = "eh3d-update-notice"
+version = "0.0.1"
+dependencies = [
+ "eh3d-i18n",
+ "ring",
+ "serde_json",
+ "sha2",
+ "ureq",
 ]
 
 [[package]]

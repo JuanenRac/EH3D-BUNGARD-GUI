@@ -487,7 +487,7 @@ mod tests {
         link(a);
         a.act(Act::HandAsk(HandAsk::Spindle));
         assert_eq!(a.hand.ask, Some(HandAsk::Spindle), "{:?}", a.hand.note);
-        assert!(a.hand.session.is_none(), "nothing starts before the yes");
+        assert!(!a.hand_busy(), "nothing starts before the yes");
         a.act(Act::HandAnswer(true));
         wait_for(a, HandState::Running);
     }

@@ -142,7 +142,7 @@ mod tests {
         // two sizes that ask for two lines
         let mut two = holes;
         two.extend([(5.0, 25.0, 3.0), (55.0, 25.0, 3.0)]);
-        two.extend([(4.0, 35.0, 4.0), (60.0, 35.0, 4.0)]);
+        two.extend([(32.0, 4.0, 4.0), (32.0, 46.0, 4.0)]);
         assert_eq!(mirror_axis(&two, &others, true), None);
     }
 }

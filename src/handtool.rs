@@ -427,7 +427,12 @@ mod tests {
     #[test]
     fn the_try_of_the_changer_visits_the_rack_and_ends() {
         let (link, sent) = recorder();
-        let s = HandSession::start(Some(link), ConnectionConfig::default(), changer_job(2));
+        // the simulator has no reference switches: the searches are sent in full
+        let config = ConnectionConfig {
+            home_signal: false,
+            ..Default::default()
+        };
+        let s = HandSession::start(Some(link), config, changer_job(2));
         assert_eq!(
             wait_for(&s, |x| *x == HandState::Finished),
             HandState::Finished

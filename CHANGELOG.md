@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The shared libraries are pinned again:** the workflows build against EH3D-CORE-LIBS v0.2.4 and against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of that same version.
+
 ### Added
 
 - **The main window says when there is a new version (tried only in tests):** when a look, the one asked for at the start (off by default) or the one of the updates window, finds a later version, a line on the main window tells it and names that window. Nothing is looked for or installed because of this line. It uses the notice that the programs share (`eh3d-update-notice`) for the rules of versions and addresses and for the words in the eight languages (not reviewed by a native speaker). Test in `src/gui/controls.rs`.

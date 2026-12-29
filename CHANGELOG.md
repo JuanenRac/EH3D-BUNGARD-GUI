@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.9] - Add holes, lines and text by hand, spindle and tool changer tests with confirmation, mirroring (not tried on a machine)
+
 ### Added
 
 - **Mirror the work for the second side of a board (tried only in tests, not on a machine):** two buttons in the Panelization window mirror drilling and routing together on their own middle, left to right or top to bottom; it is an edit that can be undone and the original files are not touched. Words in the eight languages (not reviewed by a native speaker). Tests in `src/gui/edit.rs`.

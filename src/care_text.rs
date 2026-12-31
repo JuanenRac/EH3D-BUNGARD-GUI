@@ -50,6 +50,16 @@ words! {
         "已发送停止。刀具可能仍在电路板中。如果机器仍在运动，请切断电源。",
         "Paragem enviada. A ferramenta pode continuar dentro da placa. Se a máquina continuar a mover-se, corte a corrente.",
     ];
+    hold_to_release: [
+        "Hold to release",
+        "Mantenga pulsado para quitarla",
+        "Zum Lösen gedrückt halten",
+        "Maintenez appuyé pour le lever",
+        "Tenga premuto per sbloccare",
+        "長押しで解除",
+        "按住以解除",
+        "Mantenha premido para libertar",
+    ];
     previous_file_stays: [
         "The file loaded before stays.",
         "Se mantiene el archivo cargado antes.",

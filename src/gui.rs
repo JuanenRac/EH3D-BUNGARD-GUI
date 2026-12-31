@@ -427,9 +427,11 @@ pub struct App {
     pointer_down: bool,
     /// The last press of a mouse button was on a button that stops, which has acted already: the click it ends in does nothing more.
     press_used: bool,
+    /// The main button is held on the emergency button of a stop that is on: when it went down (seconds of the window) and where the button is.
+    estop_hold: Option<(f64, Rect)>,
     /// The value being typed, and the seconds the last frame took (the simulated job follows the clock of the machine).
     edit: Option<NumEdit>,
-    /// The emergency stop is on: nothing starts until the button is pressed again.
+    /// The emergency stop is on: nothing starts until the button is held down long enough to release it.
     estop: bool,
     /// The first material of the list that the Board window shows.
     mat_scroll: usize,
@@ -730,6 +732,7 @@ impl App {
             pointer: None,
             pointer_down: false,
             press_used: false,
+            estop_hold: None,
             edit: None,
             estop: false,
             mat_scroll: 0,
@@ -4927,6 +4930,7 @@ impl eframe::App for App {
         (self.pointer, self.pointer_down) =
             ctx.input(|i| (i.pointer.hover_pos(), i.pointer.primary_down()));
         self.stop_presses(&ctx);
+        self.estop_hold_tick(&ctx);
         if self.start_at_frame == Some(self.frame) {
             self.start_job();
         }
@@ -5329,7 +5333,10 @@ impl eframe::App for App {
                 .find(|(r, _)| r.contains(pos))
                 .map(|(_, a)| *a);
             if let Some(a) = hit {
-                self.act(a);
+                // a click puts no end to a stop that is on: only holding the button does (estop_hold_tick)
+                if !(self.estop && a == Act::Emergency) {
+                    self.act(a);
+                }
             } else if self.select_mode
                 && self.modal.is_none()
                 && self.zone_at(pos) == Some(Zone::Plan)

@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-840-0f6cbd.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-843-0f6cbd.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.5.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a Rust program with a window and 840 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet.
+**Honesty check - what actually runs today:** a Rust program with a window and 843 tests that run on a computer. The launcher offers the modern interface or the classic drilling and routing programs for a machine with manual (MTC) or automatic (ATC) tool change. The viewer opens drilling files, HP-GL plot files and ZIP archives of jobs (from a folder browser, by drag and drop or from the command line), draws the plan view with every hole by drill size and the routing paths over it, shows the machine in 3D with the table of the size chosen in the configuration, panelizes the board and follows the job as it runs. The job runs on the **simulator** of the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO; the same machine file they read decides how a real machine is reached (the computer's RS-232, a USB-RS232 adapter, or the EH3D-NODE-BUNGARD directly or through EH3D-SERVER), and **none of those has been tried from this window**. The windows of the connection, the settings and the tools change the values they offer, the whole machine and tool files cannot be edited yet.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.5.0` |
 | Maturity | Functional |
-| Tests | 840 |
+| Tests | 843 |
 | Stack | Rust |
 | On real hardware | No. It has run on the simulator and on a computer only; no machine has been driven from this window |
 
@@ -55,7 +55,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Files and panelization | 🟡 | Drilling files, HP-GL files and ZIP archives are opened from a browser, by drag and drop or from the command line; the board is repeated in three modes. Tried with the small sample files of this repository. |
 | Settings | 🟠 | The usable width and depth of the table are changed and saved to the machine files; the rest of the machine and tool files is still edited with the classic programs. |
 | Machine control | 🔴 | The job goes through the engines of EH3D-DRILLPRO and EH3D-ROUTEPRO, so every connection they have is there in principle; it has run on the simulator only. The Connection window chooses the link (the computer's RS-232, a USB-RS232 adapter, the EH3D node or the EH3D server), tests it and saves it to the machine file, and Pause holds the machine at the end of the hole or path it is on, with the head clear of the board (a job on the server cannot be paused from here). |
-| Tests | 🟡 | 840 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
+| Tests | 🟡 | 843 tests pass on a computer (`cargo test --all-targets --features gui`): the launcher, the settings, the reading of the files into the scene, the machine profiles, the panel and the command line. None of them touches a machine. They include a seeded simulation of a job that is cut and resumed with injected faults and recovery. |
 | Ready-made packages | 🟠 | A workflow builds the program for Windows (64 and 32 bits), and Linux with the sample files; the releases of this repository carry them. |
 
 ## 🎯 Overview
@@ -142,7 +142,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 * A line under the progress bar says what the work is doing: the tool in use (number, diameter, kind, name in the catalogue and place in the rack), its steps done out of all, the next tool, the tools finished, the time left and the state; it is the same in the simulation. The design is locked while the machine works.
 * An About window with the version, the licence and the connection in use.
 * Settings in tabs with every Bungard MTC and ATC model (table, tool changer, limits) and the units of the steps and coordinates (mm or mil), all with a real effect on the job.
-* An emergency button that can be shown and hidden, and is moved, while the machine is at rest, by dragging the handle beside it with a finger or the mouse (or the button itself with the right button of the mouse); touching the button always stops. It and the Stop buttons act when the mouse button goes down, it stays in reach over every window and open list, and Esc stops a running job before it closes anything (tried only in tests, not on a machine); Start goes out while the job runs and comes back with Pause or Stop; the simulation goes on in the background.
+* An emergency button that can be shown and hidden, and is moved, while the machine is at rest, by dragging the handle beside it with a finger or the mouse (or the button itself with the right button of the mouse); touching the button always stops. A stop that is on is released only by holding the button down for a second (`estop_release_hold_s` in the settings file). It and the Stop buttons act when the mouse button goes down, it stays in reach over every window and open list, and Esc stops a running job before it closes anything (tried only in tests, not on a machine); Start goes out while the job runs and comes back with Pause or Stop; the simulation goes on in the background.
 * A panel that moves the machine by hand (the button with four arrows in the toolbar of the plan view): a cross for X and Y and a column for Z, steps from 0.01 to 50 mm or an arrow held down, three speeds, the position of the machine and of the work, the zeros, home and four places to keep. The head moves in the plan view and in the 3D view and, with a link, through the jog of the Offset window of DRILLPRO and ROUTEPRO; it refuses to move while a job runs or the emergency stop is on. The steps and the speeds are in a file (`bungard-gui.jog.cfg`). On a real link it asks first, with a yes and a no, before the machine goes to its origin (at the first move and when the panel is closed). Not tried on a real machine. On a real link the three speeds are not offered: the speed is the one of the machine.
 * Opening another file or closing the window with changes not saved asks first; closing while a job is in hand asks whether to stop it and exit or keep working. A job that was cut goes on with its turn, its board and the tools of the loads before, and a board moved in the window is not sent to the EH3D server, which does not take that move yet (tried only in tests, not on a machine).
 * A 2D view that follows each tool, turns the drilling and routing files together and moves the board; a library of more than 650 base materials; sounds at the end of the job and at a tool change.
@@ -206,7 +206,7 @@ Run it with `run.bat` (Windows) or `./run.sh` (Linux and macOS); both build the 
 
 ## 🧪 Testing
 
-The suite has 840 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
+The suite has 843 tests (`cargo test --all-targets --features gui`). They check the launcher and what it remembers, the settings, how a drilling or an HP-GL file becomes the scene, the machine profiles, the panel and the command line. The engines it uses (protocol, motion, safety gate) are tested in EH3D-DRILLPRO and EH3D-ROUTEPRO. The CI also runs `cargo fmt --check` and `cargo clippy` with warnings as errors, and `python -I tools/ci_validate.py` checks the manifest, the versions, the changelog and the eight READMEs.
 
 ## 🏗️ Build & Release
 

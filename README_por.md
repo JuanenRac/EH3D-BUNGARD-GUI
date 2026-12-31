@@ -17,14 +17,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-840-0f6cbd.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-843-0f6cbd.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.5.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** um programa em Rust com uma janela e 840 testes que correm num computador. O lançador oferece a interface moderna ou os programas clássicos de furação e fresagem para uma máquina com troca de ferramenta manual (MTC) ou automática (ATC). O visualizador abre ficheiros de furação, ficheiros de traçado HP-GL e arquivos ZIP de trabalhos (a partir de um explorador de pastas, por arrastar e largar ou pela linha de comandos), desenha a vista em planta com cada furo por diâmetro de broca e os trajetos de fresagem por cima, mostra a máquina em 3D com a mesa do tamanho escolhido na configuração, panelizza a placa e acompanha o trabalho enquanto decorre. O trabalho corre no **simulador** dos motores do EH3D-DRILLPRO e do EH3D-ROUTEPRO; o mesmo ficheiro de máquina que eles leem decide como se chega a uma máquina real (o RS-232 do computador, um adaptador USB-RS232, ou o EH3D-NODE-BUNGARD diretamente ou através do EH3D-SERVER), e **nenhuma dessas vias foi experimentada a partir desta janela**. As janelas de ligação, definições e ferramentas alteram os valores que oferecem, os ficheiros inteiros de máquina e ferramentas ainda não se editam.
+**Verificação de honestidade - o que funciona hoje:** um programa em Rust com uma janela e 843 testes que correm num computador. O lançador oferece a interface moderna ou os programas clássicos de furação e fresagem para uma máquina com troca de ferramenta manual (MTC) ou automática (ATC). O visualizador abre ficheiros de furação, ficheiros de traçado HP-GL e arquivos ZIP de trabalhos (a partir de um explorador de pastas, por arrastar e largar ou pela linha de comandos), desenha a vista em planta com cada furo por diâmetro de broca e os trajetos de fresagem por cima, mostra a máquina em 3D com a mesa do tamanho escolhido na configuração, panelizza a placa e acompanha o trabalho enquanto decorre. O trabalho corre no **simulador** dos motores do EH3D-DRILLPRO e do EH3D-ROUTEPRO; o mesmo ficheiro de máquina que eles leem decide como se chega a uma máquina real (o RS-232 do computador, um adaptador USB-RS232, ou o EH3D-NODE-BUNGARD diretamente ou através do EH3D-SERVER), e **nenhuma dessas vias foi experimentada a partir desta janela**. As janelas de ligação, definições e ferramentas alteram os valores que oferecem, os ficheiros inteiros de máquina e ferramentas ainda não se editam.
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.5.0` |
 | Maturidade | Funcional |
-| Testes | 840 |
+| Testes | 843 |
 | Tecnologias | Rust |
 | Em hardware real | Não. Só correu no simulador e num computador; nenhuma máquina foi comandada a partir desta janela |
 
@@ -55,7 +55,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Ficheiros e panelização | 🟡 | Os ficheiros de furação, HP-GL e os arquivos ZIP abrem-se a partir de um explorador, por arrastar e largar ou pela linha de comandos; a placa repete-se em três modos. Experimentado com os pequenos ficheiros de exemplo deste repositório. |
 | Definições | 🟠 | A largura e a profundidade úteis da mesa alteram-se e guardam-se nos ficheiros da máquina; o resto dos ficheiros de máquina e ferramentas continua a ser editado com os programas clássicos. |
 | Controlo da máquina | 🔴 | O trabalho passa pelos motores do EH3D-DRILLPRO e do EH3D-ROUTEPRO, por isso em princípio estão lá todas as suas ligações; só correu no simulador. A janela de Ligação escolhe a ligação (o RS-232 do computador, um adaptador USB-RS232, o nó EH3D ou o servidor EH3D), experimenta-a e guarda-a no ficheiro da máquina, e Pausa retém a máquina no fim do furo ou percurso em curso, com a cabeça afastada da placa (um trabalho do servidor não pode ser pausado daqui). |
-| Testes | 🟡 | Passam 840 testes num computador (`cargo test --all-targets --features gui`): o lançador, as definições, a leitura dos ficheiros para a cena, os perfis de máquina, o painel e a linha de comandos. Nenhum toca numa máquina. Incluem uma simulação com semente fixa de um trabalho que é cortado e retomado, com falhas injetadas e recuperação. |
+| Testes | 🟡 | Passam 843 testes num computador (`cargo test --all-targets --features gui`): o lançador, as definições, a leitura dos ficheiros para a cena, os perfis de máquina, o painel e a linha de comandos. Nenhum toca numa máquina. Incluem uma simulação com semente fixa de um trabalho que é cortado e retomado, com falhas injetadas e recuperação. |
 | Pacotes já compilados | 🟠 | Um fluxo de trabalho compila o programa para Windows (64 e 32 bits), e Linux com os ficheiros de exemplo; as versões publicadas deste repositório incluem-nos. |
 
 ## 🎯 Visão geral
@@ -142,7 +142,7 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 * Uma linha sob a barra de progresso diz o que o trabalho está a fazer: a ferramenta em uso (número, diâmetro, tipo, nome no catálogo e lugar no rack), os seus passos feitos sobre o total, a ferramenta seguinte, as ferramentas concluídas, o tempo restante e o estado; é igual na simulação. O desenho fica bloqueado enquanto a máquina trabalha.
 * Uma janela Acerca de com a versão, a licença e a ligação em uso.
 * Definições em separadores com todos os modelos Bungard MTC e ATC (mesa, trocador de ferramentas, limites) e as unidades dos passos e das coordenadas (mm ou mil), tudo com efeito real no trabalho.
-* Um botão de emergência que se pode mostrar e esconder, e que se move, com a máquina parada, arrastando com o dedo ou o rato a pega ao lado (ou o próprio botão com o botão direito do rato); tocar no botão faz sempre parar. Ele e os botões de parar atuam assim que o botão do rato é premido, continua ao alcance por cima de qualquer janela ou lista aberta, e Esc para um trabalho em curso antes de fechar o que quer que seja (experimentado apenas em testes, não numa máquina); o Start apaga-se enquanto o trabalho corre e volta com Pausa ou Stop; a simulação continua em segundo plano.
+* Um botão de emergência que se pode mostrar e esconder, e que se move, com a máquina parada, arrastando com o dedo ou o rato a pega ao lado (ou o próprio botão com o botão direito do rato); tocar no botão faz sempre parar. Uma paragem ativa só se retira mantendo o botão premido durante um segundo (`estop_release_hold_s` no ficheiro de definições). Ele e os botões de parar atuam assim que o botão do rato é premido, continua ao alcance por cima de qualquer janela ou lista aberta, e Esc para um trabalho em curso antes de fechar o que quer que seja (experimentado apenas em testes, não numa máquina); o Start apaga-se enquanto o trabalho corre e volta com Pausa ou Stop; a simulação continua em segundo plano.
 * Um painel para mover a máquina à mão (o botão com quatro setas da barra da vista plana): uma cruz para X e Y e uma coluna para Z, passos de 0,01 a 50 mm ou uma seta mantida, três velocidades, a posição da máquina e do trabalho, os zeros, o início e quatro posições guardadas. A cabeça move-se na vista plana e na 3D e, com ligação, pelo jog da janela Offset do DRILLPRO e do ROUTEPRO; não se move enquanto um trabalho corre ou com a paragem de emergência ativa. Os passos e as velocidades estão num ficheiro (`bungard-gui.jog.cfg`). Com uma ligação real pergunta primeiro, com um sim e um não, antes de a máquina ir à sua origem (no primeiro movimento e ao fechar o painel). Não testado numa máquina real. Numa ligação real, as três velocidades não são oferecidas: a velocidade é a da máquina.
 * Abrir outro ficheiro ou fechar a janela com alterações por guardar pergunta primeiro; fechar com um trabalho em curso pergunta se é para o parar e sair ou continuar a trabalhar. Um trabalho interrompido prossegue com a sua rotação, a sua placa e as ferramentas das cargas anteriores, e uma placa movida na janela não é enviada ao servidor EH3D, que ainda não aceita esse deslocamento (experimentado apenas em testes, não numa máquina).
 * Uma vista 2D que segue cada ferramenta, roda em conjunto os ficheiros de furação e de fresagem e move a placa; uma biblioteca com mais de 650 materiais de base; sons no fim do trabalho e na troca de ferramenta.
@@ -206,7 +206,7 @@ Execute-o com `run.bat` (Windows) ou `./run.sh` (Linux e macOS); ambos compilam 
 
 ## 🧪 Testes
 
-A bateria tem 840 testes (`cargo test --all-targets --features gui`). Verificam o lançador e o que memoriza, as definições, como um ficheiro de furação ou HP-GL se torna a cena, os perfis de máquina, o painel e a linha de comandos. Os motores que usa (protocolo, movimento, porta de segurança) são testados no EH3D-DRILLPRO e no EH3D-ROUTEPRO. A CI também executa `cargo fmt --check` e `cargo clippy` com os avisos como erros, e `python -I tools/ci_validate.py` verifica o manifesto, as versões, o registo de alterações e os oito README.
+A bateria tem 843 testes (`cargo test --all-targets --features gui`). Verificam o lançador e o que memoriza, as definições, como um ficheiro de furação ou HP-GL se torna a cena, os perfis de máquina, o painel e a linha de comandos. Os motores que usa (protocolo, movimento, porta de segurança) são testados no EH3D-DRILLPRO e no EH3D-ROUTEPRO. A CI também executa `cargo fmt --check` e `cargo clippy` com os avisos como erros, e `python -I tools/ci_validate.py` verifica o manifesto, as versões, o registo de alterações e os oito README.
 
 ## 🏗️ Compilação e publicação
 

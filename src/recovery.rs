@@ -34,6 +34,14 @@ pub struct Recovery {
     pub queue: Vec<String>,
     /// The tools that were switched off, as `(program, tool)`: the job goes on without them.
     pub off: Vec<(String, u8)>,
+    /// The tool a program started at, as `(program, tool)`.
+    pub start_at: Vec<(String, u8)>,
+    /// The quarter turns of the work.
+    pub rotation: u8,
+    /// Where the board of a program was: `(program, x, y)` in mm.
+    pub offsets: Vec<(String, f64, f64)>,
+    /// The tools that earlier loads of the rack had already done, as `(program, tool)`.
+    pub done_tools: Vec<(String, u8)>,
     /// What the work was made of: a fingerprint of the files of the job and of the settings that decide the order of the holes (the sorting, the offset, the scale, the
     /// unit and the area). The holes done are counted in that order, so a job goes on from the count only when the fingerprint is the same.
     pub fingerprint: String,
@@ -113,6 +121,18 @@ impl Recovery {
         for (p, t) in &self.off {
             put("off", format!("{p}:{t}"));
         }
+        for (p, t) in &self.start_at {
+            put("start", format!("{p}:{t}"));
+        }
+        if self.rotation != 0 {
+            put("rotation", self.rotation.to_string());
+        }
+        for (p, x, y) in &self.offsets {
+            put("offset", format!("{p}:{x},{y}"));
+        }
+        for (p, t) in &self.done_tools {
+            put("made", format!("{p}:{t}"));
+        }
         put("fingerprint", self.fingerprint.clone());
         t
     }
@@ -127,6 +147,10 @@ impl Recovery {
             && measure(self.spacing.1)
             && measure(self.tab_width)
             && self.drilled.iter().all(|&(x, y)| measure(x) && measure(y))
+            && self
+                .offsets
+                .iter()
+                .all(|&(_, x, y)| measure(x) && measure(y))
     }
 
     /// Reads the file back; `None` when it is not the file of a job, or when it was cut short: every line of the file ends with a line end, so a last line
@@ -161,6 +185,25 @@ impl Recovery {
                 "hole" => r.drilled.push(pair(v)?),
                 "queue" if matches!(v, "drill" | "route") => r.queue.push(v.to_string()),
                 "fingerprint" => r.fingerprint = v.to_string(),
+                "rotation" => r.rotation = v.parse::<u8>().ok()? % 4,
+                "offset" => {
+                    let (p, at) = v.split_once(':')?;
+                    let (x, y) = pair(at)?;
+                    if matches!(p, "drill" | "route") {
+                        r.offsets.push((p.to_string(), x, y));
+                    }
+                }
+                "start" | "made" => {
+                    let (p, t) = v.split_once(':')?;
+                    if matches!(p, "drill" | "route") {
+                        let list = if k == "start" {
+                            &mut r.start_at
+                        } else {
+                            &mut r.done_tools
+                        };
+                        list.push((p.to_string(), t.parse().ok()?));
+                    }
+                }
                 "off" => {
                     let (p, t) = v.split_once(':')?;
                     if matches!(p, "drill" | "route") {

@@ -4,7 +4,23 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+All the entries below about jobs and the machine were tried only in tests and with the simulator, never on a machine. New words are in the eight languages (not reviewed by a native speaker).
+
 ### Fixed
+
+- **A job starts with the connection that is shown (changes behaviour):** a connection looked at in the Connection window and not saved is dropped when a job starts, and the summary begins with the connection and the drilling file. `--start` and `--auto-ok` are ignored on a real link. The link is not tried while a job has the machine.
+- **Stop and waiting windows (changes behaviour):** Stop declines a summary that waits, so it cannot be accepted afterwards; the numbers of the job do not change under it; one Esc stops the head also while the panel that moves the machine asks something. On a real link, Stop warns that the tool may still be in the board.
+- **Loading files:** a drilling or routing file that does not load no longer lends its name to the job before it; a contour that does not take the scale is said; a picture that cannot be written is said.
+- **Move and mirror with a machine scale (changes behaviour):** the scale is taken out once. The options of the pictures no longer move a real machine, and a clearance typed in the bar does not move the measured places.
+- **Settings files that cannot be read are kept:** saving the connection or the settings of the window does not overwrite a file that cannot be read; the machine file is written whole and a `.bak` copy is left.
+- **Going on with a job that was cut (changes behaviour):** a path counts as done only when the machine goes on from it; the start at a tool, the turn of the board, a board moved and not saved, the routing that waits in a load of the rack and the tools of earlier loads are kept. A routing job whose place cannot be trusted (tabs) is cut again from its start. The file of the job is kept when the files or the settings changed. A plot with a move written over several lines is not cut in part.
+- **A turn that cannot be written is not made.**
+- **Saving or copying the settings during a job** says that a job has the machine, and not just «Stop».
+- **The READMEs** no longer offer a macOS package or say that no release was published, name the maturity of the manifest, and say that the emergency button is a stop by program and that the height map is applied only with the simulated connection.
+- **The update window does not restart the program while it has a job or unsaved changes,** and a restarted program does not start the job again (`--start`, `--auto-ok` are not passed on).
+- **The hand panel** takes the surface of the board where the settings say it is.
+- **A spindle switched on by hand in a window put away** is said to be still turning.
+- **`build.bat` and `run.bat`** hand on the failure of the build or of the program.
 
 - **Stop and the emergency button act as soon as they are pressed (changes behaviour; tried only in tests, not on a machine):** they acted on a complete click, so holding the mouse button, or moving the hand while pressing, stopped nothing. Stop, the emergency button, the stop of the panel that moves the machine and of the spindle by hand, and Abort now act when the mouse button goes down. A click still releases the emergency stop, and a quick second press does not. The emergency button is now moved by dragging it with the right button of the mouse. Tests in `src/gui/stop_tests.rs`.
 - **The emergency button can be moved on a touch screen (changes behaviour; tried only in tests, not on a machine or a touch screen):** a handle with four arrows stands beside the button while the machine is at rest and no window is open; dragging it with a finger or with the mouse moves the button, and a double tap on it puts the button back where it starts. Touching the button itself still stops at once and never moves it, and the handle is taken away while the machine works or the stop is on. A second finger on the emergency button or on a Stop button now stops while another finger is on the screen. The settings say how to move it, in the eight languages of the program (not reviewed by a native speaker). Tests in `src/gui/stop_tests.rs`.
@@ -12,6 +28,9 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Opening another file or closing with changes not saved asks first** (changes behaviour). While a job runs, closing stays a way to stop it and does not ask.
+- **The speeds of the panel that moves the machine are not offered on a real link:** the speed is the one of the machine.
+- **A board moved in the window is not sent to the EH3D server** (changes behaviour): the server does not take that move yet, so the job is refused and it says why.
 - **Pictures of the README:** taken again with the current window of the program.
 - **The shared libraries are pinned again:** the workflows build against EH3D-CORE-LIBS v0.2.4 and against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of that same version.
 

@@ -1,0 +1,204 @@
+// =============================================================================
+// EH3D-BUNGARD-GUI - src/care_text.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+//! The words the window says when it holds something back to protect the machine or the work of the person. In the eight languages of the program, in the
+//! order en, es, de, fr, it, ja, zh, pt.
+
+use eh3d_view::texts::Lang;
+
+fn pick(lang: Lang, row: [&'static str; 8]) -> &'static str {
+    match lang {
+        Lang::En => row[0],
+        Lang::Es => row[1],
+        Lang::De => row[2],
+        Lang::Fr => row[3],
+        Lang::It => row[4],
+        Lang::Ja => row[5],
+        Lang::Zh => row[6],
+        Lang::Pt => row[7],
+    }
+}
+
+macro_rules! words {
+    ($($name:ident: $row:expr;)*) => {
+        $(pub fn $name(lang: Lang) -> &'static str {
+            pick(lang, $row)
+        })*
+    };
+}
+
+words! {
+    job_holds: [
+        "A job is in hand: finish or stop it before changing its numbers.",
+        "Hay un trabajo en curso: termínelo o párelo antes de cambiar sus valores.",
+        "Ein Auftrag läuft oder wartet: erst beenden oder stoppen, dann die Werte ändern.",
+        "Un travail est en cours : terminez-le ou arrêtez-le avant de changer ses valeurs.",
+        "C'è un lavoro in corso: termini o fermi prima di cambiarne i valori.",
+        "ジョブが進行中です。値を変える前に終了または停止してください。",
+        "有任务正在进行：请先完成或停止，再修改数值。",
+        "Há um trabalho em curso: termine-o ou pare-o antes de mudar os valores.",
+    ];
+    stopped_real: [
+        "Stop sent. The tool may still be in the board. If the machine keeps moving, cut its power.",
+        "Parada enviada. La herramienta puede seguir dentro de la placa. Si la máquina sigue moviéndose, corte la corriente.",
+        "Stopp gesendet. Das Werkzeug kann noch in der Platine stecken. Bewegt sich die Maschine weiter, Strom abschalten.",
+        "Arrêt envoyé. L'outil peut être resté dans la carte. Si la machine bouge encore, coupez le courant.",
+        "Arresto inviato. L'utensile può essere ancora nella scheda. Se la macchina si muove ancora, tolga la corrente.",
+        "停止を送りました。工具が基板に刺さったままの可能性があります。機械が動き続ける場合は電源を切ってください。",
+        "已发送停止。刀具可能仍在电路板中。如果机器仍在运动，请切断电源。",
+        "Paragem enviada. A ferramenta pode continuar dentro da placa. Se a máquina continuar a mover-se, corte a corrente.",
+    ];
+    previous_file_stays: [
+        "The file loaded before stays.",
+        "Se mantiene el archivo cargado antes.",
+        "Die zuvor geladene Datei bleibt.",
+        "Le fichier chargé auparavant reste.",
+        "Rimane il file caricato prima.",
+        "前に読み込んだファイルがそのまま残ります。",
+        "保留之前载入的文件。",
+        "Mantém-se o ficheiro carregado antes.",
+    ];
+    contour_not_scaled: [
+        "The scale correction is applied to the holes only, not to the routing: they will not match.",
+        "La corrección de escala se aplica solo a los taladros, no al fresado: no van a casar.",
+        "Die Maßstabskorrektur gilt nur für die Bohrungen, nicht für das Fräsen: beides passt nicht zusammen.",
+        "La correction d'échelle ne s'applique qu'aux perçages, pas au détourage : ils ne coïncideront pas.",
+        "La correzione di scala vale solo per i fori, non per la fresatura: non coincideranno.",
+        "スケール補正は穴だけに適用され、切削には適用されません。位置が一致しません。",
+        "比例校正只用于钻孔，不用于铣削：两者不会对齐。",
+        "A correção de escala aplica-se só aos furos, não à fresagem: não vão coincidir.",
+    ];
+    auto_only_simulator: [
+        "--start and --auto-ok work only with the simulator: they are ignored for a real machine.",
+        "--start y --auto-ok solo funcionan con el simulador: con una máquina real se ignoran.",
+        "--start und --auto-ok wirken nur mit dem Simulator: bei einer echten Maschine werden sie ignoriert.",
+        "--start et --auto-ok ne marchent qu'avec le simulateur : ils sont ignorés pour une vraie machine.",
+        "--start e --auto-ok funzionano solo con il simulatore: con una macchina reale vengono ignorati.",
+        "--start と --auto-ok はシミュレーター専用です。実機では無視します。",
+        "--start 和 --auto-ok 只用于模拟器：真实机器会忽略它们。",
+        "--start e --auto-ok só funcionam com o simulador: numa máquina real são ignorados.",
+    ];
+    bar_not_in_line: [
+        "The places of the bar are not in a straight line. Press again to replace them with a straight line.",
+        "Las plazas de la barra no están en línea recta. Pulse otra vez para sustituirlas por una línea recta.",
+        "Die Plätze der Leiste liegen nicht auf einer Geraden. Nochmals drücken, um sie durch eine Gerade zu ersetzen.",
+        "Les places de la barre ne sont pas alignées. Appuyez encore pour les remplacer par une ligne droite.",
+        "Le sedi della barra non sono allineate. Prema ancora per sostituirle con una linea retta.",
+        "バーの位置は一直線ではありません。直線に置き換えるにはもう一度押してください。",
+        "刀架位置不在一条直线上。再按一次用直线替换。",
+        "Os lugares da barra não estão em linha reta. Carregue outra vez para os substituir por uma linha reta.",
+    ];
+    link_in_use: [
+        "The machine is in use: the link is not tried now.",
+        "La máquina está en uso: ahora no se prueba la conexión.",
+        "Die Maschine ist belegt: die Verbindung wird jetzt nicht geprüft.",
+        "La machine est utilisée : la liaison n'est pas testée maintenant.",
+        "La macchina è in uso: ora il collegamento non viene provato.",
+        "機械は使用中のため、今は接続を確認しません。",
+        "机器正在使用中：现在不测试连接。",
+        "A máquina está em uso: a ligação não é testada agora.",
+    ];
+    not_saved_unreadable: [
+        "The file cannot be read, so nothing was written over it:",
+        "El archivo no se puede leer, así que no se ha escrito encima:",
+        "Die Datei ist nicht lesbar, darum wurde sie nicht überschrieben:",
+        "Le fichier est illisible, il n'a donc pas été écrasé :",
+        "Il file non è leggibile, quindi non è stato sovrascritto:",
+        "ファイルを読めないため、上書きしていません:",
+        "无法读取该文件，因此没有覆盖它：",
+        "Não é possível ler o ficheiro, por isso não foi escrito por cima:",
+    ];
+    spindle_still_turns: [
+        "The spindle is still turning.",
+        "El husillo sigue girando.",
+        "Die Spindel dreht sich noch.",
+        "La broche tourne toujours.",
+        "Il mandrino sta ancora girando.",
+        "スピンドルは回転したままです。",
+        "主轴仍在旋转。",
+        "O fuso continua a rodar.",
+    ];
+    routing_again: [
+        "The routing is cut again from its start: with tabs, copies or several tools the place where it stopped is not known.",
+        "El fresado se corta otra vez desde el principio: con pestañas, copias o varias herramientas no se sabe dónde se quedó.",
+        "Das Fräsen beginnt von vorn: mit Stegen, Kopien oder mehreren Werkzeugen ist die Abbruchstelle nicht bekannt.",
+        "Le détourage reprend au début : avec attaches, copies ou plusieurs outils, l'endroit de l'arrêt n'est pas connu.",
+        "La fresatura riparte dall'inizio: con ponticelli, copie o più utensili non si sa dove si era fermata.",
+        "切削は最初からやり直します。タブ、複数枚、複数工具では中断位置が分かりません。",
+        "铣削从头开始：有连接点、多份拼板或多把刀具时无法知道停在哪里。",
+        "A fresagem recomeça do início: com pontes, cópias ou várias ferramentas não se sabe onde ficou.",
+    ];
+    turn_not_written: [
+        "The turned files could not be written: the work stays as it was.",
+        "No se pudieron escribir los archivos girados: el trabajo queda como estaba.",
+        "Die gedrehten Dateien konnten nicht geschrieben werden: alles bleibt wie zuvor.",
+        "Les fichiers tournés n'ont pas pu être écrits : le travail reste tel quel.",
+        "Impossibile scrivere i file ruotati: il lavoro resta com'era.",
+        "回転したファイルを書き込めなかったため、元のままです。",
+        "无法写入旋转后的文件：工作保持原样。",
+        "Não foi possível escrever os ficheiros rodados: o trabalho fica como estava.",
+    ];
+    restart_later: [
+        "Finish the job and save the changes before restarting.",
+        "Termine el trabajo y guarde los cambios antes de reiniciar.",
+        "Vor dem Neustart den Auftrag beenden und die Änderungen speichern.",
+        "Terminez le travail et enregistrez les changements avant de redémarrer.",
+        "Termini il lavoro e salvi le modifiche prima di riavviare.",
+        "再起動の前にジョブを終了し、変更を保存してください。",
+        "重启前请完成任务并保存更改。",
+        "Termine o trabalho e guarde as alterações antes de reiniciar.",
+    ];
+    server_takes_no_offset: [
+        "The board was moved, and the server does not take that move: it would work in another place. Put the board back.",
+        "Se ha movido la placa y el servidor no admite ese desplazamiento: mecanizaría en otro sitio. Devuelva la placa a su sitio.",
+        "Die Platine wurde verschoben, der Server übernimmt das nicht: er würde an anderer Stelle arbeiten. Platine zurücksetzen.",
+        "La carte a été déplacée et le serveur ne prend pas ce déplacement : il usinerait ailleurs. Remettez la carte à sa place.",
+        "La scheda è stata spostata e il server non riceve lo spostamento: lavorerebbe altrove. La rimetta al suo posto.",
+        "基板を動かしましたが、サーバーには反映されず別の場所を加工します。基板を元に戻してください。",
+        "电路板已移动，而服务器不接收该位移：会在别处加工。请把电路板移回原位。",
+        "A placa foi movida e o servidor não aceita esse deslocamento: trabalharia noutro sítio. Reponha a placa no lugar.",
+    ];
+    speed_is_the_machines: [
+        "On a real machine the speed of the hand moves is the one of the machine: slow, medium and fast do not reach it yet.",
+        "En una máquina real la velocidad del movimiento a mano es la de la máquina: lenta, media y rápida aún no le llegan.",
+        "An der echten Maschine gilt ihre eigene Geschwindigkeit: langsam, mittel und schnell erreichen sie noch nicht.",
+        "Sur une vraie machine, la vitesse à la main est celle de la machine : lent, moyen et rapide ne lui parviennent pas encore.",
+        "Su una macchina reale la velocità a mano è quella della macchina: lenta, media e veloce non le arrivano ancora.",
+        "実機の手動移動の速度は機械側の設定です。低速・中速・高速はまだ反映されません。",
+        "在真实机器上手动移动使用机器自身的速度：慢、中、快尚不起作用。",
+        "Numa máquina real a velocidade do movimento manual é a da máquina: lenta, média e rápida ainda não lhe chegam.",
+    ];
+    discard_title: [
+        "Changes not saved",
+        "Cambios sin guardar",
+        "Nicht gespeicherte Änderungen",
+        "Modifications non enregistrées",
+        "Modifiche non salvate",
+        "保存していない変更",
+        "有未保存的更改",
+        "Alterações por guardar",
+    ];
+    discard_body: [
+        "What you changed would be lost.",
+        "Lo que ha cambiado se perdería.",
+        "Ihre Änderungen gingen verloren.",
+        "Ce que vous avez modifié serait perdu.",
+        "Le modifiche andrebbero perse.",
+        "変更した内容が失われます。",
+        "您所做的更改将丢失。",
+        "O que alterou perder-se-ia.",
+    ];
+    discard_yes: [
+        "Discard the changes",
+        "Descartar los cambios",
+        "Änderungen verwerfen",
+        "Abandonner les modifications",
+        "Scarta le modifiche",
+        "変更を破棄",
+        "放弃更改",
+        "Descartar as alterações",
+    ];
+    discard_no: ["Cancel", "Cancelar", "Abbrechen", "Annuler", "Annulla", "キャンセル", "取消", "Cancelar"];
+}

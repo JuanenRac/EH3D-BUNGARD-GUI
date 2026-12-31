@@ -859,6 +859,9 @@ impl App {
     // ------------------------------------------------------------------------------------------ the tools
 
     pub(crate) fn tool_adjust(&mut self, p: Program, row: usize, col_i: usize, dir: f32) {
+        if self.numbers_held() {
+            return;
+        }
         let kind = self.engine_of(p).kind();
         let Some(spec) = specs(kind).get(col_i) else {
             return;
@@ -879,6 +882,7 @@ impl App {
         };
         self.side_mut(p).engine.apply_tool_rows(&[r]);
         self.saved = false;
+        self.unsaved_tools = true;
     }
 
     pub(crate) fn tools_save(&mut self) {
@@ -890,6 +894,7 @@ impl App {
         match (a, b) {
             (Ok(_), Ok(_)) => {
                 self.saved = true;
+                self.unsaved_tools = false;
                 self.message = None;
             }
             (Err(e), _) | (_, Err(e)) => self.message = Some(e),
@@ -2319,6 +2324,9 @@ impl App {
         let Some(m) = models.get(i).copied() else {
             return;
         };
+        if self.numbers_held() {
+            return;
+        }
         let (w, d) = m.profile().work_mm_xy();
         let automatic = m.change == crate::machines::ToolChange::Automatic;
         for (k, side) in [&mut self.drill, &mut self.route].into_iter().enumerate() {

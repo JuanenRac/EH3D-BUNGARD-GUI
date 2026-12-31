@@ -11,6 +11,7 @@
 
 pub mod applog;
 pub mod boards;
+pub mod care_text;
 pub mod catalogue;
 pub mod cli;
 pub mod configbundle;

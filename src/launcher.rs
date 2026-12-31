@@ -591,6 +591,12 @@ impl Settings {
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        // a file that cannot be read was not taken at the start: writing now would put the factory values over it
+        if let Err(e) = std::fs::read_to_string(path) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                return Err(e);
+            }
+        }
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }

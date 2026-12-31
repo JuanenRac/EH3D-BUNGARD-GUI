@@ -106,6 +106,18 @@ pub(crate) enum Modal {
     Add,
     /// The spindle by hand and the try of the tool changer.
     Hand,
+    /// Unsaved changes would be lost: discard them or not.
+    Discard,
+}
+
+/// Writes a file whole beside the old one and renames it over it, keeping the old one as `.bak`: a cut in the middle never leaves half a file.
+fn write_whole(path: &Path, old: &str, text: &str) -> std::io::Result<()> {
+    if !old.is_empty() {
+        std::fs::write(path.with_extension("cfg.bak"), old)?;
+    }
+    let tmp = path.with_extension("cfg.tmp");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, path)
 }
 
 /// A text box of the Connection window.
@@ -363,6 +375,19 @@ impl App {
         if self.open_refused() {
             return;
         }
+        let name_low = path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_ascii_lowercase())
+            .unwrap_or_default();
+        let zip = name_low.ends_with(".zip");
+        let kind = eh3d_archive::kind_of(&name_low);
+        if self.ask_before_opening(
+            zip || kind == Kind::Drill,
+            zip || kind == Kind::Route,
+            super::care::Pending::Open(path.to_path_buf()),
+        ) {
+            return;
+        }
         // a new file: the board follows its work again
         self.start_at.clear();
         self.board_frozen = None;
@@ -402,7 +427,9 @@ impl App {
     /// Several files chosen together: the drilling files make one drilling job and the routing files one routing job (the tools are numbered by their diameter),
     /// and the window of the tools opens once over them.
     pub(crate) fn open_many(&mut self, paths: &[PathBuf]) {
-        if self.open_refused() {
+        if self.open_refused()
+            || self.ask_before_opening(true, true, super::care::Pending::OpenMany(paths.to_vec()))
+        {
             return;
         }
         let mut drills: Vec<&PathBuf> = Vec::new();
@@ -622,6 +649,9 @@ impl App {
     /// opens over it, as the classic programs show the tools of a file after loading it.
     pub(crate) fn open_path_asking(&mut self, path: &Path) {
         self.open_path(path);
+        if self.modal == Some(Modal::Discard) {
+            return;
+        }
         let holds_work = !self.drill.scene.holes.is_empty() || !self.route.scene.paths.is_empty();
         if self.settings.tools_on_open && holds_work && self.message.is_none() {
             self.show_modal(Modal::Tools);
@@ -632,6 +662,9 @@ impl App {
         // Ctrl+O and the Open button: the window does not come up over a job, and Esc stays the stop of it
         if m == Modal::Open && self.open_refused() {
             return;
+        }
+        if m == Modal::Connection {
+            self.conn_open = true;
         }
         self.saved = false;
         self.modal_off = (0.0, 0.0);
@@ -976,6 +1009,18 @@ impl App {
 
     /// Tries to open the link with the values of the window (in another thread: a node that does not answer takes its time).
     pub(super) fn conn_test(&mut self) {
+        use eh3d_drillpro::runner::TeachState;
+        if self.job_in_hand()
+            || self.jog_ui.live
+            || self.hand_busy()
+            || matches!(
+                self.drill.engine.teach_state(),
+                Some(TeachState::Homing | TeachState::Ready)
+            )
+        {
+            self.message = Some(crate::care_text::link_in_use(self.lang).to_string());
+            return;
+        }
         let c = self.conn.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         crate::applog::info("connection", format!("testing the link: {}", c.describe()));
@@ -997,7 +1042,7 @@ impl App {
     /// The machine files get the connection of the window; both programs use it from now on.
     pub(super) fn conn_save(&mut self) {
         if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+            self.message = Some(crate::care_text::job_holds(self.lang).to_string());
             return;
         }
         // the whole file was brought back and the program has not started again: what is in the window would write over it
@@ -1011,12 +1056,26 @@ impl App {
         self.drill.engine.set_connection(self.conn.clone());
         self.route.engine.set_connection(self.conn.clone());
         self.connection = self.conn.describe();
-        let old = std::fs::read_to_string(&self.conn_path).unwrap_or_default();
+        // only a file that is not there is an empty one: what cannot be read is not written over
+        let old = match std::fs::read_to_string(&self.conn_path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(e) => {
+                crate::applog::error("connection", format!("the machine file was not read: {e}"));
+                self.saved = false;
+                self.message = Some(format!(
+                    "{} {} ({e})",
+                    crate::care_text::not_saved_unreadable(self.lang),
+                    self.conn_path.display()
+                ));
+                return;
+            }
+        };
         let text = crate::link::update(&old, &crate::link::pairs(&self.conn));
         if let Some(dir) = self.conn_path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        match std::fs::write(&self.conn_path, text) {
+        match write_whole(&self.conn_path, &old, &text) {
             Ok(()) => {
                 crate::applog::info(
                     "connection",
@@ -1054,7 +1113,7 @@ impl App {
     /// Saves a copy of the whole machine file at the place that was chosen. A file that is already there is replaced only if it is a machine file.
     pub(crate) fn machine_copy_to(&mut self, to: &Path) {
         if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+            self.message = Some(crate::care_text::job_holds(self.lang).to_string());
             return;
         }
         let to = to.to_path_buf();
@@ -1132,7 +1191,7 @@ impl App {
     /// Saves the whole configuration, as it is on disk, into one file at the place that was chosen.
     pub(crate) fn all_copy_to(&mut self, to: &Path) {
         if self.job_busy() {
-            self.message = Some(self.tr(Text::Stop).to_string());
+            self.message = Some(crate::care_text::job_holds(self.lang).to_string());
             return;
         }
         if !self.restart_blocks() {
@@ -1205,10 +1264,12 @@ impl App {
             self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
             return;
         }
+        self.settle_conn_window(false);
         let a = self.drill.engine.save_config();
         let b = self.route.engine.save_config();
         match (a, b) {
             (Ok(_), Ok(_)) => {
+                self.unsaved_machine = false;
                 self.saved = true;
                 self.message = None;
             }
@@ -1410,6 +1471,7 @@ impl App {
             Modal::Bar => self.paint_bar_modal(cv),
             Modal::Slots => self.paint_slots(cv),
             Modal::Report => self.paint_report(cv),
+            Modal::Discard => self.paint_discard(cv),
             Modal::Catalogue => self.paint_catalogue(cv),
             Modal::Head => self.paint_head(cv),
             Modal::Inspect => self.paint_inspect(cv),

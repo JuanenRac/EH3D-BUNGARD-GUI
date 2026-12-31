@@ -375,6 +375,9 @@ impl App {
     /// Changes a number of the window of the bar by `delta` (mm, or places) and puts the places between the first and the last tool in a line
     /// again. The first and the last tool stay inside what the machine reaches.
     pub(crate) fn bar_adjust(&mut self, f: Field, delta: f64) {
+        if self.numbers_held() {
+            return;
+        }
         let Some(v) = self.bar_view() else {
             return;
         };
@@ -407,13 +410,42 @@ impl App {
             (r(p.0, rx), r(p.1, ry), r(p.2, rz))
         };
         let (first, last) = (tidy(first), tidy(last));
+        // only the ends and the number of places lay the bar out again: the other numbers leave the places as they were measured
+        let places = matches!(
+            f,
+            Field::BarFx
+                | Field::BarFy
+                | Field::BarFz
+                | Field::BarLx
+                | Field::BarLy
+                | Field::BarLz
+                | Field::BarN
+        );
+        let (measured, straight) = self.drill.engine.settings().map_or((false, true), |s| {
+            let (a, b, k) = v.ends(self.bar_default());
+            let line = rack_line(a, b, k);
+            let near = |x: f64, y: f64| (x - y).abs() <= 0.05;
+            let straight = line.len() == s.atc.len()
+                && line.iter().zip(&s.atc).all(|(l, m)| {
+                    near(l.x_mm, m.x_mm) && near(l.y_mm, m.y_mm) && near(l.z_mm, m.z_mm)
+                });
+            (!s.atc.is_empty(), straight)
+        });
+        if places && measured && !straight && !self.bar_line_warned {
+            self.bar_line_warned = true;
+            self.message = Some(crate::care_text::bar_not_in_line(self.lang).to_string());
+            return;
+        }
         if let Some(s) = self.drill.engine.settings_mut() {
-            s.atc = rack_line(first, last, n);
+            if places || !measured {
+                s.atc = rack_line(first, last, n);
+                s.auto_change = true;
+            }
             s.rack = setup;
-            s.auto_change = true;
         }
         self.drill.engine.settings_changed();
         self.saved = false;
+        self.unsaved_machine = true;
     }
 
     // ------------------------------------------------------------------------------------------ drawing

@@ -40,13 +40,48 @@ impl App {
         };
         match p {
             Program::Drill => self.resume_skip + side.engine.done(),
-            Program::Route => side
-                .scene
-                .paths
-                .iter()
-                .filter(|q| q.reached >= q.points.len())
-                .count(),
+            Program::Route => {
+                let paths = &side.scene.paths;
+                let whole = paths.iter().filter(|q| q.reached >= q.points.len()).count();
+                let begun = paths
+                    .iter()
+                    .any(|q| q.reached > 0 && q.reached < q.points.len());
+                // the head goes over a path once for each pass: one is done when the next is begun
+                if begun || self.running != Some(Program::Route) {
+                    whole
+                } else {
+                    whole.saturating_sub(1).max(self.resume_skip.min(whole))
+                }
+            }
         }
+    }
+
+    /// The programs of the job that wait after `p`: the queue and what is left of the loads of the rack.
+    fn waiting_after(&self, p: Program) -> Vec<Program> {
+        let mut all = self.job_queue.clone();
+        if self.rack_active {
+            all.extend(
+                self.rack_pieces
+                    .iter()
+                    .chain(self.rack_loads.iter().flatten())
+                    .map(|x| x.0),
+            );
+        }
+        let mut out: Vec<Program> = Vec::new();
+        for q in all {
+            if q != p && !out.contains(&q) {
+                out.push(q);
+            }
+        }
+        out
+    }
+
+    /// Whether the count of paths done says which are done: the engine cuts in the order of the file only with one tool, one copy and no tabs.
+    fn route_count_holds(&self) -> bool {
+        let c = self.panel;
+        let tools: std::collections::BTreeSet<u8> =
+            self.route.scene.paths.iter().map(|q| q.tool).collect();
+        !c.tabs_on && c.columns <= 1 && c.rows <= 1 && tools.len() <= 1
     }
 
     /// The fingerprint of what the work is made of: the files and the settings that decide the order of the holes and where they are.
@@ -80,12 +115,18 @@ impl App {
             Program::Route => &self.route,
         };
         let c = self.panel;
-        let keep_drill = (p == Program::Drill || self.job_queue.contains(&Program::Drill))
+        let waiting = self.waiting_after(p);
+        let keep_drill = (p == Program::Drill || waiting.contains(&Program::Drill))
             .then(|| self.drill_path.clone())
             .flatten();
-        let keep_route = (p == Program::Route || self.job_queue.contains(&Program::Route))
+        let keep_route = (p == Program::Route || waiting.contains(&Program::Route))
             .then(|| self.route_path.clone())
             .flatten();
+        let named = |list: &[(Program, u8)]| -> Vec<(String, u8)> {
+            list.iter()
+                .map(|(q, t)| (program_name(*q).to_string(), *t))
+                .collect()
+        };
         Recovery {
             fingerprint: self.work_fingerprint(keep_drill.as_ref(), keep_route.as_ref()),
             program: match p {
@@ -93,13 +134,20 @@ impl App {
                 Program::Route => "route",
             }
             .into(),
-            // the file of a program that waits in the queue is kept too, to go on with it after this one
-            drill: (p == Program::Drill || self.job_queue.contains(&Program::Drill))
-                .then(|| self.drill_path.clone())
-                .flatten(),
-            route: (p == Program::Route || self.job_queue.contains(&Program::Route))
-                .then(|| self.route_path.clone())
-                .flatten(),
+            // the file of a program that waits is kept too, to go on with it after this one
+            drill: keep_drill,
+            route: keep_route,
+            start_at: named(&self.start_at),
+            done_tools: named(&self.rack_done),
+            rotation: self.rotation,
+            offsets: [(Program::Drill, &self.drill), (Program::Route, &self.route)]
+                .into_iter()
+                .filter_map(|(q, side)| {
+                    side.engine
+                        .settings()
+                        .map(|s| (program_name(q).to_string(), s.offset_mm.0, s.offset_mm.1))
+                })
+                .collect(),
             columns: c.columns,
             rows: c.rows,
             mode: match c.mode {
@@ -123,8 +171,7 @@ impl App {
                 Program::Drill => side.scene.holes.len(),
                 Program::Route => side.scene.paths.len(),
             },
-            queue: self
-                .job_queue
+            queue: waiting
                 .iter()
                 .map(|q| program_name(*q).to_string())
                 .collect(),
@@ -201,6 +248,20 @@ impl App {
         let Some(r) = self.resume.take() else { return };
         self.modal = None;
         self.screen = Screen::Viewer;
+        // the board goes back to where it was, saved or not, and the work to the way it was turned
+        let offsets_before =
+            [&self.drill, &self.route].map(|side| side.engine.settings().map(|s| s.offset_mm));
+        for (name, x, y) in &r.offsets {
+            let side = if name == "route" {
+                &mut self.route
+            } else {
+                &mut self.drill
+            };
+            if let Some(s) = side.engine.settings_mut() {
+                s.offset_mm = (*x, *y);
+            }
+            side.engine.settings_changed();
+        }
         // the holes done are counted in the order of the holes: with other files or other settings they are not the same holes, and the job does not go on
         if !r.fingerprint.is_empty()
             && r.fingerprint != self.work_fingerprint(r.drill.as_ref(), r.route.as_ref())
@@ -210,7 +271,16 @@ impl App {
                 "the files or the settings changed: the job is not resumed",
             );
             self.message = Some(self.tr(Text::ResumeChanged).to_string());
-            self.clear_recovery();
+            // the file stays: a file put back as it was can still go on
+            for (side, before) in [&mut self.drill, &mut self.route]
+                .into_iter()
+                .zip(offsets_before)
+            {
+                if let (Some(s), Some(at)) = (side.engine.settings_mut(), before) {
+                    s.offset_mm = at;
+                }
+                side.engine.settings_changed();
+            }
             return;
         }
         let program = if r.program == "route" {
@@ -218,6 +288,24 @@ impl App {
         } else {
             Program::Drill
         };
+        let named = |list: &[(String, u8)]| -> Vec<(Program, u8)> {
+            list.iter()
+                .map(|(q, t)| {
+                    let p = if q == "route" {
+                        Program::Route
+                    } else {
+                        Program::Drill
+                    };
+                    (p, *t)
+                })
+                .collect()
+        };
+        self.start_at = named(&r.start_at);
+        self.rack_done = named(&r.done_tools);
+        self.rotation = r.rotation;
+        // a turn is about the middle of both files: both paths are known before either is read
+        self.drill_path = r.drill.clone();
+        self.route_path = r.route.clone();
         if let Some(f) = &r.drill {
             self.load_drill(f);
         }
@@ -244,6 +332,12 @@ impl App {
             },
         };
         self.apply_panel();
+        // a count that does not say which paths are done cuts them again rather than leave one out
+        let done = if program == Program::Route && !self.route_count_holds() {
+            0
+        } else {
+            r.done
+        };
         let side = self.side_mut(program);
         match program {
             Program::Drill => {
@@ -266,7 +360,7 @@ impl App {
                 }
             }
             Program::Route => {
-                for q in side.scene.paths.iter_mut().take(r.done) {
+                for q in side.scene.paths.iter_mut().take(done) {
                     q.reached = q.points.len();
                 }
             }
@@ -297,7 +391,10 @@ impl App {
                 programs.push(next);
             }
         }
-        self.start_programs(programs, r.done);
+        self.start_programs(programs, done);
+        if done != r.done {
+            self.message = Some(crate::care_text::routing_again(self.lang).to_string());
+        }
     }
 
     /// The person leaves the job that was left.

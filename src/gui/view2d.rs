@@ -182,10 +182,28 @@ impl App {
         }
     }
 
+    /// Whether the turned copies of both files can be written: a copy that cannot would leave one program turned and the other not.
+    fn turn_writes(&mut self, turned: u8) -> bool {
+        let was = std::mem::replace(&mut self.rotation, turned);
+        let ok = [(&self.drill_path, true), (&self.route_path, false)]
+            .into_iter()
+            .all(|(path, drill)| {
+                path.as_ref()
+                    .is_none_or(|p| self.source_for(p, drill) != *p)
+            });
+        self.rotation = was;
+        ok
+    }
+
     /// Turns the work a quarter turn (both files together) and reads it again.
     /// The work turns on its own middle, wherever it has been moved to (not on the corner it started from), and stays on the table.
     pub(crate) fn rotate_work(&mut self, quarters: i8) {
         if self.design_locked() {
+            return;
+        }
+        let turned = (self.rotation as i8 + quarters).rem_euclid(4) as u8;
+        if turned != 0 && !self.turn_writes(turned) {
+            self.message = Some(crate::care_text::turn_not_written(self.lang).to_string());
             return;
         }
         let before = self.board();
@@ -339,6 +357,7 @@ impl App {
         }
         if moved {
             self.saved = false;
+            self.unsaved_machine = true;
         }
         self.apply_panel();
     }

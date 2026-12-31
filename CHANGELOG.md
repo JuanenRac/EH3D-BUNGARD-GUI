@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stop and the emergency button act as soon as they are pressed (changes behaviour; tried only in tests, not on a machine):** they acted on a complete click, so holding the mouse button, or moving the hand while pressing, stopped nothing. Stop, the emergency button, the stop of the panel that moves the machine and of the spindle by hand, and Abort now act when the mouse button goes down. A click still releases the emergency stop, and a quick second press does not. The emergency button is now moved by dragging it with the right button of the mouse. Tests in `src/gui/stop_tests.rs`.
+- **A job can be stopped with the mouse and with Esc while a window is open (changes behaviour; tried only in tests, not on a machine):** the emergency button is drawn over every window, open list and question, also for a person who hid it while the machine works; Esc stops a running job first and closes windows only afterwards. Tests in `src/gui/stop_tests.rs`.
+
 ### Changed
 
 - **Pictures of the README:** taken again with the current window of the program.

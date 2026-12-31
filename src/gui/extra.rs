@@ -1385,14 +1385,7 @@ impl App {
             Modal::Update => self.paint_update(cv),
             Modal::DrillFormat => self.paint_drill_format(cv),
             Modal::Add => self.paint_add(cv),
-            Modal::Hand => {
-                self.paint_hand(cv);
-                // the emergency button stays in reach over this window, where it is on the screen (the window may have been dragged)
-                let moved = cv.o;
-                cv.o -= Vec2::new(self.modal_off.0, self.modal_off.1) * cv.u;
-                self.paint_estop(cv);
-                cv.o = moved;
-            }
+            Modal::Hand => self.paint_hand(cv),
             Modal::About => {
                 let (x, y) = self.modal_card(cv, self.tr(Text::About), 420.0);
                 cv.text(

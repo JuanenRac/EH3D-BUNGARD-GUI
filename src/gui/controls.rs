@@ -2217,7 +2217,7 @@ EOF
         assert!(!file.exists());
         // and a job that is left can be cancelled
         let mut c = app();
-        saved.save(&file);
+        saved.save(&file).unwrap();
         c.recovery_path = Some(file.clone());
         c.offer_resume();
         c.act(Act::ResumeCancel);
@@ -2235,7 +2235,7 @@ EOF
             rows: 100_000,
             ..Default::default()
         };
-        job.save(&file);
+        job.save(&file).unwrap();
         assert!(file.exists());
         a.recovery_path = Some(file.clone());
         a.offer_resume();
@@ -2260,7 +2260,7 @@ EOF
         );
         // something changed since the job stopped (a file edited, the sorting or the offset of the machine): it does not go on and says why
         saved.fingerprint = "0123456789abcdef".into();
-        saved.save(&file);
+        saved.save(&file).unwrap();
         let mut b = app();
         b.recovery_path = Some(file.clone());
         b.offer_resume();

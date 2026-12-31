@@ -83,7 +83,7 @@ fn run(
         drilled.push(*hole);
         state.done = i + 1;
         state.drilled.push(*hole);
-        state.save(file);
+        state.save(file).unwrap();
     }
     drilled
 }

@@ -333,7 +333,7 @@ X100Y101
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("recovery.cfg");
         let r = sample();
-        r.save(&path);
+        r.save(&path).unwrap();
         assert_eq!(Recovery::load(&path), Some(r));
         Recovery::clear(&path);
         assert!(Recovery::load(&path).is_none());

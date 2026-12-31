@@ -98,7 +98,7 @@ pub(super) struct JogUi {
     /// The file the choices and the places are kept in.
     path: PathBuf,
     /// A session of the engine moves the real machine.
-    live: bool,
+    pub(super) live: bool,
     /// The question that waits for a yes or a no before the machine goes to its origin.
     pub(super) ask: Option<Ask>,
     refused: Option<(Refusal, Instant)>,

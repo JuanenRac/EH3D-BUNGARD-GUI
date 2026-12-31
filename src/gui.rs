@@ -64,6 +64,8 @@ mod serverstop;
 mod serverstop_tests;
 mod slotswin;
 mod spindle3d;
+#[cfg(test)]
+mod stop_tests;
 mod update;
 mod view2d;
 use addobject::{AddForm, AddKind};
@@ -416,6 +418,8 @@ pub struct App {
     head_z: Option<f64>,
     pointer: Option<Pos2>,
     pointer_down: bool,
+    /// The last press of a mouse button was on a button that stops, which has acted already: the click it ends in does nothing more.
+    press_used: bool,
     /// The value being typed, and the seconds the last frame took (the simulated job follows the clock of the machine).
     edit: Option<NumEdit>,
     /// The emergency stop is on: nothing starts until the button is pressed again.
@@ -698,6 +702,7 @@ impl App {
             head_z: None,
             pointer: None,
             pointer_down: false,
+            press_used: false,
             edit: None,
             estop: false,
             mat_scroll: 0,
@@ -1744,10 +1749,13 @@ impl App {
         }
     }
 
-    /// Esc: leaves what is on top (the value being typed, the window), or stops the job (between its stages too, as the Abort button does) and a head still on
-    /// its way after a hand session.
+    /// Esc: stops the job first, whatever is open (between its stages too, as the Abort button does), and a head still on its way after a hand session; with no
+    /// job it leaves what is on top (the value being typed, the window).
     fn escape_pressed(&mut self) {
-        if self.edit.is_some() {
+        if self.job_busy() || self.stage_wait {
+            self.stop_job();
+            self.jog_stop_moving();
+        } else if self.edit.is_some() {
             self.edit = None;
         } else if self.modal == Some(Modal::Rack) {
             // the load is left and said; a head still on its way after a hand session stops too
@@ -1759,9 +1767,6 @@ impl App {
             }
             self.modal = None;
         } else {
-            if self.job_busy() || self.stage_wait {
-                self.stop_job();
-            }
             self.jog_stop_moving();
         }
     }
@@ -3046,6 +3051,10 @@ impl App {
             }
         }
         self.paint_server_banner(&mut cv);
+        // while the machine works the emergency button is drawn over everything, so it is in reach whatever is open
+        if self.estop_on_top() {
+            self.paint_estop(&mut cv);
+        }
         self.hits = std::mem::take(&mut cv.hits);
         self.zones = std::mem::take(&mut cv.zones);
         self.bars = std::mem::take(&mut cv.bars);
@@ -4132,7 +4141,9 @@ impl App {
             col(t.dim),
             note.width(),
         );
-        self.paint_estop(cv);
+        if !self.estop_on_top() {
+            self.paint_estop(cv);
+        }
         self.paint_jog(cv);
 
         // ---- a question of the machine for the operator
@@ -4770,6 +4781,7 @@ impl eframe::App for App {
         }
         (self.pointer, self.pointer_down) =
             ctx.input(|i| (i.pointer.hover_pos(), i.pointer.primary_down()));
+        self.stop_presses(&ctx);
         if self.start_at_frame == Some(self.frame) {
             self.start_job();
         }
@@ -4947,7 +4959,8 @@ impl eframe::App for App {
             let (rect, resp) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
             let painter = ui.painter_at(rect);
             self.paint(&painter, rect);
-            if resp.drag_started() {
+            // a press that stopped something drags nothing
+            if resp.drag_started() && !self.press_used {
                 let at = resp.interact_pointer_pos();
                 // a drag that starts on the track of a scroll bar moves the bar, not the view
                 self.bar_drag = at.and_then(|p| {
@@ -4958,7 +4971,10 @@ impl eframe::App for App {
                         .map(|b| b.bar)
                 });
                 if self.bar_drag.is_none() {
-                    let z = at.and_then(|p| self.zone_at(p));
+                    // the emergency button is moved with the right button only: the main one is for stopping
+                    let z = at.and_then(|p| self.zone_at(p)).filter(|z| {
+                        *z != Zone::Estop || resp.dragged_by(egui::PointerButton::Secondary)
+                    });
                     let choosing = z == Some(Zone::Plan)
                         && self.select_mode
                         && !self.move_board
@@ -5031,7 +5047,19 @@ impl eframe::App for App {
             } else if resp.clicked() {
                 clicked = resp.interact_pointer_pos();
             }
+            // a double click of the right button puts the emergency button back where it starts
+            if resp.double_clicked_by(egui::PointerButton::Secondary)
+                && resp
+                    .interact_pointer_pos()
+                    .is_some_and(|p| self.zone_at(p) == Some(Zone::Estop))
+            {
+                self.reset_view(Zone::Estop);
+                self.remember_settings();
+            }
         });
+        if self.press_used {
+            (clicked, double) = (None, None);
+        }
         if let Some(p) = self.pointer {
             let from = if self.modal.is_some() {
                 self.modal_from
@@ -5049,7 +5077,8 @@ impl eframe::App for App {
             }
         }
         if let Some(pos) = double {
-            if let Some(z) = self.zone_at(pos) {
+            // never the emergency button: two quick presses on it must find it in the same place
+            if let Some(z) = self.zone_at(pos).filter(|z| *z != Zone::Estop) {
                 self.reset_view(z);
             }
         }

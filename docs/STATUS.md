@@ -6,7 +6,7 @@ EH3D-BUNGARD-GUI works on a computer and on the simulator: the launcher, the vie
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 63 requirements: 48 implemented, 10 prototype, 5 planned and 0 validated. By progress: 48 done, 10 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 65 requirements: 50 implemented, 10 prototype, 5 planned and 0 validated. By progress: 50 done, 10 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

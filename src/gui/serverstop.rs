@@ -158,8 +158,22 @@ impl App {
         may
     }
 
-    /// The window is asked to close; `false` keeps it open until the server answers for the stop.
+    /// Whether a stop of the job on the server is on its way, or was tried and not confirmed.
+    pub(super) fn server_stop_sent(&self) -> bool {
+        self.server_job.as_ref().is_some_and(|j| {
+            matches!(
+                j.phase,
+                Phase::Stopping { .. } | Phase::NotStopped { sent: true, .. }
+            )
+        })
+    }
+
+    /// The window is asked to close; `false` keeps it open until the person answers about the job and the server answers for the stop.
     pub(super) fn close_asked(&mut self) -> bool {
+        if self.ask_before_leaving_job() {
+            self.close = false;
+            return false;
+        }
         let may = self.server_leave(Leave::Close);
         if !may || self.ask_before_closing() {
             self.close = false;

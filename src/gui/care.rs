@@ -107,8 +107,67 @@ impl App {
         true
     }
 
-    /// Asks before the window closes over unsaved work; true when the question is up and the window stays. With a job running the close is not held: closing
-    /// stays a way to stop.
+    /// Asks before the window closes with a job in hand; true when the question is up and nothing was stopped. A stop that was already sent is not asked
+    /// about again, and a picture taken from the command line closes by itself.
+    pub(super) fn ask_before_leaving_job(&mut self) -> bool {
+        if self.modal == Some(Modal::LeaveJob) {
+            return true;
+        }
+        if self.shot.is_some() || !self.job_in_hand() || self.server_stop_sent() {
+            return false;
+        }
+        let back = self.modal;
+        self.show_modal(Modal::LeaveJob);
+        self.leave_back = back;
+        true
+    }
+
+    /// The answer of that question: `stop` stops the job and closes the window, else the work goes on.
+    pub(super) fn leave_job_answer(&mut self, stop: bool) {
+        if self.modal == Some(Modal::LeaveJob) {
+            self.modal = self.leave_back.take();
+        }
+        if stop {
+            self.modal = None;
+            self.stop_job();
+            self.jog_stop_moving();
+            self.close = true;
+        }
+    }
+
+    pub(super) fn paint_leave_job(&self, cv: &mut Cv) {
+        let t = cv.t.clone();
+        let (x, y) = self.modal_card(cv, words::leave_job_title(self.lang), 260.0);
+        cv.text(
+            x + 30.0,
+            y + 110.0,
+            Align2::LEFT_BOTTOM,
+            words::leave_job_body(self.lang),
+            18.0,
+            col(t.text),
+        );
+        cv.chip(
+            x + 30.0,
+            y + 170.0,
+            320.0,
+            44.0,
+            words::leave_job_stop(self.lang),
+            false,
+            Act::LeaveJob(true),
+        );
+        cv.chip(
+            x + 370.0,
+            y + 170.0,
+            320.0,
+            44.0,
+            words::leave_job_keep(self.lang),
+            true,
+            Act::LeaveJob(false),
+        );
+    }
+
+    /// Asks before the window closes over unsaved work; true when the question is up and the window stays. While a job runs this is not asked: the question
+    /// of the job comes first.
     pub(super) fn ask_before_closing(&mut self) -> bool {
         if self.discard_ok || self.job_busy() || !self.has_unsaved() {
             return false;

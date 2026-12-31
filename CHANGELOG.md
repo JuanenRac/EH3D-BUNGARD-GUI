@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Closing over a job asks first (safety; tested in tests and with the simulator, never on a machine):** closing the window or leaving the program while a job is in hand asks whether to stop it and exit or to keep working, and nothing is stopped until the answer. A stop already sent to the server is not asked about again. The words are in the eight languages (not reviewed by a native speaker).
+- **A panel step shorter than the board is warned:** the step of the panel is the distance from one copy to the next; when it is shorter than the board along an axis with more than one copy, the panel window and a notice say that the copies overlap.
+
 ## [0.5.0] - Keep the job, the machine and unsaved work safe
 
 ### Before updating

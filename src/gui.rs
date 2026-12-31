@@ -117,6 +117,8 @@ fn drill_lang(l: Lang) -> eh3d_drillpro::i18n::Lang {
 enum Act {
     /// The answer to the question before unsaved changes are lost.
     Discard(bool),
+    /// The answer to the question before the window closes over a job: stop it and leave, or keep working.
+    LeaveJob(bool),
     Choose(Choice),
     Remember,
     NextTheme,
@@ -601,6 +603,8 @@ pub struct App {
     unsaved_tools: bool,
     discard: Option<care::Pending>,
     discard_ok: bool,
+    /// The window that the question about closing over a job took the place of.
+    leave_back: Option<Modal>,
 }
 
 impl App {
@@ -846,6 +850,7 @@ impl App {
             unsaved_tools: false,
             discard: None,
             discard_ok: false,
+            leave_back: None,
             diag: diag::Diag::new(settings_log_beat),
         };
         let examples = app.base_dir.join("examples");
@@ -1850,6 +1855,8 @@ impl App {
         if self.job_busy() || self.stage_wait {
             self.stop_job();
             self.jog_stop_moving();
+        } else if self.modal == Some(Modal::LeaveJob) {
+            self.leave_job_answer(false);
         } else if self.edit.is_some() {
             self.edit = None;
         } else if self.modal == Some(Modal::Rack) {
@@ -2238,6 +2245,7 @@ impl App {
         }
         match a {
             Act::Discard(yes) => self.discard_answer(yes),
+            Act::LeaveJob(stop) => self.leave_job_answer(stop),
             Act::Choose(c) => self.choose(c),
             Act::Remember => self.remember = !self.remember,
             Act::NextTheme => {
@@ -2261,6 +2269,7 @@ impl App {
             Act::Show(m) => self.show_modal(m),
             // the X of the rack window leaves the load, as its Close button and Esc do
             Act::CloseModal if self.modal == Some(Modal::Rack) => self.rack_cancel(),
+            Act::CloseModal if self.modal == Some(Modal::LeaveJob) => self.leave_job_answer(false),
             Act::CloseModal => self.modal = None,
             Act::AskDrillFormat => {
                 self.format_ask.clear();
@@ -4911,7 +4920,7 @@ impl eframe::App for App {
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.escape_pressed();
         }
-        // closing with a job on the server sends the stop first
+        // closing with a job in hand asks first; a job on the server is sent the stop before the window goes
         if ctx.input(|i| i.viewport().close_requested()) && !self.close_asked() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }

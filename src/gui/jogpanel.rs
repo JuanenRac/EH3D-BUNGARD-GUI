@@ -377,6 +377,8 @@ impl App {
     /// its session when one is begun on the simulator.
     pub(super) fn jog_abort(&mut self) {
         if self.drill.engine.teach_state().is_none() {
+            // no session in the engine: there is none to call alive
+            self.jog_ui.live = false;
             return;
         }
         let connection = self.drill.engine.connection();

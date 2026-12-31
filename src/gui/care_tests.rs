@@ -497,3 +497,57 @@ fn the_refusal_to_save_during_a_job_says_why() {
     let stop = a.tr(Text::Stop).to_string();
     assert!(a.message.as_deref().is_some_and(|m| m != stop));
 }
+
+/// A window with a job running on the simulator.
+fn at_work(name: &str) -> App {
+    let (mut a, _) = app(name);
+    a.act(Act::Start);
+    if a.summary_ask.is_some() {
+        a.act(Act::Summary(true));
+    }
+    assert!(a.job_in_hand(), "the job did not start: {:?}", a.message);
+    a
+}
+
+#[test]
+fn closing_with_a_job_in_hand_asks_and_keeping_working_stops_nothing() {
+    let mut a = at_work("leave-keep");
+    let before = a.modal;
+    assert!(!a.close_asked(), "closed over a job");
+    assert_eq!(a.modal, Some(Modal::LeaveJob));
+    // asking again does not stack the question
+    assert!(!a.close_asked());
+    a.act(Act::LeaveJob(false));
+    assert_eq!(a.modal, before);
+    assert!(a.job_in_hand() && !a.close);
+    // the X of the question keeps working too
+    assert!(!a.close_asked());
+    a.act(Act::CloseModal);
+    assert_eq!(a.modal, before);
+    assert!(a.job_in_hand() && !a.close);
+}
+
+#[test]
+fn stop_and_exit_stops_the_job_and_closes() {
+    let mut a = at_work("leave-stop");
+    assert!(!a.close_asked());
+    a.act(Act::LeaveJob(true));
+    assert!(!a.job_in_hand(), "the job goes on");
+    assert!(a.close && a.close_asked());
+}
+
+#[test]
+fn a_step_smaller_than_the_board_is_warned() {
+    let (mut a, _) = app("panel-step");
+    a.panel.mode = PanelMode::Pitch;
+    a.panel.columns = 2;
+    a.panel.rows = 1;
+    a.panel.spacing = (1.0, 1.0);
+    a.apply_panel();
+    let said = crate::care_text::panel_overlap(a.lang);
+    assert_eq!(a.message.as_deref(), Some(said));
+    a.message = None;
+    a.panel.spacing = (500.0, 500.0);
+    a.apply_panel();
+    assert_eq!(a.message, None);
+}

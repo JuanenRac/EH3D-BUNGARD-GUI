@@ -12,5 +12,7 @@ if not defined PRETTY_RUN if exist "%~dp0tools\pretty_run.py" (
 rem PRETTY_RUN_END
 rem Builds the window (release). The window needs the sibling folders EH3D-DRILLPRO, EH3D-ROUTEPRO and EH3D-COMMON.
 cd /d "%~dp0"
-cargo build --release --features gui
+call cargo build --release --features gui
+set "BUILD_RC=%ERRORLEVEL%"
 if not defined NOPAUSE pause
+exit /b %BUILD_RC%

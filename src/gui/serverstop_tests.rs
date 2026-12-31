@@ -324,3 +324,21 @@ fn closing_or_going_back_again_leaves_after_a_stop_that_was_not_confirmed() {
     a.act(Act::Back);
     assert!(a.screen == Screen::Launcher);
 }
+
+#[test]
+fn a_stop_that_is_not_answered_can_be_sent_again_after_a_few_seconds() {
+    let (mut a, _server) = running(SILENT);
+    a.act(Act::Stop);
+    let early = Instant::now() - Duration::from_secs(4);
+    match a.server_job.as_mut().map(|j| &mut j.phase) {
+        Some(super::serverstop::Phase::Stopping { since, .. }) => *since = early,
+        _ => panic!("the stop is not on its way"),
+    }
+    a.server_stop();
+    match a.server_job.as_ref().map(|j| &j.phase) {
+        Some(super::serverstop::Phase::Stopping { since, .. }) => {
+            assert!(*since > early, "the second press sent nothing")
+        }
+        _ => panic!("the stop is not on its way"),
+    }
+}

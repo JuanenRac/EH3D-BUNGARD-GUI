@@ -34,6 +34,8 @@ pub(crate) struct InspectState {
     /// The size of the last picture, to know which holes the camera sees.
     pub picture: (usize, usize),
     light_rx: Option<Receiver<Result<(), String>>>,
+    /// The answer of the server to the profile it was given.
+    profile_rx: Option<Receiver<Result<(), String>>>,
 }
 
 impl Default for InspectState {
@@ -52,11 +54,17 @@ impl Default for InspectState {
             saved_at: None,
             picture: (0, 0),
             light_rx: None,
+            profile_rx: None,
         }
     }
 }
 
 const AMBER: Color32 = Color32::from_rgb(232, 164, 32);
+
+/// What is shown when the check could not be made at all.
+fn verdict_of_a_failure() -> Text {
+    Text::InspVerdictUnknown
+}
 
 impl App {
     fn insp_profile_path(&self) -> PathBuf {
@@ -191,15 +199,37 @@ impl App {
             self.insp.rx = None;
             self.insp.running = false;
         }
-        if self
+        if let Some(answer) = self
             .insp
             .light_rx
             .as_ref()
             .and_then(|rx| rx.try_recv().ok())
-            .is_some()
         {
             self.insp.light_rx = None;
             self.head.polled = None;
+            if let Err(e) = answer {
+                crate::applog::error("inspect", format!("ring of LEDs: {e}"));
+                self.message = Some(e);
+            }
+        }
+        if let Some(answer) = self
+            .insp
+            .profile_rx
+            .as_ref()
+            .and_then(|rx| rx.try_recv().ok())
+        {
+            self.insp.profile_rx = None;
+            match answer {
+                // said as saved only when the screen next to the machine has it too
+                Ok(()) => self.insp.saved_at = Some(Instant::now()),
+                Err(e) => {
+                    crate::applog::error(
+                        "inspect",
+                        format!("profile not given to the server: {e}"),
+                    );
+                    self.message = Some(e);
+                }
+            }
         }
     }
 
@@ -273,22 +303,29 @@ impl App {
         if self.restart_blocks() {
             return;
         }
-        if let Err(e) = inspection::save_profile(&self.insp_profile_path(), &self.insp.profile) {
+        let path = self.insp_profile_path();
+        self.insp.saved_at = None;
+        if let Err(e) = inspection::save_profile(&path, &self.insp.profile) {
             crate::applog::error(
                 "inspect",
                 format!("cannot save the profile of the check: {e}"),
             );
+            self.message = Some(format!("{}: {e}", path.display()));
+            return;
         }
-        self.insp.saved_at = Some(Instant::now());
         if self.conn.head_node == HeadNode::Server {
             if let Some(link) = self.head_link() {
                 let body = self.insp.profile.to_json().to_string();
+                let (tx, rx) = channel();
                 std::thread::spawn(move || {
                     let _t = crate::applog::thread_guard("inspect-profile");
-                    let _ = link.put_inspect_profile(&body);
+                    let _ = tx.send(link.put_inspect_profile(&body));
                 });
+                self.insp.profile_rx = Some(rx);
+                return;
             }
         }
+        self.insp.saved_at = Some(Instant::now());
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------ painting
@@ -389,7 +426,8 @@ impl App {
                     Verdict::NotOk => (col(t.danger), self.tr(Text::InspVerdictNotOk)),
                     Verdict::Unknown => (AMBER, self.tr(Text::InspVerdictUnknown)),
                 },
-                Some(Err(_)) => (col(t.danger), self.tr(Text::InspVerdictNotOk)),
+                // no link or no picture is not a bad board
+                Some(Err(_)) => (AMBER, self.tr(verdict_of_a_failure())),
                 None => (col(t.panel_raised), self.tr(Text::InspIdle)),
             }
         };
@@ -832,6 +870,39 @@ mod tests {
         assert!(pairs
             .iter()
             .any(|(k, v)| *k == "sound_check_bad" && v.ends_with("bad.wav")));
+    }
+
+    #[test]
+    fn a_profile_that_cannot_be_written_is_not_said_as_saved() {
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-profile-{}", std::process::id()));
+        // a folder where the file goes: it cannot be written
+        std::fs::create_dir_all(dir.join("inspect_profile.json")).unwrap();
+        let mut a = app();
+        a.settings_path = dir.join("bungard-gui.cfg");
+        a.insp.loaded = true;
+        a.act(Act::InspSave);
+        assert!(a.insp.saved_at.is_none());
+        assert!(a.message.is_some());
+        assert_eq!(verdict_of_a_failure(), Text::InspVerdictUnknown);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_light_or_a_profile_the_far_end_refuses_is_said() {
+        let mut a = app();
+        for light in [true, false] {
+            let (tx, rx) = channel();
+            tx.send(Err("refused 500".to_string())).unwrap();
+            if light {
+                a.insp.light_rx = Some(rx);
+            } else {
+                a.insp.profile_rx = Some(rx);
+            }
+            a.message = None;
+            a.insp_tick();
+            assert_eq!(a.message.as_deref(), Some("refused 500"), "light {light}");
+            assert!(a.insp.saved_at.is_none());
+        }
     }
 
     #[test]

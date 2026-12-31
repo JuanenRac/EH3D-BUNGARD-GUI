@@ -100,7 +100,15 @@ pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
         scene.overlay(&jobs::scene_from_drill(&file, jobs::DEFAULT_TABLE, 0.0254));
     }
     if let Some(p) = &route {
-        let plot = eh3d_routepro::hpgl::parse(&read(p)?);
+        let text = read(p)?;
+        if let Some(why) = jobs::unread_plot(&text) {
+            return Err(format!("{}: not read whole: {why}", p.display()));
+        }
+        let plot = eh3d_routepro::hpgl::parse(&text);
+        // a file that draws nothing is not a routing file
+        if plot.paths.is_empty() {
+            return Err(format!("{}: not a routing file", p.display()));
+        }
         scene.overlay(&jobs::scene_from_plot(&plot, jobs::DEFAULT_TABLE));
     }
     let (columns, rows) = o.panel.unwrap_or((1, 1));
@@ -192,6 +200,19 @@ mod tests {
         ] {
             assert!(parse(args).is_ok(), "{args}");
         }
+    }
+
+    #[test]
+    fn a_text_that_is_not_a_plot_is_not_reported_as_read() {
+        let plt = file("words.plt", "these are words, not a plot\n");
+        let o = Options {
+            report: true,
+            route: Some(plt.clone()),
+            ..Default::default()
+        };
+        let e = run(&o, &Config::defaults()).unwrap_err();
+        assert!(e.contains("words.plt"), "{e}");
+        let _ = std::fs::remove_file(&plt);
     }
 
     #[test]

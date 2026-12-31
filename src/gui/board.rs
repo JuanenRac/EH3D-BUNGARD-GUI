@@ -2228,6 +2228,15 @@ impl App {
                         );
                     }
                 }
+                cv.text_fit(
+                    x + 30.0,
+                    top + 536.0,
+                    Align2::LEFT_BOTTOM,
+                    crate::tool_text::move_stop_hint(self.lang),
+                    13.0,
+                    col(t.dim),
+                    780.0,
+                );
                 cv.text(
                     x + 30.0,
                     top + 560.0,

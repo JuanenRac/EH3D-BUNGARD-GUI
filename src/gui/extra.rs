@@ -16,6 +16,8 @@ pub(crate) enum Zone {
     Machine,
     /// The emergency button, which is dragged to where the operator wants it.
     Estop,
+    /// The handle beside the emergency button: the button is moved by it, with a finger or with the main button of the mouse.
+    EstopGrip,
     /// The panel that moves the machine by hand, which is dragged by its top.
     Jog,
     /// The top of a window, which is dragged to move the window.
@@ -217,7 +219,21 @@ pub(super) fn is_job(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with(".zip") || eh3d_archive::kind_of(name) != Kind::Other
 }
 
-/// Breaks a text into lines of about `max` characters (at spaces; a text without spaces, as the Chinese and the Japanese, at any letter).
+/// The side of the handle of the emergency button, and how far its middle is from the middle of the button: clear of the button and of its plate.
+pub(crate) const ESTOP_GRIP: f32 = 48.0;
+pub(crate) const ESTOP_GRIP_OFF: f32 = 82.0;
+
+/// The middle of the handle of an emergency button at `pos`: at its left, or at its right when the button is against the left edge.
+pub(crate) fn estop_grip_at(pos: (f32, f32)) -> (f32, f32) {
+    let (x, y) = estop_inside(pos);
+    let left = x - ESTOP_GRIP_OFF;
+    if left >= ESTOP_GRIP / 2.0 {
+        (left, y)
+    } else {
+        (x + ESTOP_GRIP_OFF, y)
+    }
+}
+
 /// How far the centre of the emergency button stays from the edges of the window (the plate and its halo are about this wide).
 pub(crate) const ESTOP_MARGIN: f32 = 58.0;
 
@@ -235,6 +251,7 @@ pub(crate) fn estop_inside(pos: (f32, f32)) -> (f32, f32) {
     (fit(pos.0, w), fit(pos.1, h))
 }
 
+/// Breaks a text into lines of about `max` characters (at spaces; a text without spaces, as the Chinese and the Japanese, at any letter).
 pub(crate) fn wrap(s: &str, max: usize) -> Vec<String> {
     let mut lines = Vec::new();
     let mut cur = String::new();
@@ -1257,9 +1274,12 @@ impl App {
             Zone::SplitRight => {
                 self.panes = crate::panes::drag_right(self.panes.0, self.panes.1, d.0);
             }
-            Zone::Estop => {
-                let (x, y) = self.settings.estop_pos;
-                self.settings.estop_pos = estop_inside((x + d.0, y + d.1));
+            Zone::Estop => self.move_estop(d),
+            // a job that starts while the handle is held leaves the button where it is
+            Zone::EstopGrip => {
+                if !self.machine_at_work() {
+                    self.move_estop(d);
+                }
             }
             Zone::Jog => self.jog_drag(d),
             Zone::Machine => {
@@ -1274,12 +1294,22 @@ impl App {
         }
     }
 
+    fn move_estop(&mut self, d: (f32, f32)) {
+        let (x, y) = self.settings.estop_pos;
+        self.settings.estop_pos = estop_inside((x + d.0, y + d.1));
+    }
+
     pub(crate) fn zoom(&mut self, z: Zone, scroll: f32) {
         let k = (scroll * 0.002).exp();
         match z {
             Zone::Plan => self.view2d.zoom = (self.view2d.zoom * k).clamp(0.3, 20.0),
             Zone::Machine => self.view3d.zoom = (self.view3d.zoom * k).clamp(0.3, 8.0),
-            Zone::Estop | Zone::Jog | Zone::ModalMove | Zone::SplitLeft | Zone::SplitRight => {}
+            Zone::Estop
+            | Zone::EstopGrip
+            | Zone::Jog
+            | Zone::ModalMove
+            | Zone::SplitLeft
+            | Zone::SplitRight => {}
         }
     }
 
@@ -1287,7 +1317,9 @@ impl App {
         match z {
             Zone::Plan => self.view2d = Nav2::default(),
             Zone::Machine => self.view3d = Nav3::default(),
-            Zone::Estop => self.settings.estop_pos = crate::launcher::Settings::default().estop_pos,
+            Zone::Estop | Zone::EstopGrip => {
+                self.settings.estop_pos = crate::launcher::Settings::default().estop_pos
+            }
             Zone::ModalMove => self.modal_off = (0.0, 0.0),
             // a double click on the panel is a quick pair of presses on its buttons: it never sends the panel anywhere
             Zone::Jog => {}

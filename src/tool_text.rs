@@ -30,6 +30,16 @@ macro_rules! words {
 }
 
 words! {
+    move_stop_hint: [
+        "To move the emergency button, drag the handle beside it while the machine is at rest.",
+        "Para mover el botón de emergencia, arrastre el tirador de al lado con la máquina parada.",
+        "Zum Verschieben des Not-Aus-Knopfs bei stehender Maschine den Griff daneben ziehen.",
+        "Pour déplacer le bouton d'urgence, faites glisser la poignée à côté, machine à l'arrêt.",
+        "Per spostare il pulsante di emergenza, trascini la maniglia accanto a macchina ferma.",
+        "非常停止ボタンの移動は、機械の停止中に横のハンドルをドラッグします。",
+        "移动急停按钮：在机器停止时拖动旁边的手柄。",
+        "Para mover o botão de emergência, arraste a pega ao lado com a máquina parada.",
+    ];
     add_title: ["Add by hand", "Añadir a mano", "Von Hand hinzufügen", "Ajouter à la main", "Aggiungi a mano", "手動で追加", "手动添加", "Adicionar à mão"];
     hole: ["Hole", "Taladro", "Bohrung", "Perçage", "Foro", "穴", "钻孔", "Furo"];
     line: ["Line", "Línea", "Linie", "Ligne", "Linea", "線", "线段", "Linha"];

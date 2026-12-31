@@ -4971,10 +4971,21 @@ impl eframe::App for App {
                         .map(|b| b.bar)
                 });
                 if self.bar_drag.is_none() {
-                    // the emergency button is moved with the right button only: the main one is for stopping
-                    let z = at.and_then(|p| self.zone_at(p)).filter(|z| {
-                        *z != Zone::Estop || resp.dragged_by(egui::PointerButton::Secondary)
-                    });
+                    // the handle is told by where the press began: a finger has left it before the drag is known to be one
+                    let grip = ctx
+                        .input(|i| i.pointer.press_origin())
+                        .and_then(|p| self.zone_at(p))
+                        == Some(Zone::EstopGrip);
+                    // on the button itself only the right button moves it: the main one is for stopping
+                    let z = if grip {
+                        Some(Zone::EstopGrip)
+                    } else {
+                        at.and_then(|p| self.zone_at(p)).filter(|z| {
+                            *z != Zone::EstopGrip
+                                && (*z != Zone::Estop
+                                    || resp.dragged_by(egui::PointerButton::Secondary))
+                        })
+                    };
                     let choosing = z == Some(Zone::Plan)
                         && self.select_mode
                         && !self.move_board
@@ -5034,7 +5045,7 @@ impl eframe::App for App {
                     self.select_in_box(a, b, b.0 < a.0, add);
                 }
                 self.bar_drag = None;
-                if self.drag_zone == Some(Zone::Estop) {
+                if matches!(self.drag_zone, Some(Zone::Estop | Zone::EstopGrip)) {
                     self.remember_settings();
                 }
                 if matches!(self.drag_zone, Some(Zone::SplitLeft | Zone::SplitRight)) {
@@ -5080,7 +5091,20 @@ impl eframe::App for App {
             // never the emergency button: two quick presses on it must find it in the same place
             if let Some(z) = self.zone_at(pos).filter(|z| *z != Zone::Estop) {
                 self.reset_view(z);
+                if z == Zone::EstopGrip {
+                    self.remember_settings();
+                }
             }
+        }
+        // the handle of the emergency button is over the views: a click on it is not a click on what is under it
+        if clicked.is_some_and(|p| self.zone_at(p) == Some(Zone::EstopGrip)) {
+            clicked = None;
+        }
+        let over_grip = ctx
+            .input(|i| i.pointer.hover_pos())
+            .is_some_and(|p| self.zone_at(p) == Some(Zone::EstopGrip));
+        if over_grip || self.drag_zone == Some(Zone::EstopGrip) {
+            ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         // over a thin bar (or while one is dragged) the pointer shows that the width can be changed
         if let Some(p) = ctx.input(|i| i.pointer.hover_pos()) {

@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.0] - Keep the job, the machine and unsaved work safe
+
+### Before updating
+
+- Stop warns that the tool may still be in the board, and speeds are not offered with a real machine. Not tried on a machine.
+
 All the entries below about jobs and the machine were tried only in tests and with the simulator, never on a machine. New words are in the eight languages (not reviewed by a native speaker).
 
 ### Fixed

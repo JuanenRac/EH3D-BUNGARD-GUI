@@ -268,6 +268,7 @@ mod tests {
             queue: vec!["route".into()],
             off: vec![("drill".into(), 2), ("route".into(), 3)],
             fingerprint: "00ff00ff00ff00ff".into(),
+            ..Recovery::default()
         }
     }
 

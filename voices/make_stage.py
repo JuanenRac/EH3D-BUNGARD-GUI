@@ -133,7 +133,8 @@ def main():
     if not args.list and args.models is None:
         print("give --models to make the files")
     print(f"{made} made, {len(missing)} missing, {len(failed)} failed")
-    return 1 if failed else 0
+    # a voice that is wanted and cannot be made is a failure too
+    return 1 if failed or missing else 0
 
 
 if __name__ == "__main__":

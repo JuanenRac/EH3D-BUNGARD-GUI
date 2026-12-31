@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The voice script ends with an error when a voice cannot be made** because its model is missing, and its notes give the speed it uses.
 - **A stop on the server that is not answered can be pressed again** after three seconds.
 - **The inspection says what failed:** a light or a profile the far end refuses, and a profile that cannot be written, are shown and not said as saved; a check that could not be made is shown as not judged, not as a bad board.
 - **`--report` refuses a routing file it cannot read whole** or that draws nothing.

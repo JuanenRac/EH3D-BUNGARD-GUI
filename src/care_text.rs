@@ -311,4 +311,104 @@ words! {
         "节点显示：",
         "O nó apresenta:",
     ];
+    certificate_accept: [
+        "Accept certificate…",
+        "Aceptar certificado…",
+        "Zertifikat annehmen…",
+        "Accepter le certificat…",
+        "Accetta certificato…",
+        "証明書を承認…",
+        "接受证书…",
+        "Aceitar certificado…",
+    ];
+    certificate_compare: [
+        "Before accepting, compare the fingerprint with the one in the panel of the node.",
+        "Antes de aceptar, compare la huella con la del panel del nodo.",
+        "Vor dem Annehmen den Fingerabdruck mit dem im Panel des Knotens vergleichen.",
+        "Avant d'accepter, comparez l'empreinte avec celle du panneau du nœud.",
+        "Prima di accettare, confronti l'impronta con quella del pannello del nodo.",
+        "承認する前に、指紋をノードのパネルの指紋と照合してください。",
+        "接受之前，请将指纹与节点面板上的指纹核对。",
+        "Antes de aceitar, compare a impressão digital com a do painel do nó.",
+    ];
+    certificate_no_compare: [
+        "If you cannot compare them, cancel: another device may be answering.",
+        "Si no puede compararlas, cancele: puede estar respondiendo otro equipo.",
+        "Ohne Vergleich abbrechen: vielleicht antwortet ein anderes Gerät.",
+        "Sans comparaison, annulez : un autre appareil répond peut-être.",
+        "Se non può confrontarle, annulli: potrebbe rispondere un altro apparecchio.",
+        "照合できない場合はキャンセルしてください。別の機器が応答している可能性があります。",
+        "如果无法核对，请取消：应答的可能是另一台设备。",
+        "Se não as puder comparar, cancele: pode estar a responder outro equipamento.",
+    ];
+    certificate_replace_warning: [
+        "WARNING: the certificate of this node has changed.",
+        "ATENCIÓN: el certificado de este nodo ha cambiado.",
+        "ACHTUNG: Das Zertifikat dieses Knotens hat sich geändert.",
+        "ATTENTION : le certificat de ce nœud a changé.",
+        "ATTENZIONE: il certificato di questo nodo è cambiato.",
+        "警告：このノードの証明書が変わりました。",
+        "警告：此节点的证书已更改。",
+        "ATENÇÃO: o certificado deste nó mudou.",
+    ];
+    certificate_replace_reason: [
+        "Replace it only if you reset the node or renewed its certificate yourself.",
+        "Sustitúyalo solo si usted restableció el nodo o renovó su certificado.",
+        "Nur ersetzen, wenn Sie den Knoten zurückgesetzt oder das Zertifikat erneuert haben.",
+        "Ne le remplacez que si vous avez réinitialisé le nœud ou renouvelé son certificat.",
+        "Lo sostituisca solo se ha ripristinato il nodo o rinnovato il suo certificato.",
+        "ノードを初期化したか、証明書を自分で更新した場合にのみ置き換えてください。",
+        "仅当您重置过节点或亲自更新过证书时才替换。",
+        "Substitua-o apenas se repôs o nó ou renovou o certificado.",
+    ];
+    certificate_saved_one: [
+        "Saved:",
+        "Guardada:",
+        "Gespeichert:",
+        "Enregistrée :",
+        "Salvata:",
+        "保存済み：",
+        "已保存：",
+        "Guardada:",
+    ];
+    certificate_compared: [
+        "I have compared it with the panel of the node",
+        "La he comparado con el panel del nodo",
+        "Ich habe ihn mit dem Panel des Knotens verglichen",
+        "Je l'ai comparée avec le panneau du nœud",
+        "L'ho confrontata con il pannello del nodo",
+        "ノードのパネルと照合しました",
+        "我已与节点面板核对",
+        "Comparei-a com o painel do nó",
+    ];
+    certificate_confirm: [
+        "It is the same: save it",
+        "Es la misma: guardarla",
+        "Er stimmt überein: speichern",
+        "C'est la même : enregistrer",
+        "È la stessa: salva",
+        "一致します：保存する",
+        "一致：保存",
+        "É a mesma: guardar",
+    ];
+    certificate_replace: [
+        "Replace the saved certificate",
+        "Sustituir el certificado guardado",
+        "Gespeichertes Zertifikat ersetzen",
+        "Remplacer le certificat enregistré",
+        "Sostituisci il certificato salvato",
+        "保存した証明書を置き換える",
+        "替换已保存的证书",
+        "Substituir o certificado guardado",
+    ];
+    certificate_of_server: [
+        "The certificate of the server is not the one in server_tls_pin: nothing is sent.",
+        "El certificado del servidor no es el de server_tls_pin: no se envía nada.",
+        "Das Serverzertifikat ist nicht das aus server_tls_pin: nichts wird gesendet.",
+        "Le certificat du serveur n'est pas celui de server_tls_pin : rien n'est envoyé.",
+        "Il certificato del server non è quello di server_tls_pin: non si invia nulla.",
+        "サーバーの証明書が server_tls_pin と異なるため何も送信しません。",
+        "服务器证书与 server_tls_pin 不一致：不发送任何内容。",
+        "O certificado do servidor não é o de server_tls_pin: nada é enviado.",
+    ];
 }

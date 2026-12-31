@@ -6,7 +6,7 @@
 //! The connection of the machine as the classic programs keep it, in one small file (`machine.cfg`): what the Connection window writes
 //! into it, without touching any other line (the tuning of the machine stays as it is).
 
-use eh3d_drillpro::protocol::connection::ConnectionConfig;
+use eh3d_drillpro::protocol::connection::{update_machine_file, ConnectionConfig};
 
 /// The keys the Connection window owns, with the value each has for this connection.
 pub fn pairs(c: &ConnectionConfig) -> Vec<(&'static str, String)> {
@@ -16,29 +16,7 @@ pub fn pairs(c: &ConnectionConfig) -> Vec<(&'static str, String)> {
 /// The text of the file with the keys of `pairs` set: a line that has the key is rewritten, the others are left as they are, and a key
 /// that was not there is added at the end.
 pub fn update(old: &str, pairs: &[(&str, String)]) -> String {
-    let mut done = vec![false; pairs.len()];
-    let mut out = Vec::new();
-    for line in old.lines() {
-        let t = line.trim();
-        let key = (!t.starts_with('#') && !t.starts_with(';'))
-            .then(|| t.split_once('='))
-            .flatten()
-            .map(|(k, _)| k.trim().to_ascii_lowercase());
-        match key.and_then(|k| pairs.iter().position(|(p, _)| *p == k)) {
-            Some(i) if !done[i] => {
-                done[i] = true;
-                out.push(format!("{} = {}", pairs[i].0, pairs[i].1));
-            }
-            Some(_) => {}
-            None => out.push(line.to_string()),
-        }
-    }
-    for (i, (k, v)) in pairs.iter().enumerate() {
-        if !done[i] {
-            out.push(format!("{k} = {v}"));
-        }
-    }
-    out.join("\n") + "\n"
+    update_machine_file(old, pairs)
 }
 
 #[cfg(test)]

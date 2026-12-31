@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Before updating
+
+- A machine file with `head_certificate` is refused by older versions of DRILLPRO, ROUTEPRO and this interface: update them together.
+
+### Added
+
+- **The node of the drill head over HTTPS:** an address written `https://host` is spoken to over TLS, only with the certificate whose SHA-256 fingerprint is saved in the window of the node (`head_certificate` in the machine file). A missing fingerprint, another certificate than the saved one and a text that is not a fingerprint are said in red, with the fingerprint the node shows; the program never saves it by itself. Words in the eight languages (not reviewed by a native speaker). Not tried on a board.
+- A change of the address, the token, the certificate or the way to the node opens the camera again the new way.
+
 - **Releasing the emergency stop takes a held button (changes behaviour; not tried on a machine):** one touch still puts the stop on, and no click releases it any more: the button must be held down for a second (`estop_release_hold_s` in the settings file, 0.5 to 10). Leaving the button or putting the window away starts the count again, a ring shows it and the words under the button say what to do, in the eight languages (not reviewed by a native speaker).
 - **The voice script ends with an error when a voice cannot be made** because its model is missing, and its notes give the speed it uses.
 - **A stop on the server that is not answered can be pressed again** after three seconds.

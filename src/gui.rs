@@ -2360,7 +2360,7 @@ impl App {
             Act::UpdAtStart => self.upd_toggle_start(),
             Act::HeadMode(m) => {
                 self.conn.head_node = m;
-                self.head.status = None;
+                self.head_changed();
                 self.saved = false;
             }
             Act::HeadCamera => {

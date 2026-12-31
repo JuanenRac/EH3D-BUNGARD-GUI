@@ -821,6 +821,7 @@ dependencies = [
 name = "eh3d-aux"
 version = "0.0.1"
 dependencies = [
+ "eh3d-serverclient",
  "serde_json",
 ]
 

@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
-use eh3d_aux::{Heat, Link, Measure, MjpegSplitter, Status};
-use eh3d_drillpro::protocol::connection::HeadNode;
+use eh3d_aux::{refused_certificate, Heat, Link, Measure, MjpegSplitter, Status};
+use eh3d_drillpro::protocol::connection::{head_certificate_value, HeadNode};
 
 use super::*;
 
@@ -46,15 +46,81 @@ fn split_address(a: &str) -> Option<(String, u16)> {
     }
 }
 
+/// The address of a node asked directly: as [`split_address`], and `https://host[:port]` (port 443 when none is said), with the scheme kept in the host so that
+/// the link is made over TLS.
+fn node_address(a: &str) -> Option<(String, u16)> {
+    let a = a.trim();
+    let scheme = a.get(..8).filter(|s| s.eq_ignore_ascii_case("https://"));
+    let Some(scheme) = scheme else {
+        return split_address(a);
+    };
+    let rest = a[scheme.len()..].trim_end_matches('/');
+    let (host, port) = if rest.contains(':') {
+        split_address(rest)?
+    } else {
+        (split_address(rest)?.0, 443)
+    };
+    Some((format!("https://{host}"), port))
+}
+
+/// Why nothing reaches a node written `https://`.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum CertificateTrouble {
+    /// No fingerprint is saved; what the node showed, once it was asked.
+    Missing(Option<String>),
+    /// The node shows another certificate than the saved one: its fingerprint.
+    Changed(String),
+    /// What is written is not a fingerprint.
+    Invalid,
+}
+
 impl App {
+    /// The node is asked directly and its address is written `https://`.
+    pub(crate) fn head_over_tls(&self) -> bool {
+        self.conn.head_node == HeadNode::Direct
+            && node_address(&self.conn.head_address).is_some_and(|(h, _)| h.starts_with("https://"))
+    }
+
+    /// What is wrong with the certificate of the node, if anything. The program never saves the fingerprint a node shows by itself.
+    pub(crate) fn head_certificate_trouble(&self) -> Option<CertificateTrouble> {
+        if !self.head_over_tls() {
+            return None;
+        }
+        let Some(saved) = head_certificate_value(&self.conn.head_certificate) else {
+            return Some(CertificateTrouble::Invalid);
+        };
+        let shown = match &self.head.status {
+            Some(Err(why)) => refused_certificate(why).map(str::to_string),
+            _ => None,
+        };
+        if saved.is_empty() {
+            Some(CertificateTrouble::Missing(shown))
+        } else {
+            shown.map(CertificateTrouble::Changed)
+        }
+    }
+
+    /// The way to the node changed: what was asked the old way is dropped and the camera opens again.
+    pub(super) fn head_changed(&mut self) {
+        self.head_stop_camera();
+        self.head.status = None;
+        self.head.status_rx = None;
+        self.head.measure = None;
+        self.head.measure_rx = None;
+        self.head.polled = None;
+    }
+
     /// The link to the node: directly with its own address and token, or through the server of the connection window (its address, its token and the id of the
     /// machine; the server holds the token of the node). `None` when the node is off or the data for the way chosen are missing.
     pub(crate) fn head_link(&self) -> Option<Link> {
         match self.conn.head_node {
             HeadNode::Off => None,
             HeadNode::Direct => {
-                let (host, port) = split_address(&self.conn.head_address)?;
-                Some(Link::new(&host, port, &self.conn.head_token))
+                let (host, port) = node_address(&self.conn.head_address)?;
+                Some(
+                    Link::new(&host, port, &self.conn.head_token)
+                        .with_certificate(&self.conn.head_certificate),
+                )
             }
             HeadNode::Server => {
                 let machine = self.conn.server_machine.trim();
@@ -228,16 +294,20 @@ impl App {
     /// The text boxes of the window, over the card.
     pub(super) fn head_fields(&mut self, ctx: &egui::Context) {
         let u = self.ui_scale;
-        for i in 0..2 {
+        let fields = if self.head_over_tls() { 3 } else { 2 };
+        for i in 0..fields {
             let pos = Pos2::new(
                 self.ui_origin.x + 700.0 * u,
                 self.ui_origin.y + (130.0 + 150.0 + i as f32 * 58.0) * u,
             );
-            let buf = if i == 0 {
-                &mut self.conn.head_address
-            } else {
-                &mut self.conn.head_token
+            let buf = match i {
+                0 => &mut self.conn.head_address,
+                1 => &mut self.conn.head_token,
+                _ => &mut self.conn.head_certificate,
             };
+            // the 64 digits of a fingerprint have to fit in the box
+            let size = if i == 2 { 13.0 } else { 18.0 };
+            let mut changed = false;
             egui::Area::new(egui::Id::unique(("head-field", i)))
                 .fixed_pos(pos)
                 .order(egui::Order::Foreground)
@@ -246,20 +316,24 @@ impl App {
                         ui,
                         egui::TextEdit::singleline(buf)
                             .desired_width(430.0 * u)
-                            .font(FontId::proportional(18.0 * u))
+                            .font(FontId::proportional(size * u))
                             .password(i == 1),
                     );
-                    if r.changed() {
-                        self.saved = false;
-                        self.head.status = None;
-                    }
+                    changed = r.changed();
                 });
+            if changed {
+                self.saved = false;
+                self.head_changed();
+            }
         }
     }
 
     pub(super) fn paint_head(&self, cv: &mut Cv) {
         let t = cv.t.clone();
-        let (x, y) = self.modal_card(cv, self.tr(Text::HeadTitle), 700.0);
+        // the row of the certificate pushes the rest down
+        let tls = self.head_over_tls();
+        let dy = if tls { 60.0 } else { 0.0 };
+        let (x, y) = self.modal_card(cv, self.tr(Text::HeadTitle), 700.0 + dy);
         for (i, (mode, label)) in [
             (HeadNode::Off, Text::HeadOff),
             (HeadNode::Direct, Text::HeadDirect),
@@ -294,6 +368,18 @@ impl App {
             17.0,
             col(t.text),
         );
+        if tls {
+            cv.text(
+                x + 30.0,
+                y + 296.0,
+                Align2::LEFT_BOTTOM,
+                crate::care_text::head_certificate(self.lang),
+                17.0,
+                col(t.text),
+            );
+        }
+        // everything from here on goes under that row
+        let y = y + dy;
         cv.checkbox(
             x + 30.0,
             y + 262.0,
@@ -311,6 +397,42 @@ impl App {
         };
         if let Some((s, c)) = note {
             cv.text(x + 30.0, y + 330.0, Align2::LEFT_BOTTOM, s, 16.0, c);
+        }
+        let trouble = self.head_certificate_trouble();
+        if let Some(trouble) = &trouble {
+            let (words, shown) = match trouble {
+                CertificateTrouble::Missing(shown) => (
+                    crate::care_text::certificate_missing(self.lang),
+                    shown.as_deref(),
+                ),
+                CertificateTrouble::Changed(shown) => (
+                    crate::care_text::certificate_changed(self.lang),
+                    Some(shown.as_str()),
+                ),
+                CertificateTrouble::Invalid => {
+                    (crate::care_text::certificate_invalid(self.lang), None)
+                }
+            };
+            let danger = col(t.danger);
+            cv.text(
+                x + 30.0,
+                y + 320.0,
+                Align2::LEFT_BOTTOM,
+                words,
+                15.0,
+                danger,
+            );
+            if let Some(shown) = shown {
+                let line = format!("{} {shown}", crate::care_text::certificate_shown(self.lang));
+                cv.text(
+                    x + 30.0,
+                    y + 342.0,
+                    Align2::LEFT_BOTTOM,
+                    &line,
+                    13.0,
+                    danger,
+                );
+            }
         }
         // the camera
         let (cx, cy, cw, ch) = (x + 30.0, y + 350.0, 400.0, 270.0);
@@ -398,6 +520,8 @@ impl App {
                     );
                 }
             }
+            // said in the words of the program, above
+            Some(Err(_)) if trouble.is_some() => {}
             Some(Err(e)) => {
                 let e: String = e.chars().take(60).collect();
                 cv.text(rx, y + 372.0, Align2::LEFT_BOTTOM, &e, 15.0, col(t.danger));
@@ -636,6 +760,91 @@ mod tests {
         assert!(crate::link::pairs(&a.conn)
             .iter()
             .any(|(k, v)| *k == "head_node" && v == "direct"));
+    }
+
+    fn https_window() -> App {
+        let mut a = App::new(&crate::cli::Options {
+            data: Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata")),
+            screen: Some(crate::cli::Screen::Viewer),
+            ..Default::default()
+        });
+        a.act(Act::HeadMode(HeadNode::Direct));
+        a.conn.head_address = "https://head.local".into();
+        a.conn.head_token = "abcdefgh12".into();
+        a
+    }
+
+    #[test]
+    fn a_node_written_https_is_linked_over_tls_with_the_saved_certificate() {
+        let mut a = https_window();
+        a.conn.head_certificate = "a".repeat(64);
+        let link = a.head_link().expect("the address is set");
+        assert!(link.tls && link.host == "head.local" && link.port == 443);
+        assert_eq!(link.certificate, "a".repeat(64));
+        a.conn.head_address = " HTTPS://10.0.0.7:8443/ ".into();
+        let link = a.head_link().expect("the address is set");
+        assert!(link.tls && link.host == "10.0.0.7" && link.port == 8443);
+    }
+
+    #[test]
+    fn a_missing_a_changed_and_a_wrong_certificate_are_told_apart() {
+        let shown = "b".repeat(64);
+        let refused = format!(
+            "head.local:443: the certificate of the server is not a pinned one (it shows the fingerprint {shown}); nothing was sent"
+        );
+        let mut a = https_window();
+        assert_eq!(
+            a.head_certificate_trouble(),
+            Some(CertificateTrouble::Missing(None))
+        );
+        a.head.status = Some(Err(refused.clone()));
+        assert_eq!(
+            a.head_certificate_trouble(),
+            Some(CertificateTrouble::Missing(Some(shown.clone())))
+        );
+        // the fingerprint a node shows is never taken by the program itself
+        assert!(a.conn.head_certificate.is_empty());
+        a.conn.head_certificate = "a".repeat(64);
+        assert_eq!(
+            a.head_certificate_trouble(),
+            Some(CertificateTrouble::Changed(shown))
+        );
+        a.head.status = Some(Err("head.local: timed out".into()));
+        assert_eq!(a.head_certificate_trouble(), None);
+        a.conn.head_certificate = "abc".into();
+        assert_eq!(
+            a.head_certificate_trouble(),
+            Some(CertificateTrouble::Invalid)
+        );
+        a.conn.head_address = "192.168.0.60".into();
+        assert_eq!(a.head_certificate_trouble(), None, "plain HTTP has none");
+    }
+
+    #[test]
+    fn a_fingerprint_is_saved_in_the_machine_file_and_a_wrong_one_is_not() {
+        let dir = std::env::temp_dir().join(format!("eh3d-gui-head-cert-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut a = https_window();
+        a.conn_path = dir.join("machine.cfg");
+        a.conn.head_certificate = "abc".into();
+        a.act(Act::ConnSave);
+        assert!(!a.conn_path.exists(), "no program could read that file");
+        assert_eq!(
+            a.message.as_deref(),
+            Some(crate::care_text::certificate_invalid(a.lang))
+        );
+        a.conn.head_certificate = "AB:".repeat(31) + "AB";
+        a.act(Act::ConnSave);
+        let text = std::fs::read_to_string(&a.conn_path).unwrap();
+        assert!(
+            text.contains(&format!("head_certificate = {}", "ab".repeat(32))),
+            "{text}"
+        );
+        a.conn.head_certificate.clear();
+        a.act(Act::ConnSave);
+        let text = std::fs::read_to_string(&a.conn_path).unwrap();
+        assert!(!text.contains("head_certificate"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

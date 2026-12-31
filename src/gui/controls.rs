@@ -374,6 +374,10 @@ impl App {
         if self.screen != Screen::Viewer {
             return false;
         }
+        // a stop that is on keeps its button: it is the only thing that releases it
+        if self.estop {
+            return true;
+        }
         let at_work = self.machine_at_work();
         let covered = self.modal.is_some() || self.combo.is_some();
         (at_work && (covered || self.settings.emergency))

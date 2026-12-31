@@ -199,8 +199,25 @@ impl App {
         let due = self.recovery_at.is_none_or(|t| t.elapsed() >= SAVE_EVERY);
         if done != self.recovery_done || due {
             if done != self.recovery_done || self.recovery_at.is_none() {
-                self.recovery_now(p).save(&path);
-                crate::applog::debug("recovery", format!("recovery file saved: {done} done"));
+                match self.recovery_now(p).save(&path) {
+                    Ok(()) => {
+                        crate::applog::debug(
+                            "recovery",
+                            format!("recovery file saved: {done} done"),
+                        );
+                    }
+                    Err(e) => {
+                        crate::applog::error(
+                            "recovery",
+                            format!("cannot save {}: {e}", path.display()),
+                        );
+                        // said once for each job, not at every hole
+                        if !self.recovery_failed {
+                            self.message = Some(format!("{}: {e}", path.display()));
+                        }
+                        self.recovery_failed = true;
+                    }
+                }
                 self.recovery_done = done;
             }
             self.recovery_at = Some(Instant::now());
@@ -214,6 +231,7 @@ impl App {
         }
         self.recovery_done = usize::MAX;
         self.recovery_at = None;
+        self.recovery_failed = false;
         self.resume_skip = 0;
     }
 

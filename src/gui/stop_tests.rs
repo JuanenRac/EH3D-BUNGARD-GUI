@@ -545,3 +545,48 @@ fn the_handle_is_clear_of_the_emergency_button_wherever_the_button_is() {
         assert!(grip.min.x >= 0.0 && grip.max.x <= 1600.0, "{place:?}");
     }
 }
+
+#[test]
+fn a_stop_that_is_on_keeps_its_button_when_the_button_is_switched_off() {
+    let mut s = Screenless::new();
+    s.start();
+    let at = s.at(Act::Emergency);
+    s.click(at);
+    assert!(s.a.estop);
+    s.a.settings.emergency = false;
+    s.idle();
+    let at = s.at(Act::Emergency);
+    s.click(at);
+    assert!(!s.a.estop, "the stop cannot be released");
+}
+
+#[test]
+fn the_last_tools_of_a_long_job_are_reached_above_the_foot_of_the_window() {
+    let mut s = Screenless::new();
+    let file = std::env::temp_dir().join(format!("eh3d-bg-many-{}.ncd", std::process::id()));
+    let mut text = String::from("M48\n;FILE_FORMAT=3:3\nINCH,TZ\n%\n");
+    for n in 1..=20 {
+        text.push_str(&format!("T{n:02}\nX{}Y984\n", 500 + n * 100));
+    }
+    text.push_str("M30\n");
+    std::fs::write(&file, text).unwrap();
+    s.a.open_path(&file);
+    s.a.show_modal(Modal::Tools);
+    s.idle();
+    let last = Act::ToolDefault(Program::Drill, 19);
+    let drawn = |s: &Screenless, act: Act| {
+        s.a.hits
+            .iter()
+            .any(|(_, h)| format!("{h:?}") == format!("{act:?}"))
+    };
+    assert!(
+        !drawn(&s, last),
+        "the last row is painted outside its place"
+    );
+    s.a.bar_wheel(Bar::ToolsWindow, 40);
+    s.idle();
+    let row = s.at(last);
+    let foot = s.at(Act::ResetHoles);
+    assert!(row.y < foot.y, "the last row is under the foot");
+    let _ = std::fs::remove_file(&file);
+}

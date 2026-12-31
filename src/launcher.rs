@@ -417,7 +417,15 @@ impl Settings {
                         .unwrap_or(s.updates_timeout_s)
                 }
                 "updates_require_signature" => {
-                    s.updates_require_signature = matches!(v.trim(), "yes" | "on" | "true" | "1")
+                    // a word that is not understood keeps what was there: a typo does not switch the check off
+                    match v.trim().to_ascii_lowercase().as_str() {
+                        "yes" | "on" | "true" | "1" => s.updates_require_signature = true,
+                        "no" | "off" | "false" | "0" => s.updates_require_signature = false,
+                        _ => crate::applog::warn(
+                            "settings",
+                            format!("updates_require_signature = {} is not understood", v.trim()),
+                        ),
+                    }
                 }
                 "updates_last_check" => s.updates_last_check = v.trim().parse().unwrap_or(0),
                 "spindle_drawing" => s.head_dims = crate::spindle::HeadDims::from_text(v),
@@ -641,6 +649,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn a_signature_requirement_in_capitals_or_with_a_typo_stays_on() {
+        for word in ["Yes", "TRUE", "On"] {
+            let s = Settings::parse(&format!("updates_require_signature = {word}\n"));
+            assert!(s.updates_require_signature, "{word}");
+        }
+        let s =
+            Settings::parse("updates_require_signature = yes\nupdates_require_signature = yse\n");
+        assert!(s.updates_require_signature);
+        let s =
+            Settings::parse("updates_require_signature = yes\nupdates_require_signature = No\n");
+        assert!(!s.updates_require_signature);
     }
 
     #[test]

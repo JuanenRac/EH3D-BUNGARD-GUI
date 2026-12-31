@@ -506,6 +506,8 @@ pub struct App {
     recovery_path: Option<PathBuf>,
     recovery_at: Option<Instant>,
     recovery_done: usize,
+    /// The recovery file of this job could not be written and the person was told.
+    recovery_failed: bool,
     resume: Option<crate::recovery::Recovery>,
     resume_skip: usize,
     /// The calibration of the table.
@@ -580,6 +582,8 @@ pub struct App {
     animate: bool,
     /// The first tool shown in the list of the job when there are more than fit, the scroll bars of this frame and the one that is being dragged.
     tool_scroll: usize,
+    /// The first row shown in the window of the tools.
+    tools_win_scroll: usize,
     bars: Vec<BarInfo>,
     bar_drag: Option<Bar>,
     /// The panel that moves the machine by hand.
@@ -780,6 +784,7 @@ impl App {
             recovery_path: App::recovery_file(),
             recovery_at: None,
             recovery_done: usize::MAX,
+            recovery_failed: false,
             resume: None,
             resume_skip: 0,
             level: levelling::LevelState::new(jobs::DEFAULT_TABLE),
@@ -836,6 +841,7 @@ impl App {
             anim_modal: (None, 0.0),
             animate: o.shot.is_none(),
             tool_scroll: 0,
+            tools_win_scroll: 0,
             bars: Vec::new(),
             bar_drag: None,
             jog_ui: JogUi::new(jog_path),
@@ -1037,6 +1043,8 @@ impl App {
     }
 
     fn load_drill(&mut self, path: &Path) {
+        // the verdict of the inspection was about what was loaded before
+        self.insp.report = None;
         crate::applog::info(
             "file",
             format!("loading the drilling file {}", path.display()),
@@ -1151,6 +1159,7 @@ impl App {
     }
 
     fn load_route(&mut self, path: &Path) {
+        self.insp.report = None;
         let is_drawing = path
             .extension()
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
@@ -1735,6 +1744,7 @@ impl App {
             self.resume_skip = skip;
             self.recovery_done = usize::MAX;
             self.recovery_at = None;
+            self.recovery_failed = false;
             self.save_recovery();
             self.server_started(p);
         }
@@ -1941,6 +1951,10 @@ impl App {
         self.carry_follow();
         self.fleet_tick();
         self.home_tick();
+        // a verdict does not stay once the head leaves the place it looked at
+        if matches!(self.insp.report, Some(Ok(_))) && self.head_moving() {
+            self.insp.report = None;
+        }
         if let Some(r) = self.conn_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.conn_result = Some(r);
             self.conn_rx = None;
@@ -2538,6 +2552,7 @@ impl App {
 enum Bar {
     Combo,
     Tools,
+    ToolsWindow,
     Catalogue,
     Browse,
 }
@@ -3468,6 +3483,13 @@ impl App {
                     .clamp(0, total.saturating_sub(shown) as i64)
                     as usize;
             }
+            Bar::ToolsWindow => {
+                let total =
+                    self.used_tools(Program::Drill).len() + self.used_tools(Program::Route).len();
+                self.tools_win_scroll = (self.tools_win_scroll as i64 + dir as i64)
+                    .clamp(0, total.saturating_sub(board::TOOL_WINDOW_ROWS) as i64)
+                    as usize;
+            }
             Bar::Catalogue => self.cat_scroll_by(3 * dir),
             Bar::Browse => self.browse_scroll(2 * dir),
         }
@@ -3477,7 +3499,7 @@ impl App {
     fn bar_step(&mut self, bar: Bar, dir: i32) {
         match bar {
             Bar::Combo => self.combo_scroll(dir),
-            Bar::Tools => self.bar_wheel(Bar::Tools, dir),
+            Bar::Tools | Bar::ToolsWindow => self.bar_wheel(bar, dir),
             Bar::Catalogue => self.cat_scroll_by(dir),
             Bar::Browse => self.browse_scroll(dir),
         }
@@ -3498,6 +3520,7 @@ impl App {
                 }
             }
             Bar::Tools => self.tool_scroll = first.min(max),
+            Bar::ToolsWindow => self.tools_win_scroll = first.min(max),
             Bar::Catalogue => self.cat_scroll_by(first as i32 - self.cat_scroll as i32),
             Bar::Browse => {
                 let now = self.browser.as_ref().map_or(0, |b| b.scroll);

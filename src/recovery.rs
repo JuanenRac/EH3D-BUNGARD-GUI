@@ -218,12 +218,11 @@ impl Recovery {
         .then_some(r)
     }
 
-    pub fn save(&self, path: &Path) {
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
         // written whole to a side file and renamed over the other, so a crash in the middle of the writing leaves the last good one
         let tmp = path.with_extension("tmp");
-        if std::fs::write(&tmp, self.to_text()).is_ok() {
-            let _ = std::fs::rename(&tmp, path);
-        }
+        std::fs::write(&tmp, self.to_text())?;
+        std::fs::rename(&tmp, path)
     }
 
     pub fn load(path: &Path) -> Option<Recovery> {

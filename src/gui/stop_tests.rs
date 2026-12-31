@@ -454,3 +454,45 @@ fn a_second_finger_on_the_emergency_button_stops_while_another_holds_the_screen(
     );
     assert!(s.a.running.is_none() && s.a.estop);
 }
+
+#[test]
+fn a_double_tap_on_the_handle_puts_the_emergency_button_back() {
+    let mut s = Screenless::new();
+    s.a.settings.estop_pos = (700.0, 400.0);
+    s.idle();
+    let grip = s.at(Act::Emergency) + HANDLE;
+    s.finger_down(grip);
+    s.finger_up(grip);
+    s.step(
+        0.0,
+        vec![
+            Screenless::touch(1, egui::TouchPhase::Start, grip),
+            egui::Event::PointerMoved(grip),
+            Screenless::button(grip, PointerButton::Primary, true),
+        ],
+    );
+    s.finger_up(grip);
+    s.idle();
+    assert_eq!(s.a.settings.estop_pos, crate::launcher::DEFAULT_ESTOP);
+    assert!(!s.a.estop);
+}
+
+#[test]
+fn the_handle_is_clear_of_the_emergency_button_wherever_the_button_is() {
+    let mut s = Screenless::new();
+    for place in [(0.0, 0.0), (90.0, 300.0), (700.0, 400.0), (5000.0, 5000.0)] {
+        s.a.settings.estop_pos = place;
+        s.idle();
+        let zone = |z: Zone| {
+            s.a.zones
+                .iter()
+                .rev()
+                .find(|(_, h)| *h == z)
+                .map(|(r, _)| *r)
+                .unwrap_or_else(|| panic!("no {z:?} at {place:?}"))
+        };
+        let (stop, grip) = (zone(Zone::Estop), zone(Zone::EstopGrip));
+        assert!(!stop.intersects(grip), "{place:?}: {stop:?} {grip:?}");
+        assert!(grip.min.x >= 0.0 && grip.max.x <= 1600.0, "{place:?}");
+    }
+}

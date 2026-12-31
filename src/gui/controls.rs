@@ -253,7 +253,7 @@ impl App {
     }
 
     /// The emergency button: a red cap on a yellow plate, with a shadow and a ring that glows under the pointer and pulses when the stop is
-    /// on. It can be dragged with the right button to where the operator wants it (the place is remembered).
+    /// on. It is moved to where the operator wants it (the place is remembered) by the handle beside it, or with the right button on it.
     pub(super) fn paint_estop(&self, cv: &mut Cv) {
         if !self.settings.emergency && !self.estop_on_top() {
             return;
@@ -323,6 +323,7 @@ impl App {
         cv.draw_icon(ex, ey + 1.0, 30.0, Icon::Alert, Color32::WHITE);
         cv.zones.push((rect, Zone::Estop));
         cv.hits.push((rect, Act::Emergency));
+        self.paint_estop_grip(cv, (ex, ey));
         if self.estop {
             cv.text(
                 ex,
@@ -335,20 +336,45 @@ impl App {
         }
     }
 
-    /// Whether the emergency button is drawn over everything else: while the machine works or the stop is on, and over the window of the spindle by hand. A
-    /// person who hid the button gets it all the same over a window or an open list, where the Stop button cannot be reached.
-    pub(super) fn estop_on_top(&self) -> bool {
-        if self.screen != Screen::Viewer {
-            return false;
+    /// The handle the button is moved by, only while the machine is at rest and no window or list is open: the button itself keeps one meaning, stop.
+    fn paint_estop_grip(&self, cv: &mut Cv, at: (f32, f32)) {
+        if !self.settings.emergency
+            || self.screen != Screen::Viewer
+            || self.modal.is_some()
+            || self.combo.is_some()
+            || self.machine_at_work()
+        {
+            return;
         }
-        let at_work = self.job_busy()
+        let t = cv.t.clone();
+        let (gx, gy) = super::extra::estop_grip_at(at);
+        let side = super::extra::ESTOP_GRIP;
+        let rect = cv.rect(gx - side / 2.0, gy - side / 2.0, side, side);
+        let (hover, down) = cv.touch(rect);
+        cv.raised(rect, 12.0 * cv.u, col(t.panel_raised), hover, down);
+        cv.draw_icon(gx, gy, 28.0, Icon::Jog, col(t.dim));
+        cv.zones.push((rect, Zone::EstopGrip));
+    }
+
+    /// Whether something moves or may move, or the emergency stop is on.
+    pub(super) fn machine_at_work(&self) -> bool {
+        self.job_busy()
             || self.stage_wait
             || self.estop
             || self.server_job.is_some()
             || self.hand_busy()
             || self.jog_ui.live
             || self.jog_ui.jog.busy()
-            || self.insp.running;
+            || self.insp.running
+    }
+
+    /// Whether the emergency button is drawn over everything else: while the machine works or the stop is on, and over the window of the spindle by hand. A
+    /// person who hid the button gets it all the same over a window or an open list, where the Stop button cannot be reached.
+    pub(super) fn estop_on_top(&self) -> bool {
+        if self.screen != Screen::Viewer {
+            return false;
+        }
+        let at_work = self.machine_at_work();
         let covered = self.modal.is_some() || self.combo.is_some();
         (at_work && (covered || self.settings.emergency))
             || (self.modal == Some(Modal::Hand) && self.settings.emergency)
@@ -357,7 +383,7 @@ impl App {
     /// The buttons that stop act when the main button of the mouse goes down, however long it is held and if the pointer moves: a click that is only
     /// complete on the release would stop nothing for a hand that holds or slides. The release of the emergency stop stays a whole click.
     pub(super) fn stop_presses(&mut self, ctx: &egui::Context) {
-        let presses: Vec<(egui::PointerButton, Pos2)> = ctx.input(|i| {
+        let mut presses: Vec<(egui::PointerButton, Pos2)> = ctx.input(|i| {
             i.events
                 .iter()
                 .filter_map(|e| match e {
@@ -371,8 +397,30 @@ impl App {
                 })
                 .collect()
         });
-        for (button, pos) in presses {
-            self.press_used = false;
+        // only the first finger stands in for the mouse: any other one that lands on a stop button comes as a touch alone
+        let fingers: Vec<Pos2> = ctx.input(|i| {
+            i.events
+                .iter()
+                .filter_map(|e| match e {
+                    egui::Event::Touch {
+                        phase: egui::TouchPhase::Start,
+                        pos,
+                        ..
+                    } => Some(*pos),
+                    _ => None,
+                })
+                .collect()
+        });
+        let pointer = presses.len();
+        for pos in fingers {
+            if !presses[..pointer].iter().any(|(_, p)| *p == pos) {
+                presses.push((egui::PointerButton::Primary, pos));
+            }
+        }
+        for (n, (button, pos)) in presses.into_iter().enumerate() {
+            if n < pointer {
+                self.press_used = false;
+            }
             if button != egui::PointerButton::Primary {
                 continue;
             }

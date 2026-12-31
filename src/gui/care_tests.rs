@@ -366,10 +366,9 @@ fn the_routing_that_waits_in_a_load_of_the_rack_is_kept_for_after_a_cut() {
     a.rack_active = true;
     a.rack_loads = vec![vec![(Program::Route, vec![1])]];
     a.running = Some(Program::Drill);
-    let file = folder("rack-kept").join("recovery.cfg");
-    a.recovery_now(Program::Drill).save(&file);
-    let kept = std::fs::read_to_string(&file).unwrap();
-    assert!(kept.contains(&format!("made=drill:{}", tools[0])), "{kept}");
+    let kept = a.recovery_now(Program::Drill);
+    assert_eq!(kept.queue, vec!["route".to_string()]);
+    assert!(kept.route.is_some());
 }
 
 #[test]
@@ -393,12 +392,10 @@ fn the_tools_of_an_earlier_load_of_the_rack_are_not_drilled_again_after_a_cut() 
     a.fixed_dt = Some(0.001);
     a.rack_go();
     assert!(a.running.is_some(), "{:?}", a.message);
-    let kept = a.recovery_now(Program::Drill);
-    assert!(
-        kept.off.contains(&("drill".to_string(), tools[0])),
-        "{:?}",
-        kept.off
-    );
+    let file = folder("rack-kept").join("recovery.cfg");
+    a.recovery_now(Program::Drill).save(&file);
+    let kept = std::fs::read_to_string(&file).unwrap();
+    assert!(kept.contains(&format!("made=drill:{}", tools[0])), "{kept}");
 }
 
 #[test]

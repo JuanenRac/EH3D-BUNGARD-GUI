@@ -146,6 +146,7 @@ fn sample() -> Recovery {
         queue: vec![],
         off: vec![("route".into(), 7)],
         fingerprint: "0123456789abcdef".into(),
+        ..Recovery::default()
     }
 }
 

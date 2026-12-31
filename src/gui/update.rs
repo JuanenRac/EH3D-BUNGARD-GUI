@@ -139,6 +139,11 @@ impl App {
         if !self.upd_view().restart_needed {
             return;
         }
+        // a new window would take the machine, and the changes of this one would be lost
+        if self.job_in_hand() || self.jog_ui.live || self.hand_busy() || self.has_unsaved() {
+            self.message = Some(crate::care_text::restart_later(self.lang).to_string());
+            return;
+        }
         if let Some(exe) = self.upd_exe.clone() {
             crate::applog::info(
                 "update",

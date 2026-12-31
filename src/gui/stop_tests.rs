@@ -14,7 +14,7 @@ use crate::handtool::{HandSession, HandState};
 use crate::jog::Dir;
 use egui::PointerButton;
 
-const EVERY_WINDOW: [Modal; 22] = [
+const EVERY_WINDOW: [Modal; 23] = [
     Modal::About,
     Modal::Open,
     Modal::Panel,
@@ -36,6 +36,7 @@ const EVERY_WINDOW: [Modal; 22] = [
     Modal::DrillFormat,
     Modal::Add,
     Modal::Hand,
+    Modal::Discard,
     // the first one again, opened by the person after the others
     Modal::Settings,
 ];
@@ -46,6 +47,8 @@ struct Screenless {
     ctx: egui::Context,
     frame: eframe::Frame,
     time: f64,
+    /// The window is minimised from the next frame on.
+    minimised: bool,
 }
 
 impl Screenless {
@@ -86,6 +89,7 @@ impl Screenless {
             ctx,
             frame: eframe::Frame::_new_kittest(),
             time: 0.0,
+            minimised: false,
         };
         s.idle();
         s
@@ -94,12 +98,15 @@ impl Screenless {
     /// One frame of the program with these events, a moment after the one before.
     fn step(&mut self, after: f64, events: Vec<egui::Event>) {
         self.time += after;
-        let input = egui::RawInput {
+        let mut input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0))),
             time: Some(self.time),
             events,
             ..Default::default()
         };
+        if let Some(v) = input.viewports.get_mut(&egui::ViewportId::ROOT) {
+            v.minimized = Some(self.minimised);
+        }
         let Self { a, ctx, frame, .. } = self;
         let mut out = ctx.run_ui(input, |ui| eframe::App::ui(a, ui, frame));
         out.textures_delta.clear();
@@ -344,6 +351,48 @@ fn the_stop_of_the_spindle_by_hand_acts_on_the_press() {
     let at = s.at(Act::HandStop);
     s.press(at);
     wait(&s.a, HandState::Stopped);
+}
+
+#[test]
+fn a_spindle_turned_by_hand_in_a_window_put_away_is_said_to_turn() {
+    let mut s = Screenless::new();
+    s.a.conn.kind = LinkKind::Rs232;
+    s.a.conn.rs232_port = "eh3d-test-no-such-port".into();
+    s.a.drill.engine.set_connection(s.a.conn.clone());
+    s.a.act(Act::Show(Modal::Hand));
+    s.a.hand.link = Some(Box::new(eh3d_drillpro::protocol::Simulator::default()));
+    s.a.act(Act::HandAsk(handpanel::HandAsk::Spindle));
+    s.a.act(Act::HandAnswer(true));
+    let began = Instant::now();
+    while s.a.hand.session.as_ref().map(HandSession::state) != Some(HandState::Running) {
+        assert!(began.elapsed() < Duration::from_secs(60), "never running");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    s.idle();
+    s.a.message = None;
+    s.minimised = true;
+    s.idle();
+    assert!(s.a.message.is_some(), "nothing was said");
+    // the owner of the machine wants it left turning
+    assert!(s.a.hand_busy());
+    s.a.hand_stop();
+}
+
+#[test]
+fn one_escape_stops_the_head_while_the_panel_asks_something() {
+    let mut s = Screenless::new();
+    s.a.conn.kind = LinkKind::Rs232;
+    s.a.conn.rs232_port = "eh3d-test-no-such-port".into();
+    s.a.apply_conn();
+    s.a.jog_ui.open = true;
+    s.a.jog_ui.live = true;
+    s.a.jog_ui.ask = Some(jogpanel::Ask::End {
+        close: false,
+        then: None,
+    });
+    s.escape();
+    assert!(s.a.jog_ui.ask.is_none());
+    assert!(!s.a.jog_ui.live, "the session went on");
 }
 
 /// Where the handle of the emergency button is from the middle of the button.

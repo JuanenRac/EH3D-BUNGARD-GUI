@@ -77,3 +77,8 @@ this locally. For a job on the server the same `rack` field carries it.
 - A server that refuses the field gets the job again without `rack`: it plans the tools in the order of the job, and not in the places of the window. The run window shows the red line
   of the chained tool changes; **the tools of that job must then be in the bar in the order of the job.**
 - A server that answers 200 without `"rack_applied": true` has done the same.
+
+## A board moved in the window
+
+The window lets the person move the board on the table before a job. The job request has no field for that move, so the server would drill and mill at the place of its own
+offset. The server has to take the offset of the job in the request and say that it used it; until it does, the window does not send a job whose board was moved and says why.

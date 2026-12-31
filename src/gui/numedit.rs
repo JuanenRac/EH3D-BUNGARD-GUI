@@ -227,6 +227,9 @@ impl App {
 
     /// Gives a cell of the tool table the typed value, kept inside what the cell can hold.
     pub(crate) fn tool_set(&mut self, p: Program, row: usize, col_i: usize, v: f64) {
+        if self.numbers_held() {
+            return;
+        }
         let kind = self.engine_of(p).kind();
         let Some(spec) = specs(kind).get(col_i) else {
             return;
@@ -240,10 +243,14 @@ impl App {
         }
         self.side_mut(p).engine.apply_tool_rows(&[r]);
         self.saved = false;
+        self.unsaved_tools = true;
     }
 
     /// The default values of one tool (by the diameter of its drill, or a router of 2 mm, and the material of the board).
     pub(crate) fn tool_default(&mut self, p: Program, row: usize) {
+        if self.numbers_held() {
+            return;
+        }
         let core: Core = self.board.material().core;
         let rows = self.used_tools(p);
         let Some(tool) = rows.get(row).and_then(|r| r.name) else {
@@ -274,6 +281,9 @@ impl App {
 
     /// The default values of every tool of the job.
     pub(crate) fn tools_defaults(&mut self) {
+        if self.numbers_held() {
+            return;
+        }
         for p in [Program::Drill, Program::Route] {
             for row in 0..self.used_tools(p).len() {
                 self.tool_default(p, row);

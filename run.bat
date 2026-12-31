@@ -18,4 +18,6 @@ if "%~1"=="" (
     "target\release\bungard-gui.exe" %*
 )
 :end
+set "RUN_RC=%ERRORLEVEL%"
 if not defined NOPAUSE pause
+exit /b %RUN_RC%

@@ -163,6 +163,7 @@ fn full() -> Recovery {
         queue: vec!["route".into()],
         off: vec![("drill".into(), 2), ("route".into(), 3)],
         fingerprint: "0123456789abcdef".into(),
+        ..Recovery::default()
     }
 }
 

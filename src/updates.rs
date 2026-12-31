@@ -1147,11 +1147,17 @@ pub fn run_undo(st: &State, target: &Target) -> Done<String> {
 const BUSY_TRIES: u32 = 50;
 const BUSY_PAUSE: std::time::Duration = std::time::Duration::from_millis(20);
 
+/// The arguments a new window is opened with: not the ones that start a job or answer for the person.
+fn restart_args(args: impl Iterator<Item = std::ffi::OsString>) -> Vec<std::ffi::OsString> {
+    args.filter(|a| a != "--start" && a != "--auto-ok")
+        .collect()
+}
+
 /// Starts the program again (the one now at `exe`) with the same arguments; the caller closes the window afterwards. A start refused because the file is
 /// still open for writing is tried again, a limited number of times; every other error is given at once.
 pub fn restart(exe: &Path) -> std::io::Result<()> {
     let mut command = std::process::Command::new(exe);
-    command.args(std::env::args_os().skip(1));
+    command.args(restart_args(std::env::args_os().skip(1)));
     let mut tries = 1;
     loop {
         match command.spawn() {
@@ -1167,6 +1173,12 @@ pub fn restart(exe: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_window_after_an_update_does_not_start_the_job_again() {
+        let given = ["--data", "d", "--start", "--auto-ok"].map(std::ffi::OsString::from);
+        assert_eq!(restart_args(given.into_iter()), ["--data", "d"]);
+    }
     use std::collections::HashMap;
     use std::net::TcpListener;
 

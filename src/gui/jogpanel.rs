@@ -192,12 +192,14 @@ impl App {
     }
 
     /// How deep the surface of the board is below the home position, in mm (the same the 3D view draws the tool over).
-    fn jog_board_z(&self) -> f64 {
+    pub(super) fn jog_board_z(&self) -> f64 {
         self.drill
             .engine
             .settings()
-            .map_or(23.7, |m| m.z_max_depth_mm - m.base_mm - m.board_mm)
-            .clamp(8.0, 60.0)
+            // the limit of the way down is the surface the settings give; without settings the head does not go down
+            .map_or(0.0, |m| {
+                (m.z_max_depth_mm - m.base_mm - m.board_mm).max(0.0)
+            })
     }
 
     /// The travel of the machine as the table and the board are now.
@@ -375,6 +377,8 @@ impl App {
     /// its session when one is begun on the simulator.
     pub(super) fn jog_abort(&mut self) {
         if self.drill.engine.teach_state().is_none() {
+            // no session in the engine: there is none to call alive
+            self.jog_ui.live = false;
             return;
         }
         let connection = self.drill.engine.connection();
@@ -548,6 +552,10 @@ impl App {
                 self.jog_ui.jog.set_continuous(on);
                 self.jog_save();
             }
+            // the engine of a real machine takes no speed for a move by hand: none is offered as if it did
+            JogAct::Speed(_) if self.conn.is_real() => {
+                self.message = Some(crate::care_text::speed_is_the_machines(self.lang).to_string());
+            }
             JogAct::Speed(s) => {
                 self.jog_ui.jog.set_speed(s);
                 self.jog_save();
@@ -684,6 +692,10 @@ impl App {
             // the question has the keys: Esc answers no, nothing else moves
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
                 self.jog_answer(false);
+                // one press answers no and stops what is moving
+                if self.jog_ui.jog.busy() || self.jog_ui.live {
+                    self.jog_stop();
+                }
             }
             return;
         }

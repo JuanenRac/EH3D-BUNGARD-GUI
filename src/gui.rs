@@ -36,6 +36,9 @@ use crate::machines;
 mod addobject;
 mod bar;
 mod board;
+mod care;
+#[cfg(test)]
+mod care_tests;
 mod catalogue;
 mod combo;
 mod controls;
@@ -112,6 +115,8 @@ fn drill_lang(l: Lang) -> eh3d_drillpro::i18n::Lang {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Act {
+    /// The answer to the question before unsaved changes are lost.
+    Discard(bool),
     Choose(Choice),
     Remember,
     NextTheme,
@@ -582,6 +587,20 @@ pub struct App {
     hand: HandUi,
     /// What is logged of the window and of the state of the program (see `diag`).
     diag: diag::Diag,
+    /// The Connection window was opened and its draft has not been settled yet.
+    conn_open: bool,
+    /// Where the board of each program was when the window took the settings (mm).
+    offset_loaded: [(f64, f64); 2],
+    /// The tools of the earlier loads of the rack of the job in hand: they are done.
+    rack_done: Vec<(Program, u8)>,
+    /// The person was asked once about places of the bar that are not in a straight line.
+    bar_line_warned: bool,
+    spindle_away_said: bool,
+    /// Numbers of the machine or of the tools changed and not saved; what waits for the person to accept losing changes, and that it was accepted.
+    unsaved_machine: bool,
+    unsaved_tools: bool,
+    discard: Option<care::Pending>,
+    discard_ok: bool,
 }
 
 impl App {
@@ -818,6 +837,15 @@ impl App {
             jog_ui: JogUi::new(jog_path),
             add_form: AddForm::default(),
             hand: HandUi::default(),
+            conn_open: false,
+            offset_loaded: [(0.0, 0.0); 2],
+            rack_done: Vec::new(),
+            bar_line_warned: false,
+            spindle_away_said: false,
+            unsaved_machine: false,
+            unsaved_tools: false,
+            discard: None,
+            discard_ok: false,
             diag: diag::Diag::new(settings_log_beat),
         };
         let examples = app.base_dir.join("examples");
@@ -830,6 +858,24 @@ impl App {
         } else {
             app.drill.engine.dir()
         };
+        app.offset_loaded = [&app.drill, &app.route]
+            .map(|side| side.engine.settings().map_or((0.0, 0.0), |s| s.offset_mm));
+        // the options of the pictures answer for the person: never for a machine that moves
+        if (o.start || o.auto_ok) && app.drill.engine.connection().is_real() {
+            app.start_at_frame = None;
+            app.auto_ok = false;
+            app.message = Some(crate::care_text::auto_only_simulator(app.lang).to_string());
+            crate::applog::warn("job", "--start and --auto-ok are ignored: the link is real");
+        }
+        if std::fs::read_to_string(&app.settings_path)
+            .is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound)
+        {
+            app.message = Some(format!(
+                "{} {}",
+                crate::care_text::not_saved_unreadable(app.lang),
+                app.settings_path.display()
+            ));
+        }
         if let Some(f) = &o.drill {
             app.load_drill(f);
         }
@@ -990,7 +1036,7 @@ impl App {
             "file",
             format!("loading the drilling file {}", path.display()),
         );
-        self.drill_path = Some(path.to_path_buf());
+        let before = self.drill_path.replace(path.to_path_buf());
         let asked = path.to_path_buf();
         let turned = self.source_for(path, true);
         let path = turned.as_path();
@@ -1037,7 +1083,13 @@ impl App {
             None => {
                 let why = self.drill.engine.error().unwrap_or("?").to_string();
                 crate::applog::error("file", format!("the drilling file was not loaded: {why}"));
-                self.message = Some(why);
+                self.message = Some(match before {
+                    Some(_) => {
+                        format!("{why} {}", crate::care_text::previous_file_stays(self.lang))
+                    }
+                    None => why,
+                });
+                self.drill_path = before;
                 // a file that does not say how its numbers are written is not guessed: the person is asked
                 if self.drill.engine.format_refused() {
                     self.format_ask = vec![asked];
@@ -1080,7 +1132,10 @@ impl App {
                 let out = self
                     .archive_dir
                     .join(format!("{}.plt", path.file_stem()?.to_string_lossy()));
-                std::fs::write(&out, plot.to_hpgl()).ok()?;
+                if let Err(e) = std::fs::write(&out, plot.to_hpgl()) {
+                    self.message = Some(format!("{name}: {e}"));
+                    return None;
+                }
                 Some(out)
             }
             Err(e) => {
@@ -1122,7 +1177,7 @@ impl App {
             "file",
             format!("loading the routing file {}", path.display()),
         );
-        self.route_path = Some(path.to_path_buf());
+        let before = self.route_path.replace(path.to_path_buf());
         // which paths are the fill is told by the file as it is, not by its turned copy, where the cuts no longer lie flat
         let (fill, fill_tool) = self.fill_of_file(path);
         self.fill_on = fill.contains(&true);
@@ -1169,6 +1224,23 @@ impl App {
             );
         } else {
             crate::applog::error("file", "the routing file could not be read");
+            let why = self.route.engine.error().unwrap_or("?").to_string();
+            self.message = Some(match before {
+                Some(_) => format!("{why} {}", crate::care_text::previous_file_stays(self.lang)),
+                None => why,
+            });
+            self.route_path = before;
+        }
+        // the correction of the scale moves the holes and not the paths
+        if self.drill_path.is_some()
+            && self.route_path.is_some()
+            && self
+                .drill
+                .engine
+                .settings()
+                .is_some_and(|s| (s.scale.0 - 1.0).abs() > 1e-9 || (s.scale.1 - 1.0).abs() > 1e-9)
+        {
+            self.message = Some(crate::care_text::contour_not_scaled(self.lang).to_string());
         }
         self.route.last_done = 0;
     }
@@ -1215,7 +1287,7 @@ impl App {
     }
 
     fn load_entry(&mut self, i: usize) {
-        if self.open_refused() {
+        if self.open_refused() || self.ask_before_opening(true, true, care::Pending::Entry(i)) {
             return;
         }
         let name = self
@@ -1324,6 +1396,7 @@ impl App {
         let mut off: Vec<u8> = self
             .off_tools
             .iter()
+            .chain(&self.rack_done)
             .filter(|(q, _)| *q == p)
             .map(|(_, t)| *t)
             .collect();
@@ -1427,6 +1500,7 @@ impl App {
 
     /// Starts the job leaving out the first `skip` holes (or paths) of it, which are already done. Without a skip it does the drilling and the routing that are on, one after the other.
     fn start_job_from(&mut self, skip: usize) {
+        self.rack_done.clear();
         // the machine is the job's now: the panel lets go of it
         self.jog_yield();
         let programs = crate::jobflow::programs_for_start(
@@ -1452,6 +1526,11 @@ impl App {
             return;
         }
         crate::applog::info("job", format!("start requested: {programs:?}, skipping {skip}; connection {}, model {}, emergency stop {}", self.connection, self.settings.model, self.estop));
+        self.settle_conn_window(true);
+        if self.moved_for_server() {
+            self.message = Some(crate::care_text::server_takes_no_offset(self.lang).to_string());
+            return;
+        }
         let file_loaded = self.drill.engine.file_loaded() || self.route.engine.file_loaded();
         // a job that does not fit on the table is refused before it starts, not found out on the machine (the board that is bigger than the table is said first, and does not stop it)
         if !programs.is_empty() {
@@ -1600,7 +1679,17 @@ impl App {
             }
             // a machine that moves: the engine shows the summary of the job (what it does, how long, how far the axes go, what looks wrong) and waits
             let pending = side.engine.pending_summary().map(|l| l.to_vec());
-            if let Some(lines) = pending {
+            if let Some(mut lines) = pending {
+                // the last moment to see that it is not the link or the file that was meant
+                let file = match program {
+                    Program::Drill => &self.drill_path,
+                    Program::Route => &self.route_path,
+                };
+                let name = file
+                    .as_deref()
+                    .and_then(Path::file_name)
+                    .map_or_else(String::new, |n| n.to_string_lossy().to_string());
+                lines.insert(0, format!("{}  -  {name}", self.connection));
                 self.summary_ask = Some((program, skip, lines));
                 return;
             }
@@ -1679,10 +1768,16 @@ impl App {
 
     /// Gives the engine of a program the sounds of the window, but with no sound of the end of the job when another program follows it.
     fn set_end_sound(&mut self, program: Program, quiet: bool) {
-        let mut conn = self.conn.clone();
-        if quiet {
-            conn.sound_finish = eh3d_drillpro::protocol::sound::SoundSetting::Off;
-        }
+        // only the sounds: the link is the one in force, not whatever the window holds
+        let mut conn = self.side_mut(program).engine.connection();
+        conn.sound_finish = if quiet {
+            eh3d_drillpro::protocol::sound::SoundSetting::Off
+        } else {
+            self.conn.sound_finish.clone()
+        };
+        conn.sound_tool_change = self.conn.sound_tool_change.clone();
+        conn.sound_check_ok = self.conn.sound_check_ok.clone();
+        conn.sound_check_bad = self.conn.sound_check_bad.clone();
         self.side_mut(program).engine.set_connection(conn);
     }
 
@@ -1766,6 +1861,7 @@ impl App {
                 self.hand_stop();
             }
             self.modal = None;
+            self.settle_conn_window(false);
         } else {
             self.jog_stop_moving();
         }
@@ -1773,6 +1869,11 @@ impl App {
 
     fn stop_job(&mut self) {
         crate::applog::info("job", format!("stop requested; running {:?}", self.running));
+        // a summary that waits is not accepted after a stop
+        if let Some((p, _, _)) = self.summary_ask.take() {
+            self.side_mut(p).engine.decline_summary();
+            self.job_queue.clear();
+        }
         // a job on the server goes on by itself: it is told to stop, and it is not let go until the server shows that it ended
         if self.server_job.is_some() {
             self.server_stop();
@@ -1796,7 +1897,11 @@ impl App {
         }
         if let Some(p) = self.running.take() {
             self.side_mut(p).engine.stop();
+            if self.side_mut(p).engine.connection().is_real() {
+                self.message = Some(crate::care_text::stopped_real(self.lang).to_string());
+            }
         }
+        self.rack_done.clear();
         self.m3d.finish();
     }
 
@@ -1857,7 +1962,7 @@ impl App {
         if !self.m3d.advance(dt) {
             return;
         }
-        let auto_ok = self.auto_ok;
+        let auto_ok = self.auto_ok && !self.drill.engine.connection().is_real();
         let skip = self.resume_skip;
         let off = self.tools_off(p);
         let side = self.side_mut(p);
@@ -2014,6 +2119,11 @@ impl App {
     /// person is told that the board can be taken out.
     fn continue_job(&mut self) {
         self.stage_wait = false;
+        if self.rack_active {
+            if let Some((p, tools)) = &self.rack_only {
+                self.rack_done.extend(tools.iter().map(|&t| (*p, t)));
+            }
+        }
         match crate::jobflow::after_program(
             self.rack_active,
             self.rack_pieces.len(),
@@ -2054,6 +2164,7 @@ impl App {
 
     /// The whole job is done: the text that goes with the sound of the end.
     fn job_over(&mut self) {
+        self.rack_done.clear();
         self.message = Some(self.tr(Text::JobFinishedRemove).to_string());
     }
 
@@ -2126,6 +2237,7 @@ impl App {
             return;
         }
         match a {
+            Act::Discard(yes) => self.discard_answer(yes),
             Act::Choose(c) => self.choose(c),
             Act::Remember => self.remember = !self.remember,
             Act::NextTheme => {
@@ -2385,7 +2497,7 @@ impl App {
                         && self.hold_for_home(jogpanel::HomeWait::Summary(p, skip))
                     {
                         // the engine keeps the summary: it is accepted when the head is at the origin
-                    } else if start {
+                    } else if start && !self.estop {
                         self.side_mut(p).engine.accept_summary();
                         self.begin_program_with(p, skip, true);
                     } else {
@@ -2408,6 +2520,7 @@ impl App {
                 }
             }
         }
+        self.settle_conn_window(false);
     }
 }
 
@@ -4933,6 +5046,7 @@ impl eframe::App for App {
         }
         self.upd_poll();
         self.jog_tick(&ctx);
+        self.hand_away(&ctx);
         if self.close {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }

@@ -679,11 +679,11 @@ impl App {
         self.push_undo();
         let mut changed = false;
         if !holes.is_empty() {
-            changed |= self.edit_drill(|f, unit, _| {
+            changed |= self.edit_drill(|f, (ux, uy), _| {
                 for (i, h) in f.holes.iter_mut().enumerate() {
                     if holes.contains(&i) {
-                        h.x_mil += (dx / unit).round() as i32;
-                        h.y_mil += (dy / unit).round() as i32;
+                        h.x_mil += (dx / ux).round() as i32;
+                        h.y_mil += (dy / uy).round() as i32;
                     }
                 }
             });
@@ -797,7 +797,7 @@ impl App {
     /// Reads the drilling file, lets `f` change it (with the unit of its coordinates and the offset of the machine), writes it again and loads it.
     pub(super) fn edit_drill(
         &mut self,
-        f: impl FnOnce(&mut eh3d_drillpro::ncd::DrillFile, f64, (f64, f64)),
+        f: impl FnOnce(&mut eh3d_drillpro::ncd::DrillFile, (f64, f64), (f64, f64)),
     ) -> bool {
         self.bake_rotation();
         let Some(path) = self.drill_path.clone() else {
@@ -809,13 +809,17 @@ impl App {
         else {
             return false;
         };
-        let (unit, offset) = self
+        let (unit, offset, scale) = self
             .drill
             .engine
             .settings()
-            .map_or((0.0254, (0.0, 0.0)), |s| (s.unit.mm(), s.offset_mm));
+            .map_or((0.0254, (0.0, 0.0), (1.0, 1.0)), |s| {
+                (s.unit.mm(), s.offset_mm, s.scale)
+            });
         let was_empty = self.drill.scene.holes.is_empty();
-        f(&mut file, unit, offset);
+        // what one unit of the file is on the table: the scale of the machine is applied again when it is read
+        let ok = |k: f64| if k > 0.0 { k } else { 1.0 };
+        f(&mut file, (unit * ok(scale.0), unit * ok(scale.1)), offset);
         let Some(name) = path.file_name() else {
             return false;
         };
@@ -952,8 +956,8 @@ impl App {
             move |off: f64, middle: f64, unit: f64| (2.0 * (middle - off) / unit).round() as i32;
         let mut whole = true;
         if self.drill_path.is_some() {
-            whole = self.edit_drill(|f, unit, off| {
-                let (kx, ky) = (k(off.0, cx, unit), k(off.1, cy, unit));
+            whole = self.edit_drill(|f, (ux, uy), off| {
+                let (kx, ky) = (k(off.0, cx, ux), k(off.1, cy, uy));
                 for h in &mut f.holes {
                     if left_right {
                         h.x_mil = kx.saturating_sub(h.x_mil);
@@ -1073,12 +1077,12 @@ impl App {
         let mut changed = false;
         if !clip.holes.is_empty() {
             let before = self.drill.base.holes.len();
-            changed |= self.edit_drill(|f, unit, off| {
+            changed |= self.edit_drill(|f, (ux, uy), off| {
                 for &(x, y, tool) in &clip.holes {
                     f.holes.push(eh3d_drillpro::ncd::Hole {
                         tool,
-                        x_mil: ((x + dx - off.0) / unit).round() as i32,
-                        y_mil: ((y + dy - off.1) / unit).round() as i32,
+                        x_mil: ((x + dx - off.0) / ux).round() as i32,
+                        y_mil: ((y + dy - off.1) / uy).round() as i32,
                     });
                     if !f.tools.contains(&tool) {
                         f.tools.push(tool);

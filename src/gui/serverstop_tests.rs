@@ -180,6 +180,7 @@ fn running(mode: u8) -> (App, Arc<Server>) {
     a.conn.server_machine = "m1".to_string();
     a.conn.server_timeout_s = 2;
     a.conn.server_retries = 0;
+    a.apply_conn();
     a.act(Act::Start);
     if a.summary_ask.is_some() {
         a.act(Act::Summary(true));

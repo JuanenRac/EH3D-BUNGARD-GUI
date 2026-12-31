@@ -478,7 +478,12 @@ impl App {
         // the machine moved by hand stops too, and a question that waits is dropped
         self.jog_abort();
         self.jog_ui.ask = None;
-        self.message = Some(self.tr(Text::EmergencyStop).to_string());
+        // what the stop said about the tool left in the board stays beside the name of the stop
+        let real = crate::care_text::stopped_real(self.lang);
+        self.message = Some(match self.message.as_deref() {
+            Some(m) if m == real => format!("{} - {real}", self.tr(Text::EmergencyStop)),
+            _ => self.tr(Text::EmergencyStop).to_string(),
+        });
     }
 }
 
@@ -2257,7 +2262,8 @@ EOF
         b.act(Act::ResumeContinue);
         assert!(b.running.is_none() && b.modal.is_none());
         assert_eq!(b.message.as_deref(), Some(b.tr(Text::ResumeChanged)));
-        assert!(!file.exists());
+        // the file stays for when the files are put back
+        assert!(file.exists());
     }
 
     #[test]

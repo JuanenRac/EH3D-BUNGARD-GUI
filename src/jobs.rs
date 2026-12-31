@@ -106,6 +106,18 @@ pub fn unread_plot(text: &str) -> Option<String> {
     eh3d_routepro::hpgl::diagnose(text)
         .first()
         .map(ToString::to_string)
+        .or_else(|| loose_numbers(text))
+}
+
+/// A move written over several lines: the reader ends the order at the line end and drops the numbers that follow, so a part of the outline would be missing.
+fn loose_numbers(text: &str) -> Option<String> {
+    if eh3d_routepro::hpgl::parse(text).ignored == 0 {
+        return None;
+    }
+    text.split([';', '\n', '\r'])
+        .map(str::trim)
+        .find(|t| t.starts_with(|c: char| c.is_ascii_digit() || c == '-' || c == '+' || c == ','))
+        .map(|t| format!("\"{}\"", t.chars().take(24).collect::<String>()))
 }
 
 #[cfg(test)]

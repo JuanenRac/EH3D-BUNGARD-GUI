@@ -448,6 +448,20 @@
           }
         },
         {
+          "name": "gui/care.rs  care_text.rs",
+          "tree_name": "gui/care.rs care_text.rs",
+          "desc": {
+            "en": "the questions before changes are lost",
+            "es": "las preguntas antes de perder cambios",
+            "de": "die Rückfragen, bevor Änderungen verloren gehen",
+            "fr": "les questions avant de perdre des modifications",
+            "it": "le domande prima di perdere le modifiche",
+            "ja": "変更が失われる前の確認",
+            "zh": "更改丢失之前的询问",
+            "pt": "as perguntas antes de se perderem alterações"
+          }
+        },
+        {
           "name": "gui/addobject.rs  strokefont.rs",
           "tree_name": "gui/addobject.rs strokefont.rs",
           "desc": {

@@ -161,8 +161,9 @@ impl App {
     /// The window is asked to close; `false` keeps it open until the server answers for the stop.
     pub(super) fn close_asked(&mut self) -> bool {
         let may = self.server_leave(Leave::Close);
-        if !may {
+        if !may || self.ask_before_closing() {
             self.close = false;
+            return false;
         }
         may
     }

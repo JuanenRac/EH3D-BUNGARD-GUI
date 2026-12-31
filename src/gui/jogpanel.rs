@@ -192,7 +192,7 @@ impl App {
     }
 
     /// How deep the surface of the board is below the home position, in mm (the same the 3D view draws the tool over).
-    fn jog_board_z(&self) -> f64 {
+    pub(super) fn jog_board_z(&self) -> f64 {
         self.drill
             .engine
             .settings()

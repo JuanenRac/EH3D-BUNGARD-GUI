@@ -33,7 +33,7 @@ impl App {
     }
 
     /// How much of the job is done: the holes drilled, or the paths of the routing that were reached to their end.
-    fn work_done(&self, p: Program) -> usize {
+    pub(super) fn work_done(&self, p: Program) -> usize {
         let side = match p {
             Program::Drill => &self.drill,
             Program::Route => &self.route,
@@ -109,7 +109,7 @@ impl App {
     }
 
     /// What the job needs to go on from here.
-    fn recovery_now(&self, p: Program) -> Recovery {
+    pub(super) fn recovery_now(&self, p: Program) -> Recovery {
         let side = match p {
             Program::Drill => &self.drill,
             Program::Route => &self.route,

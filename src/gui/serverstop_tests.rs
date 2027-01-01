@@ -302,6 +302,10 @@ fn stop_sends_it_again_and_the_job_ends_once_the_server_takes_it() {
 #[test]
 fn closing_waits_for_the_server_and_then_closes() {
     let (mut a, server) = running(TAKES);
+    assert!(!a.close_asked(), "closed before the question");
+    assert_eq!(server.stops(), 0, "stopped before the person answered");
+    a.act(Act::LeaveJob(true));
+    // the window asks to close again and is held until the server answers
     assert!(!a.close_asked(), "closed before the stop");
     until(&mut a, "the window closes", |a| a.close);
     assert!(a.running.is_none() && a.close_asked());

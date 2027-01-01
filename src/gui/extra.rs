@@ -108,6 +108,8 @@ pub(crate) enum Modal {
     Hand,
     /// Unsaved changes would be lost: discard them or not.
     Discard,
+    /// The window is closing over a job: stop it and leave, or keep working.
+    LeaveJob,
 }
 
 /// Writes a file whole beside the old one and renames it over it, keeping the old one as `.bak`: a cut in the middle never leaves half a file.
@@ -754,8 +756,8 @@ impl App {
         (columns, rows, pitch)
     }
 
-    /// The panel as the window asks for it, before it is cut down to what can be made.
-    fn panel_asked(&self) -> (u32, u32, (f64, f64)) {
+    /// Where the piece that the panel repeats starts, and its size.
+    fn panel_piece(&self) -> ((f64, f64), (f64, f64)) {
         let c = self.panel;
         // a copy is a whole board (the size chosen, or the design with its margin): the copies are a board and the gap apart, so the panel is as wide as the boards
         // and the gaps it is made of, and the board that the views draw for one copy never overlaps the next
@@ -779,6 +781,20 @@ impl App {
             repeats(x1 - x0, design.0, c.spacing.0, self.table.width_mm),
             repeats(y1 - y0, design.1, c.spacing.1, self.table.depth_mm),
         );
+        ((x0, y0), size)
+    }
+
+    /// Whether the step of the panel is shorter than the piece along an axis with more than one copy, so that the copies overlap.
+    pub(crate) fn panel_overlaps(&self) -> bool {
+        let (columns, rows, pitch) = self.panel_plan();
+        let (_, size) = self.panel_piece();
+        (columns > 1 && pitch.0 < size.0 - 1e-6) || (rows > 1 && pitch.1 < size.1 - 1e-6)
+    }
+
+    /// The panel as the window asks for it, before it is cut down to what can be made.
+    fn panel_asked(&self) -> (u32, u32, (f64, f64)) {
+        let c = self.panel;
+        let ((x0, y0), size) = self.panel_piece();
         match c.mode {
             PanelMode::Pitch => (c.columns, c.rows, c.spacing),
             PanelMode::Gap => (
@@ -805,6 +821,8 @@ impl App {
         let (asked_c, asked_r, _) = self.panel_asked();
         if (asked_c, asked_r) != (c, r) {
             self.message = Some(edit::capped_words(self.lang, c, r));
+        } else if self.panel_overlaps() {
+            self.message = Some(crate::care_text::panel_overlap(self.lang).to_string());
         }
         let many = c * r > 1;
         let before = self.panel_applied;
@@ -1472,6 +1490,7 @@ impl App {
             Modal::Slots => self.paint_slots(cv),
             Modal::Report => self.paint_report(cv),
             Modal::Discard => self.paint_discard(cv),
+            Modal::LeaveJob => self.paint_leave_job(cv),
             Modal::Catalogue => self.paint_catalogue(cv),
             Modal::Head => self.paint_head(cv),
             Modal::Inspect => self.paint_inspect(cv),
@@ -1665,12 +1684,19 @@ impl App {
                     16.0,
                     col(t.dim),
                 );
-                if ext.0 > self.table.width_mm + 0.01 || ext.1 > self.table.depth_mm + 0.01 {
+                let warning = if self.panel_overlaps() {
+                    Some(crate::care_text::panel_overlap(self.lang))
+                } else if ext.0 > self.table.width_mm + 0.01 || ext.1 > self.table.depth_mm + 0.01 {
+                    Some(self.tr(Text::OutsideTable))
+                } else {
+                    None
+                };
+                if let Some(warning) = warning {
                     cv.text(
                         x + 30.0,
                         y + 490.0,
                         Align2::LEFT_BOTTOM,
-                        self.tr(Text::OutsideTable),
+                        warning,
                         18.0,
                         col(t.danger),
                     );

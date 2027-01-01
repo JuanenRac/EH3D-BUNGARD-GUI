@@ -201,4 +201,54 @@ words! {
         "Descartar as alterações",
     ];
     discard_no: ["Cancel", "Cancelar", "Abbrechen", "Annuler", "Annulla", "キャンセル", "取消", "Cancelar"];
+    leave_job_title: [
+        "A job is in hand",
+        "Hay un trabajo en curso",
+        "Ein Auftrag läuft",
+        "Un travail est en cours",
+        "C'è un lavoro in corso",
+        "ジョブが進行中です",
+        "有任务正在进行",
+        "Há um trabalho em curso",
+    ];
+    leave_job_body: [
+        "Leaving stops it.",
+        "Si sale, se parará.",
+        "Beim Beenden wird er gestoppt.",
+        "Quitter l'arrête.",
+        "Uscendo, verrà fermato.",
+        "終了するとジョブは停止します。",
+        "退出将停止该任务。",
+        "Ao sair, o trabalho é parado.",
+    ];
+    leave_job_stop: [
+        "Stop and exit",
+        "Parar y salir",
+        "Stoppen und beenden",
+        "Arrêter et quitter",
+        "Ferma ed esci",
+        "停止して終了",
+        "停止并退出",
+        "Parar e sair",
+    ];
+    leave_job_keep: [
+        "Keep working",
+        "Seguir trabajando",
+        "Weiterarbeiten",
+        "Continuer le travail",
+        "Continua a lavorare",
+        "作業を続ける",
+        "继续工作",
+        "Continuar a trabalhar",
+    ];
+    panel_overlap: [
+        "The step is smaller than the board: the copies overlap.",
+        "El paso es menor que la placa: las copias se solapan.",
+        "Der Schritt ist kleiner als die Platine: die Kopien überlappen sich.",
+        "Le pas est plus petit que la carte : les copies se chevauchent.",
+        "Il passo è più piccolo della scheda: le copie si sovrappongono.",
+        "ピッチが基板より小さいため、コピーが重なります。",
+        "步距小于电路板：副本会重叠。",
+        "O passo é menor do que a placa: as cópias sobrepõem-se.",
+    ];
 }

@@ -1134,6 +1134,7 @@ mod tests {
             extra::Modal::DrillFormat,
             extra::Modal::Add,
             extra::Modal::Hand,
+            extra::Modal::LeaveJob,
         ] {
             a.screen = Screen::Viewer;
             a.show_modal(m);

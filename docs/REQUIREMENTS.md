@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no job has been driven from this window on a real machine; it has run on the simulator of the engines of the drilling and routing programs only.
 
-The register has 67 requirements: 52 implemented, 10 prototype, 5 planned and 0 validated. By progress: 52 done, 10 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 68 requirements: 53 implemented, 10 prototype, 5 planned and 0 validated. By progress: 53 done, 10 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -123,3 +123,4 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | BGUI-067 | A stop that is on is released only by holding the emergency button for the time of the settings; no click releases it. | implemented | done | host-test | `src/gui/stop_tests::no_click_releases_the_emergency_stop_and_holding_the_button_does` | Tried with simulated presses and the simulator; no machine. |
 | BGUI-068 | A node of the drill head written `https://` is asked over TLS only with the saved certificate; a missing, changed or wrong one is said and never saved by the program. | implemented | done | host-test | `src/gui/head::tests::a_missing_a_changed_and_a_wrong_certificate_are_told_apart` | Tried in tests only; no board. |
 | BGUI-069 | A certificate the node shows is saved only when the person asks and confirms it; replacing a saved one needs the tick that it was compared with the node. | implemented | done | host-test | `src/gui/head::tests::a_saved_certificate_is_replaced_only_with_the_tick_of_the_comparison` | Tried in tests only; no board. |
+| BGUI-070 | A certificate the server shows over HTTPS is saved in `server_tls_pin` only when the person asks and confirms it; replacing what is saved needs the tick that it was compared with the server. | implemented | done | host-test | `src/gui/head::tests::a_saved_certificate_of_the_server_is_replaced_only_with_the_tick` | Tried in tests only; no server. |

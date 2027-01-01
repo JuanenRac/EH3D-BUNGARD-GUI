@@ -1350,7 +1350,7 @@ mod servercmd_tests {
     }
 
     #[test]
-    fn the_machines_are_counted_by_their_state_and_a_word_that_is_not_known_is_free() {
+    fn the_machines_are_counted_by_their_state_and_a_word_that_is_not_known_is_not_free() {
         let empty = fleet_of(200, r#"{"machines":[]}"#).unwrap();
         assert!(
             empty.ends_with("0 machines: 0 free, 0 busy, 0 waiting for the operator; 0 stations\n")
@@ -1365,7 +1365,7 @@ mod servercmd_tests {
         )
         .unwrap();
         assert!(
-            four.ends_with("4 machines: 2 free, 1 busy, 1 waiting for the operator; 1 stations\n"),
+            four.ends_with("4 machines: 1 free, 2 busy, 1 waiting for the operator; 1 stations\n"),
             "{four}"
         );
         for id in ["a", "b", "c", "d"] {

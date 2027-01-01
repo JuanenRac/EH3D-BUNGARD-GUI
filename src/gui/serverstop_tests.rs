@@ -30,8 +30,19 @@ struct Server {
     seen: Mutex<Vec<String>>,
 }
 
+const MACHINE: &str = "GET /api/v1/machines/m1";
 const MACHINE_STOP: &str = "POST /api/v1/machines/m1/stop";
 const JOB_CANCEL: &str = "POST /api/v1/jobs/j1/cancel";
+
+/// The machine as the server gives it, with the same configuration as the window: the engine compares both before it sends the job.
+fn machine_of_the_server() -> String {
+    serde_json::json!({
+        "id": "m1",
+        "dcf": include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/DRILLPRO.DCF")),
+        "rcf": include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/ROUTEPRO.RCF")),
+    })
+    .to_string()
+}
 
 impl Server {
     fn saw(&self, line: &str) -> usize {
@@ -92,6 +103,8 @@ impl Server {
         let state = if ended { "cancelled" } else { "running" };
         let (status, body) = if stop && mode == REFUSES {
             (403, r#"{"error":"forbidden","detail":""}"#.to_string())
+        } else if line == MACHINE {
+            (200, machine_of_the_server())
         } else if line == MACHINE_STOP {
             (200, r#"{"ok":true,"stopped":true,"job":"j1"}"#.to_string())
         } else if line == "POST /api/v1/machines/m1/jobs" {
@@ -194,6 +207,10 @@ fn running(mode: u8) -> (App, Arc<Server>) {
     until(&mut a, "the job is followed", |_| {
         s.saw("GET /api/v1/jobs/j1") > 0
     });
+    assert!(
+        server.saw(MACHINE) > 0,
+        "the machine of the server was not read"
+    );
     (a, server)
 }
 

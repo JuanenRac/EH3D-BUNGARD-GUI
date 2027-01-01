@@ -29,6 +29,8 @@ pub(super) struct FleetView {
     pub error: Option<String>,
     pub rx: Option<Receiver<Result<Fleet, String>>>,
     pub asked: Option<Instant>,
+    /// The machines in the order the window was last painted: a press means the row that was seen, whatever the server has answered since.
+    painted: std::cell::RefCell<Vec<String>>,
 }
 
 impl App {
@@ -76,12 +78,14 @@ impl App {
 
     /// The machine of the list that the jobs are sent to from now on (it goes to the machine file too).
     pub(super) fn fleet_use(&mut self, index: usize) {
-        let id = self
-            .fleet
-            .fleet
-            .as_ref()
-            .and_then(|f| f.machines.get(index))
-            .map(|m| m.id.clone());
+        let seen = self.fleet.painted.borrow().get(index).cloned();
+        let id = seen.or_else(|| {
+            self.fleet
+                .fleet
+                .as_ref()
+                .and_then(|f| f.machines.get(index))
+                .map(|m| m.id.clone())
+        });
         if let Some(id) = id {
             crate::applog::info("fleet", format!("machine of the server chosen: {id}"));
             self.conn.server_machine = id;
@@ -99,6 +103,12 @@ impl App {
         );
         cv.card(x, y, w, h, true, None);
         cv.title(x + 30.0, y + 44.0, self.tr(Text::FleetTitle));
+        *self.fleet.painted.borrow_mut() = self
+            .fleet
+            .fleet
+            .iter()
+            .flat_map(|f| f.machines.iter().map(|m| m.id.clone()))
+            .collect();
         let Some(fleet) = self.fleet.fleet.as_ref() else {
             // nothing to show yet: why
             let why = if self.conn.kind != LinkKind::Server {
@@ -291,5 +301,49 @@ impl App {
             true,
             Act::CloseModal,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fleet_of(ids: [&str; 2]) -> Fleet {
+        let machines: Vec<_> = ids
+            .iter()
+            .map(|id| serde_json::json!({ "id": id }))
+            .collect();
+        Fleet::from_json(&serde_json::json!({ "machines": machines })).unwrap()
+    }
+
+    #[test]
+    fn a_press_takes_the_machine_that_was_painted_in_that_row() {
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-fleet-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut a = App::new(&crate::cli::Options {
+            data: Some(dir.clone()),
+            connection: Some(dir.join("machine.cfg")),
+            screen: Some(crate::cli::Screen::Viewer),
+            ..Default::default()
+        });
+        a.modal = Some(Modal::Fleet);
+        a.fleet.fleet = Some(fleet_of(["one", "two"]));
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0));
+        let input = egui::RawInput {
+            screen_rect: Some(rect),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let p = ui.ctx().layer_painter(egui::LayerId::background());
+            a.paint(&p, rect);
+        });
+        out.textures_delta.clear();
+        // the server answers again, in another order, between the picture and the press
+        a.fleet.fleet = Some(fleet_of(["two", "one"]));
+        a.fleet_use(0);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(a.conn.server_machine, "one");
     }
 }

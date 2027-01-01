@@ -22,6 +22,8 @@ use crate::inspection::{self, Param, LIGHT_CHOICES};
 pub(crate) struct InspectState {
     pub profile: Profile,
     loaded: bool,
+    /// The scale of the profile was measured on a hole or set by hand: without that no verdict is given.
+    scale_measured: bool,
     pub report: Option<Result<Report, String>>,
     rx: Option<Receiver<Result<Report, String>>>,
     pub running: bool,
@@ -46,6 +48,7 @@ impl Default for InspectState {
                 ..Profile::default()
             },
             loaded: false,
+            scale_measured: false,
             report: None,
             rx: None,
             running: false,
@@ -87,7 +90,9 @@ impl App {
 
     pub(super) fn insp_open(&mut self) {
         if !self.insp.loaded {
-            self.insp.profile = inspection::load_profile(&self.insp_profile_path());
+            let path = self.insp_profile_path();
+            self.insp.profile = inspection::load_profile(&path);
+            self.insp.scale_measured = inspection::scale_measured(&path, &self.insp.profile);
             self.insp.loaded = true;
         }
         let n = self.insp_job_holes().len();
@@ -149,6 +154,7 @@ impl App {
             Vec::new()
         };
         let light = LIGHT_CHOICES[self.insp.light.min(LIGHT_CHOICES.len() - 1)];
+        let measured = self.insp.scale_measured;
         let (tx, rx) = channel();
         crate::applog::info(
             "inspect",
@@ -156,7 +162,9 @@ impl App {
         );
         std::thread::spawn(move || {
             let _t = crate::applog::thread_guard("quality-check");
-            let _ = tx.send(inspection::run_check(&link, &profile, &holes, light));
+            let _ = tx.send(inspection::run_check(
+                &link, &profile, &holes, light, measured,
+            ));
         });
         self.insp.rx = Some(rx);
         self.insp.running = true;
@@ -280,6 +288,7 @@ impl App {
                 if let Some(Ok(r)) = &self.insp.report {
                     if let Some(s) = inspection::calibrated_scale(r, &self.insp.profile) {
                         self.insp.profile.px_per_mm = (s * 10.0).round() / 10.0;
+                        self.insp.scale_measured = true;
                         self.insp.report = None;
                     }
                 }
@@ -287,6 +296,7 @@ impl App {
             Act::InspScale(d) => {
                 let p = &mut self.insp.profile;
                 p.px_per_mm = (p.px_per_mm + d as f64).clamp(1.0, 2000.0);
+                self.insp.scale_measured = true;
                 self.insp.report = None;
             }
             Act::InspTune(param, dir) => {
@@ -309,6 +319,15 @@ impl App {
             crate::applog::error(
                 "inspect",
                 format!("cannot save the profile of the check: {e}"),
+            );
+            self.message = Some(format!("{}: {e}", path.display()));
+            return;
+        }
+        let measured = self.insp.scale_measured;
+        if let Err(e) = inspection::save_scale_mark(&path, &self.insp.profile, measured) {
+            crate::applog::error(
+                "inspect",
+                format!("cannot note the scale of the check: {e}"),
             );
             self.message = Some(format!("{}: {e}", path.display()));
             return;

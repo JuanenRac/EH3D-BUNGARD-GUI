@@ -359,3 +359,35 @@ fn a_stop_that_is_not_answered_can_be_sent_again_after_a_few_seconds() {
         _ => panic!("the stop is not on its way"),
     }
 }
+
+#[test]
+fn sending_the_stop_again_does_not_start_the_wait_of_back_over() {
+    let (mut a, _server) = running(SILENT);
+    a.act(Act::Back);
+    let early = Instant::now() - Duration::from_secs(6);
+    match a.server_job.as_mut().map(|j| &mut j.phase) {
+        Some(super::serverstop::Phase::Stopping { since, asked, .. }) => {
+            *since = early;
+            *asked = early;
+        }
+        _ => panic!("the stop is not on its way"),
+    }
+    // sent again, as a press between two of Back would
+    a.server_stop();
+    a.act(Act::Back);
+    assert!(a.screen == Screen::Launcher, "held by the stop sent again");
+}
+
+#[test]
+fn a_certificate_accepted_while_the_job_runs_is_the_one_of_its_stop() {
+    let (mut a, _server) = running(TAKES);
+    let pin = "b".repeat(64);
+    a.conn.server_tls_pin = pin.clone();
+    let address = std::mem::replace(&mut a.conn.server_address, "other:1".to_string());
+    a.server_pin_accepted();
+    let of_the_job = |a: &App| a.server_job.as_ref().map(|j| j.link.server_tls_pin.clone());
+    assert_eq!(of_the_job(&a), Some(String::new()), "another server");
+    a.conn.server_address = address;
+    a.server_pin_accepted();
+    assert_eq!(of_the_job(&a), Some(pin));
+}

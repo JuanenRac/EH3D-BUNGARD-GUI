@@ -238,6 +238,9 @@ impl App {
                     Whose::Server => "the certificate of the server was accepted by the person",
                 },
             );
+            if whose == Whose::Server {
+                self.server_pin_accepted();
+            }
             self.head_changed();
         } else {
             *self.saved_certificate(whose) = previous;

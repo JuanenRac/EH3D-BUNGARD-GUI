@@ -26,6 +26,7 @@ All notable changes to this project are documented here.
 - **A stop on the server that is not answered can be pressed again** after three seconds.
 - **The inspection says what failed:** a light or a profile the far end refuses, and a profile that cannot be written, are shown and not said as saved; a check that could not be made is shown as not judged, not as a bad board.
 - **`--report` refuses a routing file it cannot read whole** or that draws nothing.
+- **`--report` refuses a drilling file with a line it would leave out** (a slot, a routed move), naming the first one, and **compares with the table of the machine file** instead of the table as shipped.
 - **A stop that is on keeps its button:** switching the emergency button off while the stop is on no longer leaves it without a button to release it.
 - **The tools window scrolls:** with more tools than fit, the last rows can be read and changed with the wheel or the bar.
 - **The verdict of the inspection** is cleared when another file is loaded or the head moves.

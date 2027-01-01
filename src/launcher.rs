@@ -121,6 +121,8 @@ pub struct Settings {
     /// The emergency button is on the window, and where (in the units of the canvas).
     pub emergency: bool,
     pub estop_pos: (f32, f32),
+    /// Seconds the emergency button must be held down to release a stop that is on (0.5 to 10).
+    pub estop_release_hold_s: f32,
     /// Lengths are shown in mils (0.001 inch) instead of millimetres.
     pub display_mil: bool,
     /// The spindle the machine carries now, and the limits of each one: the catalogue and the tools warn when a bit asks for more than it can give.
@@ -201,6 +203,7 @@ impl Default for Settings {
             model: "CCD MTC".to_string(),
             emergency: true,
             estop_pos: DEFAULT_ESTOP,
+            estop_release_hold_s: 1.0,
             display_mil: false,
             spindle: SpindleId::Original,
             spindles: [
@@ -320,6 +323,14 @@ impl Settings {
                             );
                         }
                     }
+                }
+                "estop_release_hold_s" => {
+                    s.estop_release_hold_s = v
+                        .trim()
+                        .parse()
+                        .ok()
+                        .filter(|x: &f32| (0.5..=10.0).contains(x))
+                        .unwrap_or(s.estop_release_hold_s)
                 }
                 "display_units" => s.display_mil = v.trim().eq_ignore_ascii_case("mil"),
                 "recent" => {
@@ -528,7 +539,7 @@ impl Settings {
 
     fn main_text(&self) -> String {
         format!(
-            "choice = {}\nlang = {}\ntheme = {}\nboard = {}\nask_operator = {}\ntools_on_open = {}\nopen_preview = {}\nsim_speed = {}\nmodel = {}\nemergency = {}\nestop_pos = {},{}\ndisplay_units = {}\nspindle = {}\nspindle_original = {}\nspindle_vfd = {}\nspindle_drawing = {}\nupdates = {}\nupdates_at_start = {}\nupdates_interval_hours = {}\nupdates_api_url = {}\nupdates_last_check = {}\nupdates_timeout_seconds = {}\nupdates_require_signature = {}\nholes_drilled = {}\nrecent = {}\nfullscreen = {}\nall_makers = {}\npanes = {},{}\n",
+            "choice = {}\nlang = {}\ntheme = {}\nboard = {}\nask_operator = {}\ntools_on_open = {}\nopen_preview = {}\nsim_speed = {}\nmodel = {}\nemergency = {}\nestop_pos = {},{}\nestop_release_hold_s = {}\ndisplay_units = {}\nspindle = {}\nspindle_original = {}\nspindle_vfd = {}\nspindle_drawing = {}\nupdates = {}\nupdates_at_start = {}\nupdates_interval_hours = {}\nupdates_api_url = {}\nupdates_last_check = {}\nupdates_timeout_seconds = {}\nupdates_require_signature = {}\nholes_drilled = {}\nrecent = {}\nfullscreen = {}\nall_makers = {}\npanes = {},{}\n",
             self.choice.map_or("ask", |c| c.key()),
             self.lang.code(),
             self.theme.key(),
@@ -541,6 +552,7 @@ impl Settings {
             if self.emergency { "yes" } else { "no" },
             self.estop_pos.0,
             self.estop_pos.1,
+            self.estop_release_hold_s,
             if self.display_mil { "mil" } else { "mm" },
             self.spindle.code(),
             self.spindles[0].to_text(),
@@ -728,6 +740,7 @@ mod tests {
             model: "CCD/2 ATC".to_string(),
             emergency: false,
             estop_pos: (300.0, 400.5),
+            estop_release_hold_s: 2.5,
             display_mil: true,
             spindle: SpindleId::Vfd,
             spindles: [

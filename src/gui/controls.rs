@@ -321,6 +321,22 @@ impl App {
             alpha(Color32::WHITE, if down { 20 } else { 60 }),
         );
         cv.draw_icon(ex, ey + 1.0, 30.0, Icon::Alert, Color32::WHITE);
+        // while the button is held to release the stop, a ring closes round it
+        if let Some((since, _)) = self.estop_hold {
+            let time = cv.p.ctx().input(|i| i.time);
+            let done = ((time - since) as f32 / self.settings.estop_release_hold_s).clamp(0.0, 1.0);
+            let ring = (r + 10.0) * cv.u;
+            let points: Vec<Pos2> = (0..=48)
+                .map(|k| {
+                    let a = std::f32::consts::TAU * (done * k as f32 / 48.0 - 0.25);
+                    centre + Vec2::new(a.cos(), a.sin()) * ring
+                })
+                .collect();
+            cv.p.add(eframe::egui::Shape::line(
+                points,
+                Stroke::new(5.0 * cv.u, Color32::WHITE),
+            ));
+        }
         cv.zones.push((rect, Zone::Estop));
         cv.hits.push((rect, Act::Emergency));
         self.paint_estop_grip(cv, (ex, ey));
@@ -331,6 +347,20 @@ impl App {
                 Align2::CENTER_BOTTOM,
                 self.tr(Text::EmergencyStop),
                 14.0,
+                col(t.danger),
+            );
+            // how to release it: under the button, or over its name when the button is at the foot of the window
+            let below = ey + r + 32.0 <= DESIGN_H;
+            cv.text(
+                ex,
+                if below { ey + r + 14.0 } else { ey - r - 34.0 },
+                if below {
+                    Align2::CENTER_TOP
+                } else {
+                    Align2::CENTER_BOTTOM
+                },
+                crate::care_text::hold_to_release(self.lang),
+                13.0,
                 col(t.danger),
             );
         }
@@ -385,7 +415,7 @@ impl App {
     }
 
     /// The buttons that stop act when the main button of the mouse goes down, however long it is held and if the pointer moves: a click that is only
-    /// complete on the release would stop nothing for a hand that holds or slides. The release of the emergency stop stays a whole click.
+    /// complete on the release would stop nothing for a hand that holds or slides. Releasing a stop that is on takes the button held down (estop_hold_tick).
     pub(super) fn stop_presses(&mut self, ctx: &egui::Context) {
         let mut presses: Vec<(egui::PointerButton, Pos2)> = ctx.input(|i| {
             i.events
@@ -428,16 +458,25 @@ impl App {
             if button != egui::PointerButton::Primary {
                 continue;
             }
-            let hit = self
+            let found = self
                 .hits
                 .get(self.modal_from..)
                 .unwrap_or(&[])
                 .iter()
                 .rev()
                 .find(|(r, _)| r.contains(pos))
-                .map(|(_, a)| *a);
+                .map(|(r, a)| (*r, *a));
+            let hit = found.map(|(_, a)| a);
             let stop = match hit {
-                Some(Act::Emergency) => !self.estop,
+                Some(Act::Emergency) if self.estop => {
+                    // the pointer only, never a second finger: the release is one deliberate hold
+                    if n < pointer {
+                        let now = ctx.input(|i| i.time);
+                        self.estop_hold = found.map(|(r, _)| (now, r));
+                    }
+                    false
+                }
+                Some(Act::Emergency) => true,
                 Some(Act::Stop | Act::HandStop | Act::Answer(false) | Act::Jog(JogAct::Stop)) => {
                     true
                 }
@@ -448,6 +487,44 @@ impl App {
                 self.act(a);
             }
         }
+    }
+
+    /// Releases a stop that is on once the main button has been held on the emergency button for the time of the settings. Letting go, leaving the
+    /// button, or a window that loses the focus or is put away starts the count again.
+    pub(super) fn estop_hold_tick(&mut self, ctx: &egui::Context) {
+        let Some((since, rect)) = self.estop_hold else {
+            return;
+        };
+        let (held, now) = ctx.input(|i| {
+            let let_go = i.events.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::PointerButton {
+                        button: egui::PointerButton::Primary,
+                        pressed: false,
+                        ..
+                    } | egui::Event::PointerGone
+                )
+            });
+            let held = !let_go
+                && i.focused
+                && i.viewport().minimized != Some(true)
+                && i.pointer.primary_down()
+                && i.pointer.latest_pos().is_some_and(|p| rect.contains(p));
+            (held, i.time)
+        });
+        if !held || !self.estop || self.screen != Screen::Viewer {
+            self.estop_hold = None;
+            return;
+        }
+        if now - since < f64::from(self.settings.estop_release_hold_s) {
+            ctx.request_repaint_after(Duration::from_millis(16));
+            return;
+        }
+        self.estop_hold = None;
+        // the button is still down: the click it ends in must not put the stop on again
+        self.press_used = true;
+        self.act(Act::Emergency);
     }
 
     /// Whether a job may not start because the emergency stop is on; says so on the screen and in the log. Every way to start a job (the Start button, the resume of a job that was
@@ -461,7 +538,7 @@ impl App {
         true
     }
 
-    /// The emergency stop: the job and the machine stop at once; the button must be pressed again to release the stop before a job can start.
+    /// The emergency stop: the job and the machine stop at once; the stop must be released (the button held down) before a job can start.
     pub(crate) fn emergency(&mut self) {
         crate::applog::warn(
             "safety",
@@ -471,6 +548,7 @@ impl App {
                 self.running
             ),
         );
+        self.estop_hold = None;
         if self.estop {
             self.estop = false;
             self.message = None;

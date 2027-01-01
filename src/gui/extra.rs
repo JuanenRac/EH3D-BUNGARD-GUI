@@ -1074,6 +1074,17 @@ impl App {
             self.message = Some(crate::machinefile_text::restart_first(self.lang).to_string());
             return;
         }
+        // a fingerprint that is not one would make every program refuse the whole machine file
+        match eh3d_drillpro::protocol::connection::head_certificate_value(
+            &self.conn.head_certificate,
+        ) {
+            Some(certificate) => self.conn.head_certificate = certificate,
+            None => {
+                self.saved = false;
+                self.message = Some(crate::care_text::certificate_invalid(self.lang).to_string());
+                return;
+            }
+        }
         self.drill.engine.set_connection(self.conn.clone());
         self.route.engine.set_connection(self.conn.clone());
         self.connection = self.conn.describe();

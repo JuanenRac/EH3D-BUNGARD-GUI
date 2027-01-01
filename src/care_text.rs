@@ -50,6 +50,16 @@ words! {
         "已发送停止。刀具可能仍在电路板中。如果机器仍在运动，请切断电源。",
         "Paragem enviada. A ferramenta pode continuar dentro da placa. Se a máquina continuar a mover-se, corte a corrente.",
     ];
+    hold_to_release: [
+        "Hold to release",
+        "Mantenga pulsado para quitarla",
+        "Zum Lösen gedrückt halten",
+        "Maintenez appuyé pour le lever",
+        "Tenga premuto per sbloccare",
+        "長押しで解除",
+        "按住以解除",
+        "Mantenha premido para libertar",
+    ];
     previous_file_stays: [
         "The file loaded before stays.",
         "Se mantiene el archivo cargado antes.",
@@ -250,5 +260,55 @@ words! {
         "ピッチが基板より小さいため、コピーが重なります。",
         "步距小于电路板：副本会重叠。",
         "O passo é menor do que a placa: as cópias sobrepõem-se.",
+    ];
+    head_certificate: [
+        "Certificate (SHA-256)",
+        "Certificado (SHA-256)",
+        "Zertifikat (SHA-256)",
+        "Certificat (SHA-256)",
+        "Certificato (SHA-256)",
+        "証明書（SHA-256）",
+        "证书（SHA-256）",
+        "Certificado (SHA-256)",
+    ];
+    certificate_missing: [
+        "No certificate saved: nothing is sent. Check the fingerprint in the panel of the node.",
+        "Sin certificado guardado: no se envía nada. Compruebe la huella en el panel del nodo.",
+        "Kein Zertifikat gespeichert: nichts wird gesendet. Fingerabdruck im Knoten prüfen.",
+        "Aucun certificat enregistré : rien n'est envoyé. Vérifiez l'empreinte sur le nœud.",
+        "Nessun certificato salvato: non si invia nulla. Controlli l'impronta nel nodo.",
+        "証明書が未保存のため何も送信しません。ノードのパネルで指紋を確認してください。",
+        "未保存证书：不发送任何内容。请在节点面板上核对指纹。",
+        "Nenhum certificado guardado: nada é enviado. Confirme a impressão digital no nó.",
+    ];
+    certificate_changed: [
+        "The certificate of the node is not the saved one: nothing is sent. Check why it changed.",
+        "El certificado del nodo no es el guardado: no se envía nada. Averigüe por qué cambió.",
+        "Das Zertifikat des Knotens ist nicht das gespeicherte: nichts wird gesendet. Bitte prüfen.",
+        "Le certificat du nœud n'est pas celui enregistré : rien n'est envoyé. Vérifiez pourquoi.",
+        "Il certificato del nodo non è quello salvato: non si invia nulla. Controlli perché.",
+        "ノードの証明書が保存したものと違うため何も送信しません。変わった理由を確認してください。",
+        "节点证书与已保存的不一致：不发送任何内容。请查明更改原因。",
+        "O certificado do nó não é o guardado: nada é enviado. Verifique porque mudou.",
+    ];
+    certificate_invalid: [
+        "The certificate is not a SHA-256 fingerprint (64 hexadecimal digits). Not saved.",
+        "El certificado no es una huella SHA-256 (64 cifras hexadecimales). No se guarda.",
+        "Das ist kein SHA-256-Fingerabdruck (64 Hexadezimalziffern). Nicht gespeichert.",
+        "Ce n'est pas une empreinte SHA-256 (64 chiffres hexadécimaux). Non enregistré.",
+        "Non è un'impronta SHA-256 (64 cifre esadecimali). Non salvato.",
+        "SHA-256 の指紋（16 進数 64 桁）ではありません。保存しません。",
+        "这不是 SHA-256 指纹（64 位十六进制数）。未保存。",
+        "Não é uma impressão digital SHA-256 (64 algarismos hexadecimais). Não guardado.",
+    ];
+    certificate_shown: [
+        "The node shows:",
+        "El nodo muestra:",
+        "Der Knoten zeigt:",
+        "Le nœud présente :",
+        "Il nodo mostra:",
+        "ノードの指紋：",
+        "节点显示：",
+        "O nó apresenta:",
     ];
 }

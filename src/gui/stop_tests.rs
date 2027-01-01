@@ -169,6 +169,13 @@ impl Screenless {
         self.release(moved, 0.8);
     }
 
+    /// Down on the button, kept there for `seconds`, and let go.
+    fn hold(&mut self, at: Pos2, seconds: f64) {
+        self.press(at);
+        self.step(seconds, Vec::new());
+        self.release(at, 0.05);
+    }
+
     fn escape(&mut self) {
         let key = |pressed| egui::Event::Key {
             key: egui::Key::Escape,
@@ -264,7 +271,7 @@ fn escape_stops_the_job_first_whatever_is_open() {
 }
 
 #[test]
-fn a_second_quick_press_does_not_release_the_emergency_stop_and_a_click_later_does() {
+fn no_click_releases_the_emergency_stop_and_holding_the_button_does() {
     let mut s = Screenless::new();
     s.start();
     let at = s.at(Act::Emergency);
@@ -276,14 +283,83 @@ fn a_second_quick_press_does_not_release_the_emergency_stop_and_a_click_later_do
     );
     s.release(at, 0.05);
     assert!(s.a.estop, "a double press released the stop");
-    // held long: nothing is released by it
-    s.idle();
-    s.press(at);
-    s.release(at, 1.5);
-    assert!(s.a.estop);
+    // one click later, and a press shorter than the time asked: still on
     s.idle();
     s.click(at);
-    assert!(!s.a.estop, "a click does not release it any more");
+    assert!(s.a.estop, "a single click released the stop");
+    s.hold(at, 0.6);
+    assert!(s.a.estop, "released before the time");
+    s.idle();
+    s.press(at);
+    s.step(1.2, Vec::new());
+    assert!(!s.a.estop, "holding the button does not release it");
+    // the end of that same press does not put the stop on again
+    s.release(at, 0.05);
+    s.idle();
+    assert!(!s.a.estop, "the release of the mouse put the stop on again");
+    // and one touch puts it on as before
+    s.press(at);
+    assert!(s.a.estop);
+}
+
+#[test]
+fn the_press_that_puts_the_stop_on_never_releases_it_however_long_it_is_held() {
+    let mut s = Screenless::new();
+    s.start();
+    let at = s.at(Act::Emergency);
+    s.press(at);
+    assert!(s.a.estop);
+    for _ in 0..5 {
+        s.step(2.0, Vec::new());
+    }
+    assert!(s.a.estop);
+    s.release(at, 0.05);
+    assert!(s.a.estop);
+}
+
+#[test]
+fn leaving_the_button_or_the_window_starts_the_hold_again() {
+    let mut s = Screenless::new();
+    let at = s.at(Act::Emergency);
+    s.click(at);
+    assert!(s.a.estop);
+    s.idle();
+    // off the button and back while still down
+    s.press(at);
+    s.step(
+        0.4,
+        vec![egui::Event::PointerMoved(at + Vec2::new(-200.0, 100.0))],
+    );
+    s.step(0.4, vec![egui::Event::PointerMoved(at)]);
+    s.step(1.5, Vec::new());
+    assert!(s.a.estop, "released after the pointer left the button");
+    s.release(at, 0.05);
+    // the window put away while the button is held
+    s.idle();
+    s.press(at);
+    s.minimised = true;
+    s.step(0.4, Vec::new());
+    s.minimised = false;
+    s.step(1.5, Vec::new());
+    assert!(s.a.estop, "released after the window was put away");
+    s.release(at, 0.05);
+}
+
+#[test]
+fn the_time_to_hold_the_button_is_taken_from_the_settings() {
+    let mut s = Screenless::new();
+    s.a.settings.estop_release_hold_s = 3.0;
+    let at = s.at(Act::Emergency);
+    s.click(at);
+    s.idle();
+    s.hold(at, 2.0);
+    assert!(
+        s.a.estop,
+        "released before the three seconds of the settings"
+    );
+    s.idle();
+    s.hold(at, 3.2);
+    assert!(!s.a.estop);
 }
 
 #[test]
@@ -556,7 +632,7 @@ fn a_stop_that_is_on_keeps_its_button_when_the_button_is_switched_off() {
     s.a.settings.emergency = false;
     s.idle();
     let at = s.at(Act::Emergency);
-    s.click(at);
+    s.hold(at, 1.2);
     assert!(!s.a.estop, "the stop cannot be released");
 }
 

@@ -40,13 +40,15 @@ pub(super) enum Phase {
         rx: Receiver<Report>,
         accepted: bool,
         since: Instant,
+        /// When the first of the stops that are on their way was sent: sending again does not start the wait of Back and close over.
+        asked: Instant,
     },
     /// The job may still be running; `sent` once a stop was tried.
     NotStopped { text: String, sent: bool },
 }
 
 pub(super) struct ServerJob {
-    link: ConnectionConfig,
+    pub(super) link: ConnectionConfig,
     program: Program,
     pub(super) phase: Phase,
     leave: Leave,
@@ -128,10 +130,15 @@ impl App {
             return;
         }
         let rx = send_stop(&job.link, lang);
+        let asked = match job.phase {
+            Phase::Stopping { asked, .. } => asked,
+            _ => Instant::now(),
+        };
         job.phase = Phase::Stopping {
             rx,
             accepted: false,
             since: Instant::now(),
+            asked,
         };
         let program = job.program;
         // the follower of the engine asks for the cancel of its own job too (and never starts one that is still being made)
@@ -150,8 +157,8 @@ impl App {
         let may = match &job.phase {
             // the person has been told that it is not confirmed and asks again
             Phase::NotStopped { sent, .. } => *sent,
-            Phase::Stopping { since, .. } => {
-                job.leave != Leave::Stay && since.elapsed() >= HELD_AT_LEAST
+            Phase::Stopping { asked, .. } => {
+                job.leave != Leave::Stay && asked.elapsed() >= HELD_AT_LEAST
             }
             Phase::Following | Phase::Checking(..) => false,
         };
@@ -160,6 +167,15 @@ impl App {
             self.server_stop();
         }
         may
+    }
+
+    /// The person accepted a new certificate of the server: the stop of a job that runs on that server is sent with it from now on.
+    pub(super) fn server_pin_accepted(&mut self) {
+        if let Some(job) = &mut self.server_job {
+            if job.link.server_address == self.conn.server_address {
+                job.link.server_tls_pin = self.conn.server_tls_pin.clone();
+            }
+        }
     }
 
     /// Whether a stop of the job on the server is on its way, or was tried and not confirmed.
@@ -235,6 +251,7 @@ impl App {
                 rx,
                 accepted,
                 since,
+                ..
             } => {
                 if outcome == Some(Outcome::Cancelled) {
                     end = Some(words::confirmed(lang));

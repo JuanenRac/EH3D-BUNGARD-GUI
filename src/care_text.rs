@@ -401,6 +401,56 @@ words! {
         "替换已保存的证书",
         "Substituir o certificado guardado",
     ];
+    certificate_shown_server: [
+        "The server shows:",
+        "El servidor muestra:",
+        "Der Server zeigt:",
+        "Le serveur présente :",
+        "Il server mostra:",
+        "サーバーの指紋：",
+        "服务器显示：",
+        "O servidor apresenta:",
+    ];
+    certificate_compare_server: [
+        "Before accepting, compare the fingerprint with the one read on the server itself.",
+        "Antes de aceptar, compare la huella con la leída en el propio servidor.",
+        "Vor dem Annehmen den Fingerabdruck mit dem am Server selbst gelesenen vergleichen.",
+        "Avant d'accepter, comparez l'empreinte avec celle lue sur le serveur lui-même.",
+        "Prima di accettare, confronti l'impronta con quella letta sul server stesso.",
+        "承認する前に、指紋をサーバー本体で確認した指紋と照合してください。",
+        "接受之前，请将指纹与在服务器本机上读取的指纹核对。",
+        "Antes de aceitar, compare a impressão digital com a lida no próprio servidor.",
+    ];
+    certificate_replace_warning_server: [
+        "WARNING: the certificate of the server has changed.",
+        "ATENCIÓN: el certificado del servidor ha cambiado.",
+        "ACHTUNG: Das Zertifikat des Servers hat sich geändert.",
+        "ATTENTION : le certificat du serveur a changé.",
+        "ATTENZIONE: il certificato del server è cambiato.",
+        "警告：サーバーの証明書が変わりました。",
+        "警告：服务器的证书已更改。",
+        "ATENÇÃO: o certificado do servidor mudou.",
+    ];
+    certificate_replace_reason_server: [
+        "Replace it only if you or your administrator renewed the certificate of the server.",
+        "Sustitúyalo solo si usted o su administrador renovó el certificado del servidor.",
+        "Nur ersetzen, wenn Sie oder Ihr Administrator das Serverzertifikat erneuert haben.",
+        "Ne le remplacez que si vous ou l'administrateur avez renouvelé ce certificat.",
+        "Lo sostituisca solo se lei o l'amministratore ha rinnovato il certificato.",
+        "自分か管理者がサーバーの証明書を更新した場合にのみ置き換えてください。",
+        "仅当您或管理员更新过服务器证书时才替换。",
+        "Substitua-o apenas se você ou o administrador renovou o certificado.",
+    ];
+    certificate_compared_server: [
+        "I have compared it with the one read on the server",
+        "La he comparado con la leída en el servidor",
+        "Ich habe ihn mit dem am Server gelesenen verglichen",
+        "Je l'ai comparée avec celle lue sur le serveur",
+        "L'ho confrontata con quella letta sul server",
+        "サーバー本体の指紋と照合しました",
+        "我已与服务器上读取的指纹核对",
+        "Comparei-a com a lida no servidor",
+    ];
     certificate_of_server: [
         "The certificate of the server is not the one in server_tls_pin: nothing is sent.",
         "El certificado del servidor no es el de server_tls_pin: no se envía nada.",

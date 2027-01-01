@@ -32,14 +32,24 @@ pub(crate) struct HeadState {
     frame_rx: Option<Receiver<Frame>>,
     stop_camera: Option<Arc<AtomicBool>>,
     pub texture: Option<egui::TextureHandle>,
-    /// The person asked to accept the certificate the node shows: nothing is saved until it is confirmed.
+    /// The person asked to accept the certificate the node or the server shows: nothing is saved until it is confirmed.
     pub(super) accept: Option<Accept>,
+    /// The link the status was last asked by: what it answers says nothing about another address, token or certificate.
+    asked: Option<Link>,
+}
+
+/// Whose certificate is shown: the one of the node asked directly, or the one of the server it is reached through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Whose {
+    Node,
+    Server,
 }
 
 /// The certificate that is waiting for the person to confirm it.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Accept {
-    /// The fingerprint the node showed when it was asked for.
+    pub whose: Whose,
+    /// The fingerprint that was shown when it was asked for.
     pub shown: String,
     /// Ticked by the person: it was compared with the panel of the node (needed to replace a saved one).
     pub compared: bool,
@@ -93,6 +103,18 @@ fn server_place(a: &str) -> Option<(String, u16)> {
     })
 }
 
+/// The saved pins of the server in one line: the first one and how many more there are; empty when none is saved.
+fn first_pin(pins: &str) -> String {
+    let mut parts = pins.split(',').map(str::trim).filter(|p| !p.is_empty());
+    let Some(first) = parts.next() else {
+        return String::new();
+    };
+    match parts.count() {
+        0 => first.to_string(),
+        more => format!("{first}  (+{more})"),
+    }
+}
+
 /// Why nothing reaches a node written `https://`.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum CertificateTrouble {
@@ -139,42 +161,89 @@ impl App {
         }
     }
 
+    /// The server is the way to the node and its address is written `https://`.
+    fn server_over_tls(&self) -> bool {
+        self.conn.head_node == HeadNode::Server
+            && server_place(&self.conn.server_address)
+                .is_some_and(|(h, _)| h.starts_with("https://"))
+    }
+
+    /// The fingerprint of the server that can be accepted now, and whether it would replace a saved one (`server_tls_pin`).
+    pub(crate) fn server_certificate_offer(&self) -> Option<(String, bool)> {
+        if !self.server_over_tls() {
+            return None;
+        }
+        let Some(Err(why)) = &self.head.status else {
+            return None;
+        };
+        let shown = refused_certificate(why)?;
+        Some((
+            shown.to_string(),
+            !self.conn.server_tls_pin.trim().is_empty(),
+        ))
+    }
+
+    /// What can be accepted now: the certificate of the node or the one of the server, whichever is the way.
+    pub(crate) fn certificate_offer(&self) -> Option<(Whose, String, bool)> {
+        match self.head_certificate_offer() {
+            Some((shown, replaces)) => Some((Whose::Node, shown, replaces)),
+            None => self
+                .server_certificate_offer()
+                .map(|(shown, replaces)| (Whose::Server, shown, replaces)),
+        }
+    }
+
+    /// Where the accepted certificate is kept.
+    fn saved_certificate(&mut self, whose: Whose) -> &mut String {
+        match whose {
+            Whose::Node => &mut self.conn.head_certificate,
+            Whose::Server => &mut self.conn.server_tls_pin,
+        }
+    }
+
     /// Shows the fingerprint and asks; nothing is saved yet.
     pub(super) fn head_certificate_ask(&mut self) {
-        self.head.accept = self.head_certificate_offer().map(|(shown, _)| Accept {
+        self.head.accept = self.certificate_offer().map(|(whose, shown, _)| Accept {
+            whose,
             shown,
             compared: false,
         });
     }
 
-    /// The person confirmed: the fingerprint that was shown is saved in the machine file. Nothing is saved when the node shows another one by now, when a
+    /// The person confirmed: the fingerprint that was shown is saved in the machine file. Nothing is saved when another one is shown by now, when a
     /// saved one would be replaced without the tick of the comparison, or when the file cannot be written.
     pub(super) fn head_certificate_accept(&mut self) {
         let Some(accept) = self.head.accept.clone() else {
             return;
         };
-        let Some((shown, replaces)) = self.head_certificate_offer() else {
+        let Some((whose, shown, replaces)) = self.certificate_offer() else {
             self.head.accept = None;
             return;
         };
-        if shown != accept.shown {
+        if whose != accept.whose || shown != accept.shown {
             self.head.accept = None;
             return;
         }
         if replaces && !accept.compared {
             return;
         }
-        let previous = std::mem::replace(&mut self.conn.head_certificate, shown);
+        let previous = std::mem::replace(self.saved_certificate(whose), shown);
         let was_saved = std::mem::replace(&mut self.saved, false);
         self.conn_save();
         if self.saved {
             crate::applog::info(
                 "head",
-                "the certificate of the node was accepted by the person",
+                match whose {
+                    Whose::Node => "the certificate of the node was accepted by the person",
+                    Whose::Server => "the certificate of the server was accepted by the person",
+                },
             );
+            if whose == Whose::Server {
+                self.server_pin_accepted();
+            }
             self.head_changed();
         } else {
-            self.conn.head_certificate = previous;
+            *self.saved_certificate(whose) = previous;
             self.saved = was_saved;
             self.head.accept = None;
         }
@@ -183,6 +252,7 @@ impl App {
     /// The way to the node changed: what was asked the old way is dropped and the camera opens again.
     pub(super) fn head_changed(&mut self) {
         self.head.accept = None;
+        self.head.asked = None;
         self.head_stop_camera();
         self.head.status = None;
         self.head.status_rx = None;
@@ -225,6 +295,7 @@ impl App {
             return;
         };
         let (tx, rx) = channel();
+        self.head.asked = Some(link.clone());
         std::thread::spawn(move || {
             let _t = crate::applog::thread_guard("node-status");
             let _ = tx.send(link.status());
@@ -313,6 +384,10 @@ impl App {
         }
         self.insp_tick();
         let link = self.head_link();
+        // the address, the token or the certificate changed in another window: what was answered the old way is dropped
+        if self.head.asked.is_some() && self.head.asked != link {
+            self.head_changed();
+        }
         if let Some(r) = self
             .head
             .status_rx
@@ -324,9 +399,17 @@ impl App {
             }
             self.head.status = Some(r);
             self.head.status_rx = None;
-            // the node shows something else than what is being asked about: the person has to look again
-            let offered = self.head_certificate_offer().map(|(shown, _)| shown);
-            if self.head.accept.as_ref().map(|a| &a.shown) != offered.as_ref() {
+            // something else is shown than what is being asked about: the person has to look again
+            let offered = self
+                .certificate_offer()
+                .map(|(whose, shown, _)| (whose, shown));
+            if self
+                .head
+                .accept
+                .as_ref()
+                .map(|a| (a.whose, a.shown.clone()))
+                != offered
+            {
                 self.head.accept = None;
             }
         }
@@ -420,18 +503,28 @@ impl App {
     fn paint_head_accept(&self, cv: &mut Cv, x: f32, y: f32, accept: &Accept) {
         use crate::care_text as words;
         let t = cv.t.clone();
-        let saved = head_certificate_value(&self.conn.head_certificate).unwrap_or_default();
+        let server = accept.whose == Whose::Server;
+        let (address, saved) = match accept.whose {
+            Whose::Node => (
+                &self.conn.head_address,
+                head_certificate_value(&self.conn.head_certificate).unwrap_or_default(),
+            ),
+            Whose::Server => (
+                &self.conn.server_address,
+                first_pin(&self.conn.server_tls_pin),
+            ),
+        };
         let replaces = !saved.is_empty();
         let line = |at: f32, text: &str, size: f32, color: Color32| {
             cv.text(x + 30.0, y + at, Align2::LEFT_BOTTOM, text, size, color);
         };
-        line(100.0, self.conn.head_address.trim(), 17.0, col(t.accent));
-        line(
-            140.0,
-            words::certificate_compare(self.lang),
-            15.0,
-            col(t.text),
-        );
+        line(100.0, address.trim(), 17.0, col(t.accent));
+        let compare = if server {
+            words::certificate_compare_server(self.lang)
+        } else {
+            words::certificate_compare(self.lang)
+        };
+        line(140.0, compare, 15.0, col(t.text));
         line(
             165.0,
             words::certificate_no_compare(self.lang),
@@ -440,18 +533,19 @@ impl App {
         );
         if replaces {
             let danger = col(t.danger);
-            line(
-                210.0,
-                words::certificate_replace_warning(self.lang),
-                19.0,
-                danger,
-            );
-            line(
-                236.0,
-                words::certificate_replace_reason(self.lang),
-                15.0,
-                danger,
-            );
+            let (warning, reason) = if server {
+                (
+                    words::certificate_replace_warning_server(self.lang),
+                    words::certificate_replace_reason_server(self.lang),
+                )
+            } else {
+                (
+                    words::certificate_replace_warning(self.lang),
+                    words::certificate_replace_reason(self.lang),
+                )
+            };
+            line(210.0, warning, 19.0, danger);
+            line(236.0, reason, 15.0, danger);
             line(
                 272.0,
                 words::certificate_saved_one(self.lang),
@@ -460,19 +554,23 @@ impl App {
             );
             line(292.0, &saved, 13.0, col(t.dim));
         }
-        line(
-            322.0,
-            words::certificate_shown(self.lang),
-            15.0,
-            col(t.text),
-        );
+        let shows = if server {
+            words::certificate_shown_server(self.lang)
+        } else {
+            words::certificate_shown(self.lang)
+        };
+        line(322.0, shows, 15.0, col(t.text));
         line(344.0, &accept.shown, 14.0, col(t.text));
         if replaces {
             cv.checkbox(
                 x + 30.0,
                 y + 362.0,
                 680.0,
-                words::certificate_compared(self.lang),
+                if server {
+                    words::certificate_compared_server(self.lang)
+                } else {
+                    words::certificate_compared(self.lang)
+                },
                 accept.compared,
                 Act::HeadCertificateCompared,
             );
@@ -661,7 +759,7 @@ impl App {
         }
         // what the node says
         let rx = x + 450.0;
-        if self.head_certificate_offer().is_some() {
+        if self.certificate_offer().is_some() {
             cv.chip(
                 rx,
                 y + 356.0,
@@ -1145,6 +1243,85 @@ mod tests {
         // what a server shows is never offered as the certificate of the node
         a.head.status = refusal(&"d".repeat(64));
         assert_eq!(a.head_certificate_offer(), None);
+    }
+
+    fn window_through_a_server(name: &str) -> (App, std::path::PathBuf) {
+        let (mut a, dir) = window_with_a_file(name);
+        a.act(Act::HeadMode(HeadNode::Server));
+        a.conn.server_address = "https://eh3d.local".into();
+        a.conn.server_machine = "bench-1".into();
+        (a, dir)
+    }
+
+    #[test]
+    fn the_certificate_of_the_server_is_saved_only_when_the_person_confirms_it() {
+        let shown = "b".repeat(64);
+        let (mut a, dir) = window_through_a_server("accept-server-cert");
+        a.head.status = refusal(&shown);
+        assert_eq!(
+            a.certificate_offer(),
+            Some((Whose::Server, shown.clone(), false))
+        );
+        a.act(Act::HeadCertificateAccept);
+        assert!(a.conn.server_tls_pin.is_empty(), "nobody was asked");
+        a.act(Act::HeadCertificateAsk);
+        assert!(a.conn.server_tls_pin.is_empty() && !a.conn_path.exists());
+        a.act(Act::HeadCertificateCancel);
+        assert!(a.head.accept.is_none() && !a.conn_path.exists());
+        a.act(Act::HeadCertificateAsk);
+        a.act(Act::HeadCertificateAccept);
+        assert_eq!(a.conn.server_tls_pin, shown);
+        assert!(a.conn.head_certificate.is_empty());
+        let text = std::fs::read_to_string(&a.conn_path).unwrap();
+        assert!(
+            text.contains(&format!("server_tls_pin = {shown}")),
+            "{text}"
+        );
+        let link = a.head_link().expect("the server and the machine are set");
+        assert_eq!(link.certificate, shown);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_saved_certificate_of_the_server_is_replaced_only_with_the_tick() {
+        let (old, new) = ("a".repeat(64), "b".repeat(64));
+        let (mut a, dir) = window_through_a_server("replace-server-cert");
+        a.conn.server_tls_pin = old.clone();
+        a.head.status = refusal(&new);
+        assert_eq!(a.server_certificate_offer(), Some((new.clone(), true)));
+        a.act(Act::HeadCertificateAsk);
+        a.act(Act::HeadCertificateAccept);
+        assert_eq!(a.conn.server_tls_pin, old);
+        assert!(!a.conn_path.exists());
+        a.act(Act::HeadCertificateCompared);
+        a.act(Act::HeadCertificateAccept);
+        assert_eq!(a.conn.server_tls_pin, new);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_answer_of_the_old_server_address_is_not_offered_for_the_new_one() {
+        let (mut a, dir) = window_through_a_server("moved-server");
+        // addresses of this computer where nothing listens: the tick asks the new one
+        a.conn.server_address = "https://127.0.0.1:1".into();
+        a.head.asked = a.head_link();
+        a.head.status = refusal(&"b".repeat(64));
+        a.act(Act::HeadCertificateAsk);
+        // changed in the window of the connection, which says nothing to this one
+        a.conn.server_address = "https://127.0.0.1:2".into();
+        a.head_tick(&egui::Context::default());
+        assert!(a.head.accept.is_none());
+        assert_eq!(a.certificate_offer(), None);
+        a.act(Act::HeadCertificateAccept);
+        assert!(a.conn.server_tls_pin.is_empty() && !a.conn_path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_pins_of_the_server_are_shown_as_the_first_and_how_many_more() {
+        assert_eq!(first_pin(" "), "");
+        assert_eq!(first_pin("aa"), "aa");
+        assert_eq!(first_pin("aa, bb,cc"), "aa  (+2)");
     }
 
     #[test]

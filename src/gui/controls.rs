@@ -2963,7 +2963,7 @@ EOF
     }
 
     #[test]
-    fn a_look_at_a_server_that_does_not_answer_is_told_and_remembered() {
+    fn a_look_at_a_server_that_does_not_answer_is_told_and_not_counted() {
         let ctx = egui::Context::default();
         install_fonts(&ctx);
         let mut a = app();
@@ -2986,11 +2986,10 @@ EOF
         }
         let v = a.upd.lock().unwrap().clone();
         assert!(v.checked && v.error.is_some() && v.release.is_none());
-        // the end of the look is written down, so that the next start waits for the interval
-        assert_eq!(a.settings.updates_last_check, 0);
+        // a look that failed is not written down: the next start looks again
         a.upd_poll();
-        assert!(a.settings.updates_last_check > 0);
-        assert!(Settings::load(&a.settings_path).updates_last_check > 0);
+        assert_eq!(a.settings.updates_last_check, 0);
+        assert_eq!(Settings::load(&a.settings_path).updates_last_check, 0);
         // the window says what happened and still offers a new look
         clipped_on(&mut a, &ctx);
         clipped_on(&mut a, &ctx);

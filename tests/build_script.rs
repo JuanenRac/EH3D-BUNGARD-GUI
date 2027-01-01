@@ -41,3 +41,20 @@ fn build_bat_hands_on_the_failure_of_cargo() {
     assert_eq!(status.code(), Some(7));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_launchers_run_the_example_on_the_simulator() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for script in ["run.bat", "run.sh"] {
+        let text = std::fs::read_to_string(root.join(script)).unwrap();
+        assert!(text.contains("connection = demo"), "{script}");
+        let line = text
+            .lines()
+            .find(|l| l.contains("05_small_board.ncd"))
+            .unwrap();
+        assert!(
+            line.contains("--connection") && line.contains("demo-machine.cfg"),
+            "{script}: {line}"
+        );
+    }
+}

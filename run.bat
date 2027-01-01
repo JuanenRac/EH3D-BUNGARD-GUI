@@ -13,7 +13,9 @@ if not exist "target\release\bungard-gui.exe" (
     goto :end
 )
 if "%~1"=="" (
-    "target\release\bungard-gui.exe" --data "%~dp0testdata" --drill "%~dp0testdata\05_small_board.ncd" --route "%~dp0testdata\05_board_outline.plt"
+    rem the example is run on the simulator, whatever the machine file says
+    echo connection = demo>"%~dp0target\demo-machine.cfg"
+    "target\release\bungard-gui.exe" --connection "%~dp0target\demo-machine.cfg" --data "%~dp0testdata" --drill "%~dp0testdata\05_small_board.ncd" --route "%~dp0testdata\05_board_outline.plt"
 ) else (
     "target\release\bungard-gui.exe" %*
 )

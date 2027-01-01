@@ -11,7 +11,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use eh3d_aux::{Cue, LightRequest, Link};
-use eh3d_inspect::{inspect, suggest_light_level, ExpectedHole, Gray, Profile, Report, Verdict};
+use eh3d_inspect::{
+    inspect, suggest_light_level, ExpectedHole, Finding, Gray, Profile, Report, Verdict,
+};
 use eh3d_view::texts::Text;
 
 /// The levels of the ring for the picture that the window offers: as it is (`None`) and three levels.
@@ -75,6 +77,7 @@ pub fn run_check(
     profile: &Profile,
     holes: &[ExpectedHole],
     light: Option<u32>,
+    measured: bool,
 ) -> Result<Report, String> {
     let before = link.light().ok();
     let ceiling = before.as_ref().map_or(80, |l| l.max_level.max(1));
@@ -108,6 +111,7 @@ pub fn run_check(
         }
         break report;
     };
+    let report = if measured { report } else { unmeasured(report) };
     // the ring says it too: green, red blinking, or amber when the picture was not good enough
     let cue = match report.verdict {
         Verdict::Ok => Cue::Ok,
@@ -129,6 +133,49 @@ pub fn run_check(
         }
     }
     Ok(report)
+}
+
+/// A verdict given with the guessed scale is not one: it says that the picture cannot be judged, and why.
+pub fn unmeasured(mut report: Report) -> Report {
+    report.verdict = Verdict::Unknown;
+    if !report.findings.iter().any(|f| f.code == "not_calibrated") {
+        report.findings.insert(
+            0,
+            Finding {
+                code: "not_calibrated",
+                hole: None,
+                value: 0.0,
+                limit: 0.0,
+                fails: false,
+            },
+        );
+    }
+    report
+}
+
+/// Where it is noted that the scale of the profile in `profile` was measured or set by hand, and is not the guess.
+fn scale_mark(profile: &Path) -> std::path::PathBuf {
+    profile.with_extension("scale-measured")
+}
+
+/// Whether the scale of `p`, kept in `profile`, is one that somebody measured.
+pub fn scale_measured(profile: &Path, p: &Profile) -> bool {
+    std::fs::read_to_string(scale_mark(profile))
+        .ok()
+        .and_then(|t| t.trim().parse::<f64>().ok())
+        .is_some_and(|scale| (scale - p.px_per_mm).abs() < 1e-6)
+}
+
+/// Notes beside `profile` whether the scale of `p` was measured.
+pub fn save_scale_mark(profile: &Path, p: &Profile, measured: bool) -> std::io::Result<()> {
+    if measured {
+        std::fs::write(scale_mark(profile), format!("{}\n", p.px_per_mm))
+    } else {
+        match std::fs::remove_file(scale_mark(profile)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// A number of the profile that the tolerance window changes.
@@ -546,7 +593,7 @@ Content-Type: application/json
             y_mm: 0.0,
             dia_mm: 0.8,
         }];
-        let r = run_check(&link, &p, &hole, Some(60)).unwrap();
+        let r = run_check(&link, &p, &hole, Some(60), true).unwrap();
         assert_eq!(r.verdict, Verdict::Ok, "{:?}", r.findings);
         {
             let lines = seen.lock().unwrap();
@@ -560,7 +607,7 @@ Content-Type: application/json
         // a hole that is not there: not ok, and red
         let (port, seen) = fake_node(board_jpeg(false));
         let link = Link::new("127.0.0.1", port, "headtoken12");
-        let r = run_check(&link, &p, &hole, None).unwrap();
+        let r = run_check(&link, &p, &hole, None, true).unwrap();
         assert_eq!(r.verdict, Verdict::NotOk);
         let lines = seen.lock().unwrap();
         assert!(lines
@@ -571,6 +618,44 @@ Content-Type: application/json
     }
 
     #[test]
+    fn a_picture_judged_with_the_guessed_scale_is_not_a_verdict() {
+        let (port, seen) = fake_node(board_jpeg(true));
+        let link = Link::new("127.0.0.1", port, "headtoken12");
+        let p = Profile {
+            px_per_mm: 50.0,
+            check_milling: false,
+            ..Profile::default()
+        };
+        let hole = [ExpectedHole {
+            x_mm: 0.0,
+            y_mm: 0.0,
+            dia_mm: 0.8,
+        }];
+        let r = run_check(&link, &p, &hole, None, false).unwrap();
+        assert_eq!(r.verdict, Verdict::Unknown);
+        assert_eq!(r.findings[0].code, "not_calibrated");
+        assert!(seen
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|l| l.starts_with("POST /api/light?cue=warn ")));
+        let dir = std::env::temp_dir().join(format!("eh3d-bg-scale-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("inspect_profile.json");
+        assert!(!scale_measured(&file, &p));
+        save_scale_mark(&file, &p, true).unwrap();
+        assert!(scale_measured(&file, &p));
+        let other = Profile {
+            px_per_mm: 40.0,
+            ..p.clone()
+        };
+        assert!(!scale_measured(&file, &other));
+        save_scale_mark(&file, &p, false).unwrap();
+        assert!(!scale_measured(&file, &p));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_node_that_does_not_answer_is_an_error_not_a_hang() {
         let free = std::net::TcpListener::bind("127.0.0.1:0")
             .unwrap()
@@ -578,6 +663,6 @@ Content-Type: application/json
             .unwrap()
             .port();
         let link = Link::new("127.0.0.1", free, "t");
-        assert!(run_check(&link, &Profile::default(), &[], None).is_err());
+        assert!(run_check(&link, &Profile::default(), &[], None, true).is_err());
     }
 }

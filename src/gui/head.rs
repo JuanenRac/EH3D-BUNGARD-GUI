@@ -20,6 +20,9 @@ use super::*;
 /// How often the status is asked.
 const POLL: Duration = Duration::from_secs(2);
 
+/// A picture older than this is not shown any more: a camera that stopped sending would look as if the board were still there.
+const STALE_PICTURE: Duration = Duration::from_secs(3);
+
 type Frame = (usize, usize, Vec<u8>);
 
 #[derive(Default)]
@@ -32,6 +35,8 @@ pub(crate) struct HeadState {
     frame_rx: Option<Receiver<Frame>>,
     stop_camera: Option<Arc<AtomicBool>>,
     pub texture: Option<egui::TextureHandle>,
+    /// When the picture of `texture` arrived.
+    frame_at: Option<Instant>,
     /// The person asked to accept the certificate the node or the server shows: nothing is saved until it is confirmed.
     pub(super) accept: Option<Accept>,
     /// The link the status was last asked by: what it answers says nothing about another address, token or certificate.
@@ -323,6 +328,7 @@ impl App {
             stop.store(true, Ordering::SeqCst);
         }
         self.head.frame_rx = None;
+        self.head.frame_at = None;
         self.head.texture = None;
     }
 
@@ -444,7 +450,16 @@ impl App {
                 self.insp.picture = (w, h);
                 self.head.texture =
                     Some(ctx.load_texture("head-camera", image, egui::TextureOptions::LINEAR));
+                self.head.frame_at = Some(Instant::now());
             }
+        }
+        if self
+            .head
+            .frame_at
+            .is_some_and(|t| t.elapsed() >= STALE_PICTURE)
+        {
+            self.head.frame_at = None;
+            self.head.texture = None;
         }
         if open
             && link.is_some()
@@ -984,6 +999,24 @@ mod tests {
             asked
         });
         (port, h)
+    }
+
+    #[test]
+    fn a_camera_that_stops_sending_does_not_leave_its_last_picture() {
+        let mut a = App::new(&crate::cli::Options {
+            data: Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata")),
+            screen: Some(crate::cli::Screen::Viewer),
+            ..Default::default()
+        });
+        let ctx = egui::Context::default();
+        let image = egui::ColorImage::from_rgb([1, 1], &[0, 0, 0]);
+        a.head.texture = Some(ctx.load_texture("t", image, egui::TextureOptions::LINEAR));
+        a.head.frame_at = Some(Instant::now());
+        a.head_tick(&ctx);
+        assert!(a.head.texture.is_some(), "a picture just received is shown");
+        a.head.frame_at = Instant::now().checked_sub(STALE_PICTURE * 2);
+        a.head_tick(&ctx);
+        assert!(a.head.texture.is_none());
     }
 
     #[test]

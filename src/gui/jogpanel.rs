@@ -348,16 +348,28 @@ impl App {
         }
     }
 
-    /// The orders go to the engine in mils, which is the unit of its jog (what a mil leaves over goes on to the next order).
-    fn jog_send(&mut self, orders: Vec<Order>, live: bool) {
+    /// The orders of one press go to the engine in mils, which is the unit of its jog (what a mil leaves over goes on to the next order). The first is sent
+    /// only when the machine is free, so that a move is never added behind one that is still running; `before` is the panel as it was before the press.
+    fn jog_send(&mut self, before: Jog, orders: Vec<Order>, live: bool) {
         if !live {
             return;
         }
-        for o in orders {
-            let (x, y, z) = self.jog_ui.jog.mils_of(o);
-            if (x, y, z) != (0, 0, 0) {
-                self.drill.engine.jog(x, y, z);
+        let moves: Vec<(i32, i32, i32)> = orders
+            .into_iter()
+            .map(|o| self.jog_ui.jog.mils_of(o))
+            .filter(|m| *m != (0, 0, 0))
+            .collect();
+        let engine = &mut self.drill.engine;
+        let sent = send_one_press(&moves, |(x, y, z), first| {
+            if first {
+                engine.jog_now(x, y, z)
+            } else {
+                engine.jog(x, y, z);
+                true
             }
+        });
+        if !sent {
+            self.jog_ui.jog = before;
         }
     }
 
@@ -500,7 +512,7 @@ impl App {
         let before = self.jog_ui.jog.clone();
         match f(&mut self.jog_ui.jog, gate) {
             Ok(orders) if arrow => self.jog_send_arrow(before, orders, live),
-            Ok(orders) => self.jog_send(orders, live),
+            Ok(orders) => self.jog_send(before, orders, live),
             Err(r) => self.jog_refuse(r),
         }
     }
@@ -567,6 +579,10 @@ impl App {
                 // a place is only taken where the head is: not while a job moves it
                 if self.job_busy() {
                     self.jog_refuse(Refusal::Job);
+                    return;
+                }
+                // nor while a move by hand is still running: the panel is already where that move ends, not where the head is
+                if self.jog_ui.live && !self.drill.engine.jog_now(0, 0, 0) {
                     return;
                 }
                 match a {
@@ -1297,6 +1313,20 @@ impl App {
     }
 }
 
+/// Sends the moves of one press: the first says whether the machine is free (`send` answers `false` when it is not, and nothing else is sent), the others
+/// follow it.
+fn send_one_press(
+    moves: &[(i32, i32, i32)],
+    mut send: impl FnMut((i32, i32, i32), bool) -> bool,
+) -> bool {
+    for (i, &m) in moves.iter().enumerate() {
+        if !send(m, i == 0) {
+            return false;
+        }
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1395,6 +1425,23 @@ mod tests {
         }
         a.act(Act::Jog(JogAct::Speed(Speed::Fast)));
         assert_eq!(a.jog_ui.jog.feed(), 3000.0);
+    }
+
+    #[test]
+    fn a_press_on_a_busy_machine_sends_nothing_behind_the_move_that_runs() {
+        let moves = [(10, 0, 0), (0, 10, 0)];
+        let mut sent = Vec::new();
+        assert!(!send_one_press(&moves, |m, first| {
+            sent.push((m, first));
+            false
+        }));
+        assert_eq!(sent, [((10, 0, 0), true)]);
+        sent.clear();
+        assert!(send_one_press(&moves, |m, first| {
+            sent.push((m, first));
+            true
+        }));
+        assert_eq!(sent, [((10, 0, 0), true), ((0, 10, 0), false)]);
     }
 
     #[test]

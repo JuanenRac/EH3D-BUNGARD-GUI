@@ -37,6 +37,15 @@ All notable changes to this project are documented here.
 - **Closing over a job asks first (safety; tested in tests and with the simulator, never on a machine):** closing the window or leaving the program while a job is in hand asks whether to stop it and exit or to keep working, and nothing is stopped until the answer. A stop already sent to the server is not asked about again. The words are in the eight languages (not reviewed by a native speaker).
 - **A panel step shorter than the board is warned:** the step of the panel is the distance from one copy to the next; when it is shorter than the board along an axis with more than one copy, the panel window and a notice say that the copies overlap.
 
+### Fixed
+
+- **A move by hand is not added behind one that is still running:** Home, Zero and the kept places send nothing while the machine is busy, and a place or the origin is not taken then.
+- **No verdict with a guessed scale (changes behaviour):** until the scale of the picture is measured on a hole or set by hand, the quality check says it cannot judge. A profile saved before needs the scale set again; the screen beside the machine is not told.
+- **A camera that stops sending does not leave its last picture:** it is taken away after three seconds.
+- `run.bat` and `run.sh` without arguments run the example on the simulator, whatever the machine file says.
+- In the window of the machines a press takes the machine of the row that was seen, also when the server answers meanwhile.
+- The status and the manifest no longer list as missing the height of the paths in the 3D view and saving the whole configuration.
+
 ## [0.5.0] - Keep the job, the machine and unsaved work safe
 
 ### Before updating

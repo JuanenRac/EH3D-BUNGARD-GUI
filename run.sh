@@ -15,6 +15,8 @@ if [ ! -x "target/release/bungard-gui" ]; then
     NOPAUSE=1 ./build.sh || exit 1
 fi
 if [ $# -eq 0 ]; then
-    set -- --data "$PWD/testdata" --drill "$PWD/testdata/05_small_board.ncd" --route "$PWD/testdata/05_board_outline.plt"
+    # the example is run on the simulator, whatever the machine file says
+    echo "connection = demo" > "$PWD/target/demo-machine.cfg"
+    set -- --connection "$PWD/target/demo-machine.cfg" --data "$PWD/testdata" --drill "$PWD/testdata/05_small_board.ncd" --route "$PWD/testdata/05_board_outline.plt"
 fi
 "target/release/bungard-gui" "$@"

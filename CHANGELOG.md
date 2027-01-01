@@ -6,11 +6,14 @@ All notable changes to this project are documented here.
 
 ### Before updating
 
+- A machine file with `server_tls_pin` is refused by older versions of DRILLPRO, ROUTEPRO and this interface: update them together.
 - A machine file with `head_certificate` is refused by older versions of DRILLPRO, ROUTEPRO and this interface: update them together.
 
 ### Added
 
-- **The node of the drill head over HTTPS:** an address written `https://host` is spoken to over TLS, only with the certificate whose SHA-256 fingerprint is saved in the window of the node (`head_certificate` in the machine file). A missing fingerprint, another certificate than the saved one and a text that is not a fingerprint are said in red, with the fingerprint the node shows; the program never saves it by itself. Words in the eight languages (not reviewed by a native speaker). Not tried on a board.
+- **Accepting the certificate of the node with a button:** when the node shows a fingerprint that is not saved, the window of the node offers to accept it, shows it, asks to compare it with the panel of the node and saves it in the machine file only when confirmed. Replacing a saved one warns more strongly, shows both and needs a tick that they were compared. A node that shows another fingerprint in the meantime, a changed address or a closed window drop the question. Words in the eight languages (not reviewed by a native speaker). Tried in tests only.
+- **The window of the node through an HTTPS server:** a `server_address` written `https://` is reached with the certificate of `server_tls_pin`, which the stop of a job on the server takes too; until now the window of the node had no certificate to take and nothing was sent.
+- **The node of the drill head over HTTPS:** an address written `https://host` is spoken to over TLS, only with the certificate whose SHA-256 fingerprint is saved in the window of the node (`head_certificate` in the machine file). A missing fingerprint, another certificate than the saved one and a text that is not a fingerprint are said in red, with the fingerprint the node shows; the program saves it only when the person confirms it. Words in the eight languages (not reviewed by a native speaker). Not tried on a board.
 - A change of the address, the token, the certificate or the way to the node opens the camera again the new way.
 - **A job sent to the server is compared with its machine first (changes behaviour):** the offset, the base and the board of the window must be the ones of the configuration of the machine on the server, or nothing is sent; the token of the program must be able to read the machine. A stop pressed meanwhile keeps the job from starting. Not tried on a machine.
 - **A machine of the server in a state this version does not know** (paused, in alarm, off line) is counted as busy by `--server-machines`, not as free.

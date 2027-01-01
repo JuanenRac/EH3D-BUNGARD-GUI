@@ -62,6 +62,7 @@ fn client_of(c: &ConnectionConfig) -> Result<sc::Client, String> {
         retries: c.server_retries,
         mdns: c.server_mdns,
         max_answer_mib: c.server_max_answer_mib,
+        tls_pin: c.server_tls_pin.clone(),
     };
     link.settings().map(sc::Client::connect)
 }

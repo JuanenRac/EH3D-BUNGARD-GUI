@@ -1434,6 +1434,7 @@ mod server_wire_tests {
             retries: 2,
             mdns: false,
             max_answer_mib: 8,
+            tls_pin: String::new(),
         }
     }
 

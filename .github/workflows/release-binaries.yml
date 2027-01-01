@@ -102,7 +102,7 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-COMMON
-          ref: eba9b7ca3f18ba475d1eaa7914dd65994040dd9a # EH3D-COMMON, the TLS link of the node (before its release)
+          ref: abdcd3cd0d8bc8689e5318761bf2883b6f75f318 # EH3D-COMMON, the TLS link of the node and its list of pins (before its release)
           path: EH3D-COMMON
       - name: Check out the sibling EH3D-CORE-LIBS (a path dependency of EH3D-ROUTEPRO)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +116,7 @@ jobs:
         with:
           persist-credentials: false
           repository: JuanenRac/EH3D-DRILLPRO
-          ref: f3df28e6f5cf53f88c994ff326b1cbb0b7f4616d # EH3D-DRILLPRO, the node certificate in the machine file (before its release)
+          ref: 6f89214df9bafbd242a39d75d9b01237093488ff # EH3D-DRILLPRO, the server certificate in the machine file (before its release)
           path: EH3D-DRILLPRO
       - name: Check out the sibling EH3D-ROUTEPRO (a path dependency)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

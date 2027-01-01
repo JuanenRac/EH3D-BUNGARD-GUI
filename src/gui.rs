@@ -193,6 +193,11 @@ enum Act {
     HeadMode(eh3d_drillpro::protocol::connection::HeadNode),
     HeadCamera,
     HeadMeasure,
+    /// The certificate the node shows: ask to accept it, tick that it was compared, confirm and save it, or leave it.
+    HeadCertificateAsk,
+    HeadCertificateCompared,
+    HeadCertificateAccept,
+    HeadCertificateCancel,
     /// The ring of LEDs around the camera: off (`None`) or on in the white of the camera at a level.
     HeadLight(Option<u32>),
     /// The quality check of the work through the camera: its checks, its profile, the light for the picture, the hole in the centre, the scale, the run, the tolerances.
@@ -2368,6 +2373,14 @@ impl App {
                 self.saved = false;
             }
             Act::HeadMeasure => self.head_measure(),
+            Act::HeadCertificateAsk => self.head_certificate_ask(),
+            Act::HeadCertificateCompared => {
+                if let Some(accept) = &mut self.head.accept {
+                    accept.compared = !accept.compared;
+                }
+            }
+            Act::HeadCertificateAccept => self.head_certificate_accept(),
+            Act::HeadCertificateCancel => self.head.accept = None,
             Act::HeadLight(_)
             | Act::InspOpen
             | Act::InspToggleHoles

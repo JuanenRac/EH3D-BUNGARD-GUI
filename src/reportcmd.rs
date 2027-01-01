@@ -75,12 +75,16 @@ pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
             "--report needs a drilling file (--drill FILE) or a routing file (--route FILE)".into(),
         );
     }
-    let mut scene = eh3d_view::scene::Scene::new(jobs::DEFAULT_TABLE);
+    let data = o
+        .data
+        .clone()
+        .unwrap_or_else(|| eh3d_drillpro::config::find_data_dir("DRILLPRO.DCF"));
+    // the table the window draws on: the one of the machine file, for the drilling and for the routing
+    let table = jobs::read_latin1(&data.join("DRILLPRO.DCF")).map_or(jobs::DEFAULT_TABLE, |text| {
+        jobs::table_from_config(&text, false)
+    });
+    let mut scene = eh3d_view::scene::Scene::new(table);
     if let Some(p) = &drill {
-        let data = o
-            .data
-            .clone()
-            .unwrap_or_else(|| eh3d_drillpro::config::find_data_dir("DRILLPRO.DCF"));
         let chosen = match o.drill_format {
             Some(chosen) => chosen,
             None => eh3d_drillpro::drill_format::load(&data).unwrap_or(None),
@@ -97,7 +101,16 @@ pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
                 format!("{}: not a drilling file", p.display())
             }
         })?;
-        scene.overlay(&jobs::scene_from_drill(&file, jobs::DEFAULT_TABLE, 0.0254));
+        // a slot or a routed move is left out by the reader: a report without it would be of another job
+        if let Some(left) = file.ignored.first() {
+            return Err(format!(
+                "{}: not read whole: line {}: \"{}\" is not a hole",
+                p.display(),
+                left.line,
+                left.text.trim().chars().take(24).collect::<String>()
+            ));
+        }
+        scene.overlay(&jobs::scene_from_drill(&file, table, 0.0254));
     }
     if let Some(p) = &route {
         let text = read(p)?;
@@ -109,7 +122,7 @@ pub fn run(o: &Options, cfg: &Config) -> Result<String, String> {
         if plot.paths.is_empty() {
             return Err(format!("{}: not a routing file", p.display()));
         }
-        scene.overlay(&jobs::scene_from_plot(&plot, jobs::DEFAULT_TABLE));
+        scene.overlay(&jobs::scene_from_plot(&plot, table));
     }
     let (columns, rows) = o.panel.unwrap_or((1, 1));
     let (columns, rows) = (columns.max(1), rows.max(1));
@@ -213,6 +226,54 @@ mod tests {
         let e = run(&o, &Config::defaults()).unwrap_err();
         assert!(e.contains("words.plt"), "{e}");
         let _ = std::fs::remove_file(&plt);
+    }
+
+    #[test]
+    fn a_drilling_file_with_a_slot_is_not_reported_as_read() {
+        let ncd = file(
+            "slot.ncd",
+            "M48\n;FILE_FORMAT=3:3\nINCH,TZ\n%\nT10\nX1000Y1000\nX2000Y1000G85X3000Y1000\nM30\n",
+        );
+        let o = Options {
+            report: true,
+            drill: Some(ncd.clone()),
+            ..Default::default()
+        };
+        let e = run(&o, &Config::defaults()).unwrap_err();
+        assert!(e.contains("slot.ncd") && e.contains("line 7"), "{e}");
+        let _ = std::fs::remove_file(ncd);
+    }
+
+    #[test]
+    fn the_report_uses_the_table_of_the_machine_file() {
+        let shipped = jobs::read_latin1(std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../EH3D-DRILLPRO/config/DRILLPRO.DCF"
+        )))
+        .unwrap();
+        let narrow = shipped.replace("495.00        *", "020.00        *");
+        assert_ne!(narrow, shipped);
+        let data = std::env::temp_dir().join(format!("eh3d-report-{}-table", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("DRILLPRO.DCF"), narrow).unwrap();
+        // one hole at 25.4 mm: inside the table as shipped, outside a table 20 mm long
+        let plt = file("table.plt", "IN;SP1;PU0,0;PD400,0;");
+        let ncd = file(
+            "table.ncd",
+            "M48\n;FILE_FORMAT=3:3\nINCH,TZ\n%\nT10\nX1000Y1000\nM30\n",
+        );
+        let o = Options {
+            report: true,
+            drill: Some(ncd.clone()),
+            route: Some(plt.clone()),
+            data: Some(data.clone()),
+            ..Default::default()
+        };
+        let text = run(&o, &Config::defaults()).unwrap();
+        assert!(text.contains("(Holes: 1,"), "{text}");
+        let _ = std::fs::remove_file(ncd);
+        let _ = std::fs::remove_file(plt);
+        let _ = std::fs::remove_dir_all(data);
     }
 
     #[test]

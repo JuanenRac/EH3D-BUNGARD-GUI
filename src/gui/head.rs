@@ -512,7 +512,7 @@ impl App {
             ),
         };
         let replaces = !saved.is_empty();
-        let mut line = |at: f32, text: &str, size: f32, color: Color32| {
+        let line = |at: f32, text: &str, size: f32, color: Color32| {
             cv.text(x + 30.0, y + at, Align2::LEFT_BOTTOM, text, size, color);
         };
         line(100.0, address.trim(), 17.0, col(t.accent));

@@ -2320,10 +2320,13 @@ mod launcher_tests {
             );
         }
         // and for these anything else, the last word wins, turns them off
+        let s = Settings::parse("fullscreen = yes\nfullscreen = maybe\n");
+        assert!(!s.fullscreen);
+        // the check of the signature is not switched off by a word that is not understood
         let s = Settings::parse(
-            "fullscreen = yes\nfullscreen = maybe\nupdates_require_signature = on\nupdates_require_signature = \n",
+            "updates_require_signature = on\nupdates_require_signature = \nupdates_require_signature = maybe\n",
         );
-        assert!(!s.fullscreen && !s.updates_require_signature);
+        assert!(s.updates_require_signature);
     }
 
     #[test]

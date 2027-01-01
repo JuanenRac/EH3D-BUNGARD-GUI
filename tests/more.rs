@@ -208,13 +208,13 @@ fn a_queue_or_a_tool_off_that_names_no_program_is_left_out_and_unknown_keys_do_n
 fn saving_replaces_the_last_one_leaves_no_side_file_and_clearing_removes_both() {
     let d = dir("recovery");
     let path = d.join("recovery.cfg");
-    sample().save(&path);
+    sample().save(&path).unwrap();
     assert_eq!(Recovery::load(&path), Some(sample()));
     let newer = Recovery {
         done: 5,
         ..sample()
     };
-    newer.save(&path);
+    newer.save(&path).unwrap();
     assert_eq!(Recovery::load(&path).unwrap().done, 5);
     assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
     std::fs::write(path.with_extension("tmp"), "left behind").unwrap();
@@ -223,11 +223,12 @@ fn saving_replaces_the_last_one_leaves_no_side_file_and_clearing_removes_both() 
     Recovery::clear(&path);
     assert_eq!(Recovery::load(&path), None);
     // a folder that is not there is not a reason to stop
-    Recovery {
+    let lost = Recovery {
         done: 1,
         ..sample()
     }
     .save(&d.join("missing").join("recovery.cfg"));
+    assert!(lost.is_err());
     assert_eq!(
         Recovery::load(&d.join("missing").join("recovery.cfg")),
         None

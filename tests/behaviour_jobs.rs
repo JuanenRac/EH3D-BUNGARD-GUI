@@ -274,10 +274,10 @@ fn a_hole_with_three_numbers_or_one_makes_the_file_no_job() {
 }
 
 #[test]
-fn saving_in_a_folder_that_is_not_there_is_silent_and_leaves_nothing() {
+fn saving_in_a_folder_that_is_not_there_is_an_error_and_leaves_nothing() {
     let dir = tmp("nofolder");
     let path = dir.join("missing").join("job.cfg");
-    full().save(&path);
+    assert!(full().save(&path).is_err());
     assert!(!path.exists());
     assert!(Recovery::load(&path).is_none());
     Recovery::clear(&path);

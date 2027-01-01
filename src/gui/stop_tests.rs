@@ -641,7 +641,8 @@ fn the_last_tools_of_a_long_job_are_reached_above_the_foot_of_the_window() {
     let mut s = Screenless::new();
     let file = std::env::temp_dir().join(format!("eh3d-bg-many-{}.ncd", std::process::id()));
     let mut text = String::from("M48\n;FILE_FORMAT=3:3\nINCH,TZ\n%\n");
-    for n in 1..=20 {
+    // the table of the drilling program has fifteen places: a job that fills them all is longer than the window
+    for n in 1..=15 {
         text.push_str(&format!("T{n:02}\nX{}Y984\n", 500 + n * 100));
     }
     text.push_str("M30\n");
@@ -649,7 +650,13 @@ fn the_last_tools_of_a_long_job_are_reached_above_the_foot_of_the_window() {
     s.a.open_path(&file);
     s.a.show_modal(Modal::Tools);
     s.idle();
-    let last = Act::ToolDefault(Program::Drill, 19);
+    let named = s.a.used_tools(Program::Drill);
+    assert_eq!(
+        named.iter().filter_map(|r| r.name).count(),
+        15,
+        "the job of the test was not loaded"
+    );
+    let last = Act::ToolDefault(Program::Drill, 14);
     let drawn = |s: &Screenless, act: Act| {
         s.a.hits
             .iter()

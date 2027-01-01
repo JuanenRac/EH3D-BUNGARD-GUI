@@ -50,4 +50,4 @@ Every voice of SOURCES.txt has its stage.wav (11 of them), except zh/m: the Chin
 (unicode-rbnf and g2pw, which brings a heavy machine-learning library), so it was not made; zh/m plays the tone until it is made or recorded by a person.
 To make them again: install Piper in a clean Python environment (`pip install piper-tts`), download only the .onnx and the .onnx.json of each voice
 from https://huggingface.co/rhasspy/piper-voices (path lang/lang_REGION/voice/quality/) into one folder outside the repository, and run
-make_stage.py with `--force`. The speed is the same for all (`--length-scale 1.15`); the files last 2 to 5 seconds.
+make_stage.py with `--force`. The speed is the same for all (`--length-scale 1.02`); the files last 2 to 5 seconds.

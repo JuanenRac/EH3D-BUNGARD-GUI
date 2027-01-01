@@ -132,6 +132,9 @@ pub(super) fn specs(kind: EngineKind) -> &'static [CellSpec] {
     }
 }
 
+/// The rows of tools the window shows at once: with both headings they end above its foot.
+pub(super) const TOOL_WINDOW_ROWS: usize = 10;
+
 impl App {
     pub(super) fn engine_of(&self, p: Program) -> &dyn ClassicEngine {
         match p {
@@ -1456,11 +1459,22 @@ impl App {
         );
         let mut ry = y + 70.0;
         let mut index = 0;
+        // the rows of both programs are one list: more than fit above the foot scroll (bar at its side, wheel over it)
+        let total = self.used_tools(Program::Drill).len() + self.used_tools(Program::Route).len();
+        let first = self
+            .tools_win_scroll
+            .min(total.saturating_sub(TOOL_WINDOW_ROWS));
+        let shown = first..first + TOOL_WINDOW_ROWS;
         for p in [Program::Drill, Program::Route] {
             let kind = self.engine_of(p).kind();
             let sp = specs(kind);
             let rows = self.used_tools(p);
             if rows.is_empty() {
+                continue;
+            }
+            // a program with none of its rows on view has no heading either
+            if index + rows.len() <= shown.start || index >= shown.end {
+                index += rows.len();
                 continue;
             }
             let heading = if p == Program::Drill {
@@ -1501,6 +1515,10 @@ impl App {
             }
             ry += 24.0;
             for (ri, r) in rows.iter().enumerate() {
+                if !shown.contains(&index) {
+                    index += 1;
+                    continue;
+                }
                 let n = r.name.unwrap_or(0);
                 let c = col(t.size_color(index));
                 let tool_on = self.tool_is_on(p, n);
@@ -1621,6 +1639,16 @@ impl App {
             }
             ry += 16.0;
         }
+        cv.scrollbar(
+            Bar::ToolsWindow,
+            x + w - 22.0,
+            y + 94.0,
+            h - 190.0,
+            (x, y + 70.0, w, h - 160.0),
+            total,
+            total.min(TOOL_WINDOW_ROWS),
+            first,
+        );
         if index == 0 {
             cv.text(
                 x + 30.0,

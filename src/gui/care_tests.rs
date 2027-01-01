@@ -393,7 +393,7 @@ fn the_tools_of_an_earlier_load_of_the_rack_are_not_drilled_again_after_a_cut() 
     a.rack_go();
     assert!(a.running.is_some(), "{:?}", a.message);
     let file = folder("rack-kept").join("recovery.cfg");
-    a.recovery_now(Program::Drill).save(&file);
+    a.recovery_now(Program::Drill).save(&file).unwrap();
     let kept = std::fs::read_to_string(&file).unwrap();
     assert!(kept.contains(&format!("made=drill:{}", tools[0])), "{kept}");
 }
@@ -550,4 +550,58 @@ fn a_step_smaller_than_the_board_is_warned() {
     a.panel.spacing = (500.0, 500.0);
     a.apply_panel();
     assert_eq!(a.message, None);
+}
+
+#[test]
+fn a_box_opened_and_left_does_not_round_the_value() {
+    let (mut a, _) = app("untouched-box");
+    a.board.thickness_mm = 1.575;
+    a.start_edit(numedit::EditTarget::BoardThickness, 0.0, 0.0, 100.0);
+    a.commit_edit();
+    assert_eq!(a.board.thickness_mm, 1.575);
+}
+
+#[test]
+fn a_look_for_a_version_that_failed_is_not_counted() {
+    let (mut a, _) = app("failed-look");
+    a.settings.updates_last_check = 7;
+    if let Ok(mut s) = a.upd.lock() {
+        s.checked = true;
+        s.busy = false;
+        s.error = Some("no network".into());
+    }
+    a.upd_seen = false;
+    a.upd_poll();
+    assert_eq!(a.settings.updates_last_check, 7);
+}
+
+#[test]
+fn a_recovery_file_that_cannot_be_written_is_said() {
+    let (mut a, dir) = app("no-recovery");
+    let path = dir.join("no-such-folder").join("job.recovery");
+    a.recovery_path = Some(path.clone());
+    a.running = Some(Program::Drill);
+    a.recovery_done = usize::MAX;
+    a.recovery_at = None;
+    a.save_recovery();
+    let said = a.message.clone().unwrap_or_default();
+    assert!(said.contains("job.recovery"), "{said}");
+    a.running = None;
+}
+
+#[test]
+fn a_verdict_of_the_inspection_does_not_stay_for_another_board() {
+    let (mut a, dir) = app("old-verdict");
+    a.insp.report = Some(Ok(eh3d_inspect::Report {
+        verdict: eh3d_inspect::Verdict::Ok,
+        profile: String::new(),
+        quality: None,
+        holes: Vec::new(),
+        milling: None,
+        findings: Vec::new(),
+        width_px: 0,
+        height_px: 0,
+    }));
+    a.open_path(&dir.join("06_owl.ncd"));
+    assert!(a.insp.report.is_none());
 }

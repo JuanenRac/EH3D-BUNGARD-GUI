@@ -202,15 +202,19 @@ const SECRET_WORDS: [&str; 7] = [
 /// Where the value of a secret starts in a lower-case word written `password=...`, `password:...` or `"password":...` (the byte after the
 /// separator), or None when the word does not name one.
 fn secret_value_start(lower: &str) -> Option<usize> {
-    SECRET_WORDS.iter().find_map(|w| {
-        lower.match_indices(*w).find_map(|(at, _)| {
-            let mut end = at + w.len();
-            if lower[end..].starts_with(['"', '\'']) {
-                end += 1;
-            }
-            lower[end..].starts_with(['=', ':']).then_some(end + 1)
+    // the earliest place in the word, so that what follows it is hidden whichever name comes first
+    SECRET_WORDS
+        .iter()
+        .filter_map(|w| {
+            lower.match_indices(*w).find_map(|(at, _)| {
+                let mut end = at + w.len();
+                if lower[end..].starts_with(['"', '\'']) {
+                    end += 1;
+                }
+                lower[end..].starts_with(['=', ':']).then_some(end + 1)
+            })
         })
-    })
+        .min()
 }
 
 /// What the next word of a text is, after a word that announced a secret.
@@ -1005,6 +1009,14 @@ mod tests {
 
     fn cfg() -> Config {
         Config::default()
+    }
+
+    #[test]
+    fn two_secrets_written_together_are_both_hidden() {
+        let out = scrub("auth=AAAA1111;password=BBBB2222 end");
+        assert!(!out.contains("AAAA1111"), "{out}");
+        assert!(!out.contains("BBBB2222"), "{out}");
+        assert!(out.ends_with(" end"), "{out}");
     }
 
     #[test]

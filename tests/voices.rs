@@ -104,3 +104,17 @@ fn every_voice_is_named_with_its_licence_in_the_files_that_say_where_it_comes_fr
         }
     }
 }
+
+#[test]
+fn the_text_and_the_script_of_the_voices_agree() {
+    let script = std::fs::read_to_string(voices().join("make_stage.py")).unwrap();
+    let text = std::fs::read_to_string(voices().join("README.txt")).unwrap();
+    let speed = script
+        .lines()
+        .find_map(|l| l.strip_prefix("LENGTH_SCALE = "))
+        .unwrap()
+        .trim();
+    assert!(text.contains(&format!("--length-scale {speed}")), "{speed}");
+    // a missing voice does not end as a success
+    assert!(script.contains("return 1 if failed or missing else 0"));
+}

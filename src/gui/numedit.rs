@@ -36,6 +36,8 @@ pub(crate) struct NumEdit {
     pub pos: (f32, f32),
     pub w: f32,
     pub fresh: bool,
+    /// The text the box was opened with: left as it is, nothing is taken.
+    pub was: String,
 }
 
 impl App {
@@ -103,6 +105,7 @@ impl App {
             };
             self.edit = Some(NumEdit {
                 target,
+                was: text.clone(),
                 text,
                 pos: (x, y),
                 w,
@@ -120,6 +123,7 @@ impl App {
         };
         self.edit = Some(NumEdit {
             target,
+            was: text.clone(),
             text,
             pos: (x, y),
             w,
@@ -150,6 +154,10 @@ impl App {
                 _ => self.settings.machine_make = text,
             }
             self.remember_settings();
+            return;
+        }
+        // the text shows two decimals: taking it back unchanged would round a value nobody touched
+        if ed.text == ed.was {
             return;
         }
         let Ok(v) = ed.text.trim().replace(',', ".").parse::<f64>() else {

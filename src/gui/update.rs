@@ -69,10 +69,17 @@ impl App {
 
     /// Every frame: when a look ends, the time is kept so that the next start does not look again before the interval.
     pub(super) fn upd_poll(&mut self) {
-        if !self.upd_seen && self.upd_view().checked {
+        if self.upd_seen {
+            return;
+        }
+        let v = self.upd_view();
+        if v.checked && !v.busy {
             self.upd_seen = true;
-            self.settings.updates_last_check = up::now();
-            self.remember_settings();
+            // a look that failed (no network) does not count: the next start looks again
+            if v.error.is_none() {
+                self.settings.updates_last_check = up::now();
+                self.remember_settings();
+            }
         }
     }
 

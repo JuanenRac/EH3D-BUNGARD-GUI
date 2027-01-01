@@ -670,6 +670,9 @@ impl App {
         }
         self.saved = false;
         self.modal_off = (0.0, 0.0);
+        if m == Modal::Tools {
+            self.tools_win_scroll = 0;
+        }
         if m == Modal::Open {
             // any other way into the file browser opens a job
             self.machine_pick = None;

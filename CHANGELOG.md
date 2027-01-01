@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The voice script ends with an error when a voice cannot be made** because its model is missing, and its notes give the speed it uses.
+- **A stop on the server that is not answered can be pressed again** after three seconds.
+- **The inspection says what failed:** a light or a profile the far end refuses, and a profile that cannot be written, are shown and not said as saved; a check that could not be made is shown as not judged, not as a bad board.
+- **`--report` refuses a routing file it cannot read whole** or that draws nothing.
+- **A stop that is on keeps its button:** switching the emergency button off while the stop is on no longer leaves it without a button to release it.
+- **The tools window scrolls:** with more tools than fit, the last rows can be read and changed with the wheel or the bar.
+- **The verdict of the inspection** is cleared when another file is loaded or the head moves.
+- **A recovery file that cannot be written is said** once for each job, and written in the log.
+- **A box opened and left** no longer rounds its value to two decimals.
+- **A look for a new version that failed** does not count: the next start looks again.
+- **`updates_require_signature`** is read in any letter case; a word that is not understood keeps the setting and is written in the log.
+- **The log hides every secret** when two are written together without a space.
 - **Closing over a job asks first (safety; tested in tests and with the simulator, never on a machine):** closing the window or leaving the program while a job is in hand asks whether to stop it and exit or to keep working, and nothing is stopped until the answer. A stop already sent to the server is not asked about again. The words are in the eight languages (not reviewed by a native speaker).
 - **A panel step shorter than the board is warned:** the step of the panel is the distance from one copy to the next; when it is shorter than the board along an axis with more than one copy, the panel window and a notice say that the copies overlap.
 

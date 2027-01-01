@@ -44,3 +44,10 @@ fn the_readmes_promise_only_the_packages_that_are_built_and_the_maturity_of_the_
         .lines()
         .any(|l| l.trim_end() == "| Maturity | Functional |"));
 }
+
+#[test]
+fn the_build_panel_is_headed_with_the_name_of_this_family() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/pretty_run.py"))
+        .unwrap();
+    assert!(!text.lines().take(6).any(|l| l.contains("A.R.M.O.R.")));
+}

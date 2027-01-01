@@ -19,6 +19,9 @@ use crate::serverstop_text as words;
 /// How long a stop on its way keeps the window before a second Back or close may leave it.
 const HELD_AT_LEAST: Duration = Duration::from_secs(5);
 
+/// How long a stop on its way is left alone before pressing again sends another one: a stop sent twice does no harm, one lost on the network does.
+const STOP_AGAIN: Duration = Duration::from_secs(3);
+
 /// Where the person wanted to go when the stop was sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Leave {
@@ -27,7 +30,7 @@ pub(super) enum Leave {
     Close,
 }
 
-enum Phase {
+pub(super) enum Phase {
     /// The job is followed and nothing was asked of it.
     Following,
     /// The follower gave up: the server is being asked whether the machine has a job.
@@ -45,7 +48,7 @@ enum Phase {
 pub(super) struct ServerJob {
     link: ConnectionConfig,
     program: Program,
-    phase: Phase,
+    pub(super) phase: Phase,
     leave: Leave,
 }
 
@@ -120,7 +123,7 @@ impl App {
         let Some(job) = self.server_job.as_mut() else {
             return;
         };
-        if matches!(job.phase, Phase::Stopping { .. }) {
+        if matches!(job.phase, Phase::Stopping { since, .. } if since.elapsed() < STOP_AGAIN) {
             return;
         }
         let rx = send_stop(&job.link, lang);
